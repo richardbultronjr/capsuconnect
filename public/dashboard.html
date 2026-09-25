@@ -1,0 +1,132 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>
+CAPSU Connect
+</title>
+
+<link
+    rel="stylesheet"
+    href="/css/style.css"
+>
+
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        CAPSU Connect
+    </div>
+
+    <div>
+
+        <span id="userName"></span>
+
+        <button
+            onclick="logout()"
+            class="logout-button"
+        >
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <a href="/dashboard.html">
+            Dashboard
+        </a>
+
+        <a href="/announcements.html">
+            Announcements
+        </a>
+
+        <a href="/messages.html">
+            Messages
+        </a>
+
+        <a href="/interview.html">
+            Video Interview
+        </a>
+
+    </aside>
+
+
+    <main class="content">
+
+        <h1>
+            Welcome to CAPSU Connect
+        </h1>
+
+        <div class="dashboard-grid">
+
+            <a
+                class="dashboard-card"
+                href="/announcements.html"
+            >
+                <h2>
+                    Announcements
+                </h2>
+
+                <p>
+                    View campus announcements.
+                </p>
+            </a>
+
+
+            <a
+                class="dashboard-card"
+                href="/messages.html"
+            >
+                <h2>
+                    Messages
+                </h2>
+
+                <p>
+                    Communicate with users.
+                </p>
+            </a>
+
+
+            <a
+                class="dashboard-card"
+                href="/interview.html"
+            >
+                <h2>
+                    Video Interview
+                </h2>
+
+                <p>
+                    Join a 1-on-1 interview.
+                </p>
+            </a>
+
+        </div>
+
+    </main>
+
+</div>
+
+
+<script src="/js/dashboard.js"></script>
+
+</body>
+
+</html>

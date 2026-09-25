@@ -1,0 +1,177 @@
+<!DOCTYPE html>
+
+<html>
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>
+CAPSU Connect - Video Interview
+</title>
+
+<link
+    rel="stylesheet"
+    href="/css/style.css"
+>
+
+<style>
+
+.video-container {
+
+    display: grid;
+
+    grid-template-columns:
+        1fr 1fr;
+
+    gap: 20px;
+
+}
+
+.video-box {
+
+    background: #0f172a;
+
+    border-radius: 12px;
+
+    overflow: hidden;
+
+}
+
+.video-box video {
+
+    width: 100%;
+
+    height: 400px;
+
+    object-fit: cover;
+
+}
+
+.controls {
+
+    margin-top: 20px;
+
+    display: flex;
+
+    gap: 10px;
+
+}
+
+.controls button {
+
+    padding: 12px 20px;
+
+    border: 0;
+
+    border-radius: 6px;
+
+    cursor: pointer;
+
+}
+
+</style>
+
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        CAPSU Connect
+    </div>
+
+</header>
+
+
+<main class="content">
+
+<h1>
+1-on-1 Video Interview
+</h1>
+
+
+<input
+    id="roomId"
+    placeholder="Enter interview room ID"
+>
+
+
+<button
+    onclick="joinRoom()"
+>
+    Join Interview
+</button>
+
+
+<div class="video-container">
+
+    <div class="video-box">
+
+        <video
+            id="localVideo"
+            autoplay
+            muted
+            playsinline
+        ></video>
+
+    </div>
+
+
+    <div class="video-box">
+
+        <video
+            id="remoteVideo"
+            autoplay
+            playsinline
+        ></video>
+
+    </div>
+
+</div>
+
+
+<div class="controls">
+
+    <button
+        id="micButton"
+    >
+        Microphone
+    </button>
+
+
+    <button
+        id="cameraButton"
+    >
+        Camera
+    </button>
+
+
+    <button
+        id="endButton"
+    >
+        End Interview
+    </button>
+
+</div>
+
+</main>
+
+
+<script
+    src="/socket.io/socket.io.js"
+></script>
+
+<script
+    src="/js/interview.js"
+></script>
+
+</body>
+
+</html>

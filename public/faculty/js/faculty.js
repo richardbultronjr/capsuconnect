@@ -1,0 +1,7099 @@
+"use strict";
+
+/*
+
+FEATURES
+
+Faculty Authentication
+
+Dashboard
+
+Announcements
+
+Read
+
+Create
+
+Edit own
+
+Delete own
+
+Meetings
+
+Create
+
+View
+
+Start
+
+Join
+
+End
+
+Students
+
+Messages
+
+Profile
+
+Logout
+
+Mobile Sidebar
+
+=========================================================
+*/
+
+const API_BASE = "/api";
+
+/*
+
+GLOBAL STATE
+
+*/
+
+let currentUser = null;
+
+let announcementsCache = [];
+
+let meetingsCache = [];
+let selectedMeetingCourse = "";
+
+let studentsCache = [];
+
+let conversationsCache = [];
+
+let currentConversation = null;
+
+let editingAnnouncementId = null;
+
+/*
+
+AUTHENTICATION
+
+*/
+
+function getToken() {
+
+return (
+    localStorage.getItem("capsuToken") ||
+    localStorage.getItem("token") ||
+    ""
+);
+
+}
+
+function getStoredUser() {
+
+try {
+
+    const value =
+        localStorage.getItem("capsuUser") ||
+        localStorage.getItem("user");
+
+    if (!value) {
+
+loadMeetingCourses()
+return null;
+
+    }
+
+    return JSON.parse(value);
+
+} catch (error) {
+
+    console.error(
+        "Stored user error:",
+        error
+    );
+
+    return null;
+
+}
+
+}
+
+/*
+
+API HELPER
+
+*/
+
+async function api(
+endpoint,
+options = {}
+) {
+
+const token =
+    getToken();
+
+const headers = {
+    ...(options.headers || {})
+};
+
+
+if (
+    options.body &&
+    !(options.body instanceof FormData)
+) {
+
+    headers["Content-Type"] =
+        "application/json";
+
+}
+
+
+if (token) {
+
+    headers["Authorization"] =
+        `Bearer ${token}`;
+
+}
+
+
+console.log(
+    "CAPSU FACULTY API:",
+    options.method || "GET",
+    endpoint
+);
+
+
+const response =
+    await fetch(
+        `${API_BASE}${endpoint}`,
+        {
+            ...options,
+            headers
+        }
+    );
+
+
+const text =
+    await response.text();
+
+
+let data = {};
+
+
+try {
+
+    data =
+        text
+            ? JSON.parse(text)
+            : {};
+
+} catch (error) {
+
+    console.error(
+        "Invalid API response:",
+        text
+    );
+
+    throw new Error(
+        "Server returned an invalid response."
+    );
+
+}
+
+
+if (!response.ok) {
+
+    console.error(
+        "Faculty API ERROR:",
+        response.status,
+        endpoint,
+        data
+    );
+
+
+    throw new Error(
+        data.message ||
+        `API request failed: ${response.status}`
+    );
+
+}
+
+
+return data;
+
+}
+
+/*
+
+HTML ESCAPE
+
+*/
+
+function escapeHTML(value) {
+
+const div =
+    document.createElement("div");
+
+div.textContent =
+    String(value ?? "");
+
+return div.innerHTML;
+
+}
+
+window.escapeHTML =
+escapeHTML;
+
+/*
+
+TEXT HELPERS
+
+*/
+
+function truncateText(
+value,
+max = 150
+) {
+
+const text =
+    String(value ?? "");
+
+
+if (
+    text.length <= max
+) {
+
+    return text;
+
+}
+
+
+return (
+    text.substring(0, max) +
+    "..."
+);
+
+}
+
+window.truncateText =
+truncateText;
+
+/*
+
+DATE HELPERS
+
+*/
+
+function formatDate(value) {
+
+if (!value) {
+
+    return "—";
+
+}
+
+
+const date =
+    new Date(value);
+
+
+if (
+    Number.isNaN(
+        date.getTime()
+    )
+) {
+
+    return String(value);
+
+}
+
+
+return date.toLocaleDateString(
+    "en-US",
+    {
+        year: "numeric",
+        month: "short",
+        day: "numeric"
+    }
+);
+
+}
+
+function formatDateTime(value) {
+
+if (!value) {
+
+    return "—";
+
+}
+
+
+const date =
+    new Date(value);
+
+
+if (
+    Number.isNaN(
+        date.getTime()
+    )
+) {
+
+    return String(value);
+
+}
+
+
+return date.toLocaleString(
+    "en-US",
+    {
+        year: "numeric",
+        month: "short",
+        day: "numeric",
+        hour: "numeric",
+        minute: "2-digit"
+    }
+);
+
+}
+
+/*
+
+NAME
+
+*/
+
+function fullName(user) {
+
+if (!user) {
+
+    return "Faculty";
+
+}
+
+
+const name =
+    [
+        user.first_name,
+        user.last_name
+    ]
+        .filter(Boolean)
+        .join(" ")
+        .trim();
+
+
+return (
+    name ||
+    user.username ||
+    user.email ||
+    "Faculty"
+);
+
+}
+
+function initials(user) {
+
+const name =
+    fullName(user);
+
+
+const parts =
+    name
+        .split(/\s+/)
+        .filter(Boolean);
+
+
+if (!parts.length) {
+
+    return "F";
+
+}
+
+
+return parts
+    .slice(0, 2)
+    .map(
+        part =>
+            part
+                .charAt(0)
+                .toUpperCase()
+    )
+    .join("");
+
+}
+
+/*
+
+DOM HELPERS
+
+*/
+
+function setText(
+id,
+value
+) {
+
+const element =
+    document.getElementById(id);
+
+
+if (element) {
+
+    element.textContent =
+        value ?? "";
+
+}
+
+}
+
+function setValue(
+id,
+value
+) {
+
+const element =
+    document.getElementById(id);
+
+
+if (element) {
+
+    element.value =
+        value ?? "";
+
+}
+
+}
+
+function getValue(id) {
+
+return (
+    document.getElementById(id)
+        ?.value ||
+    ""
+)
+    .trim();
+
+}
+
+function getRawValue(id) {
+
+return (
+    document.getElementById(id)
+        ?.value ||
+    ""
+);
+
+}
+
+/*
+
+TOAST
+
+*/
+
+function showToast(
+message,
+type = "success"
+) {
+
+const container =
+    document.getElementById("toast");
+
+
+if (!container) {
+
+    alert(message);
+
+    return;
+
+}
+
+
+const item =
+    document.createElement("div");
+
+
+item.className =
+    `toast ${type}`;
+
+
+item.textContent =
+    message;
+
+
+container.appendChild(
+    item
+);
+
+
+setTimeout(
+    () => {
+
+        item.remove();
+
+    },
+    3500
+);
+
+}
+
+window.showToast =
+showToast;
+
+/*
+
+MODALS
+
+*/
+
+function openModal(id) {
+
+const modal =
+    document.getElementById(id);
+
+
+if (!modal) {
+
+    console.error(
+        "Modal not found:",
+        id
+    );
+
+    return;
+
+}
+
+
+modal.classList.add(
+    "active"
+);
+
+}
+
+function closeModal(id) {
+
+const modal =
+    document.getElementById(id);
+
+
+if (!modal) {
+
+    return;
+
+}
+
+
+modal.classList.remove(
+    "active"
+);
+
+}
+
+window.openModal =
+openModal;
+
+window.closeModal =
+closeModal;
+
+/*
+
+CURRENT USER
+
+*/
+
+async function loadCurrentUser() {
+
+const token =
+    getToken();
+
+
+if (!token) {
+
+    redirectToLogin();
+
+    return false;
+
+}
+
+
+try {
+
+    const response =
+        await api(
+            "/faculty/me"
+        );
+
+
+    currentUser =
+        response.user ||
+        response.data ||
+        response;
+
+
+    if (!currentUser) {
+
+        throw new Error(
+            "Faculty account was not returned."
+        );
+
+    }
+
+
+    localStorage.setItem(
+        "capsuUser",
+        JSON.stringify(
+            currentUser
+        )
+    );
+
+
+    updateUserDisplay();
+
+
+    return true;
+
+} catch (error) {
+
+    console.error(
+        "Faculty authentication failed:",
+        error
+    );
+
+
+    const stored =
+        getStoredUser();
+
+
+    if (
+        stored &&
+        String(
+            stored.role || ""
+        )
+            .trim()
+            .toLowerCase() ===
+        "faculty"
+    ) {
+
+        currentUser =
+            stored;
+
+
+        updateUserDisplay();
+
+
+        return true;
+
+    }
+
+
+    logout();
+
+    return false;
+
+}
+
+}
+
+function redirectToLogin() {
+
+window.location.href =
+    "/staff-login.html";
+
+}
+
+/*
+
+USER DISPLAY
+
+*/
+
+function updateUserDisplay() {
+
+if (!currentUser) {
+
+    return;
+
+}
+
+
+const name =
+    fullName(
+        currentUser
+    );
+
+
+const avatar =
+    initials(
+        currentUser
+    );
+
+
+const department =
+    currentUser.department ||
+    "Faculty Member";
+
+
+setText(
+    "headerName",
+    name
+);
+
+
+setText(
+    "welcomeName",
+    name
+);
+
+
+setText(
+    "sideName",
+    name
+);
+
+
+setText(
+    "sideDepartment",
+    department
+);
+
+
+setText(
+    "headerAvatar",
+    avatar
+);
+
+
+setText(
+    "sideAvatar",
+    avatar
+);
+
+
+setValue(
+    "profileFirstName",
+    currentUser.first_name
+);
+
+
+setValue(
+    "profileLastName",
+    currentUser.last_name
+);
+
+
+setValue(
+    "profileEmail",
+    currentUser.email
+);
+
+
+setValue(
+    "profileUsername",
+    currentUser.username
+);
+
+
+setValue(
+    "profileCampus",
+    currentUser.campus
+);
+
+
+setValue(
+    "profileDepartment",
+    currentUser.department
+);
+
+
+setValue(
+    "profileCourse",
+    currentUser.course
+);
+
+
+setValue(
+    "profileYearLevel",
+    currentUser.year_level
+);
+
+
+setValue(
+    "profileSection",
+    currentUser.section
+);
+
+
+setValue(
+    "profileStatus",
+    currentUser.account_status
+);
+
+}
+
+/*
+
+SECTION NAVIGATION
+
+*/
+
+function showSection(section) {
+
+document
+    .querySelectorAll(".section")
+    .forEach(
+        element => {
+
+            element.classList.remove(
+                "active"
+            );
+
+        }
+    );
+
+
+const target =
+    document.getElementById(
+        `${section}Section`
+    );
+
+
+if (!target) {
+
+    console.warn(
+        "Section not found:",
+        section
+    );
+
+    return;
+
+}
+
+
+target.classList.add(
+    "active"
+);
+
+
+document
+    .querySelectorAll(".nav-item")
+    .forEach(
+        button => {
+
+            button.classList.toggle(
+                "active",
+                button.dataset.section ===
+                section
+            );
+
+        }
+    );
+
+
+switch (section) {
+
+    case "dashboard":
+
+        loadDashboard();
+
+        break;
+
+
+    case "announcements":
+
+        loadAnnouncements();
+
+        break;
+
+
+    case "meetings":
+
+        loadMeetings();
+
+        break;
+
+
+    case "students":
+
+        loadStudents();
+
+        break;
+
+
+    case "messages":
+
+        loadConversations();
+
+        break;
+
+
+    case "profile":
+
+        loadProfile();
+
+        break;
+
+}
+
+
+closeSidebar();
+
+}
+
+window.showSection =
+showSection;
+
+/*
+
+DASHBOARD
+
+*/
+
+async function loadDashboard() {
+
+await Promise.allSettled([
+
+    loadDashboardAnnouncements(),
+
+    loadDashboardMeetings(),
+
+    loadDashboardStatistics()
+
+]);
+
+}
+
+/*
+
+DASHBOARD STATISTICS
+
+*/
+
+async function loadDashboardStatistics() {
+
+try {
+
+    const response =
+        await api(
+            "/faculty/statistics"
+        );
+
+
+    const statistics =
+        response.statistics ||
+        {};
+
+
+    setText(
+        "statAnnouncements",
+        statistics.announcements || 0
+    );
+
+
+    setText(
+        "statMeetings",
+        statistics.meetings || 0
+    );
+
+
+    setText(
+        "statStudents",
+        statistics.students || 0
+    );
+
+
+    setText(
+        "statMessages",
+        statistics.messages || 0
+    );
+
+} catch (error) {
+
+    console.warn(
+        "Statistics unavailable:",
+        error.message
+    );
+
+}
+
+}
+
+/*
+
+DASHBOARD ANNOUNCEMENTS
+
+*/
+
+async function loadDashboardAnnouncements() {
+
+const container =
+    document.getElementById(
+        "dashboardAnnouncements"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+try {
+
+    const response =
+        await api(
+            "/announcements"
+        );
+
+
+    announcementsCache =
+        response.announcements ||
+        response.data ||
+        [];
+
+
+    const announcements =
+        announcementsCache.slice(
+            0,
+            5
+        );
+
+
+    if (!announcements.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                No announcements available.
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML =
+        announcements
+            .map(
+                announcement => {
+
+                    return `
+                        <div class="list-item">
+
+                            <strong>
+                                ${escapeHTML(
+                                    announcement.title ||
+                                    "Announcement"
+                                )}
+                            </strong>
+
+                            <p>
+                                ${escapeHTML(
+                                    truncateText(
+                                        announcement.content ||
+                                        "",
+                                        140
+                                    )
+                                )}
+                            </p>
+
+                            <small>
+                                ${escapeHTML(
+                                    announcement.author ||
+                                    "CAPSU"
+                                )}
+
+                                ·
+
+                                ${escapeHTML(
+                                    formatDate(
+                                        announcement.created_at
+                                    )
+                                )}
+                            </small>
+
+                        </div>
+                    `;
+
+                }
+            )
+            .join("");
+
+} catch (error) {
+
+    console.error(
+        "Dashboard announcements:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+            Unable to load announcements.
+        </div>
+    `;
+
+}
+
+}
+
+/*
+
+DASHBOARD MEETINGS
+
+*/
+
+async function loadDashboardMeetings() {
+
+const container =
+    document.getElementById(
+        "dashboardMeetings"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+try {
+
+    const response =
+        await api(
+            "/meetings"
+        );
+
+
+    meetingsCache =
+        response.meetings ||
+        response.data ||
+        [];
+
+
+    const meetings =
+        meetingsCache.slice(
+            0,
+            5
+        );
+
+
+    if (!meetings.length) {
+
+        container.innerHTML = `
+            <div class="empty">
+                No upcoming meetings.
+            </div>
+        `;
+
+        return;
+
+    }
+
+
+    container.innerHTML =
+        meetings
+            .map(
+                renderMeeting
+            )
+            .join("");
+
+} catch (error) {
+
+    console.error(
+        "Dashboard meetings:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+            Unable to load meetings.
+        </div>
+    `;
+
+}
+
+}
+
+/*
+
+ANNOUNCEMENTS
+
+*/
+
+async function loadAnnouncements() {
+
+const container =
+    document.getElementById(
+        "announcementsList"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+container.innerHTML = `
+    <div class="empty">
+        Loading announcements...
+    </div>
+`;
+
+
+try {
+
+    /*
+    -------------------------------------------------
+    COMMON ANNOUNCEMENT API
+    -------------------------------------------------
+
+    Faculty must be allowed by the backend to:
+
+    GET
+    POST
+    PUT
+    DELETE
+
+    -------------------------------------------------
+    */
+
+    const response =
+        await api(
+            "/announcements"
+        );
+
+
+    announcementsCache =
+        response.announcements ||
+        response.data ||
+        [];
+
+
+    renderAnnouncements();
+
+} catch (error) {
+
+    console.error(
+        "Announcements error:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+
+            Unable to load announcements.
+
+            <br>
+
+            <small>
+                ${escapeHTML(
+                    error.message
+                )}
+            </small>
+
+        </div>
+    `;
+
+}
+
+}
+
+/*
+
+RENDER ANNOUNCEMENTS
+
+*/
+
+function renderAnnouncements() {
+
+const container =
+    document.getElementById(
+        "announcementsList"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+const search =
+    (
+        document.getElementById(
+            "announcementSearch"
+        )?.value ||
+        ""
+    )
+        .trim()
+        .toLowerCase();
+
+
+const filtered =
+    announcementsCache.filter(
+        announcement => {
+
+            const text =
+                [
+                    announcement.title,
+                    announcement.content,
+                    announcement.author,
+                    announcement.priority
+                ]
+                    .filter(Boolean)
+                    .join(" ")
+                    .toLowerCase();
+
+
+            return (
+                !search ||
+                text.includes(
+                    search
+                )
+            );
+
+        }
+    );
+
+
+if (!filtered.length) {
+
+    container.innerHTML = `
+        <div class="empty">
+            No announcements found.
+        </div>
+    `;
+
+    return;
+
+}
+
+
+const role =
+    String(
+        currentUser?.role || ""
+    )
+        .trim()
+        .toLowerCase();
+
+
+const currentUserId =
+    Number(
+        currentUser?.id
+    );
+
+
+container.innerHTML =
+    filtered
+        .map(
+            announcement => {
+
+                const authorId =
+                    Number(
+                        announcement.author_id
+                    );
+
+
+                const isOwner =
+                    authorId ===
+                    currentUserId;
+
+
+                const isAdmin =
+                    role ===
+                    "admin";
+
+
+                const canManage =
+                    isOwner ||
+                    isAdmin;
+
+
+                const priority =
+                    String(
+                        announcement.priority ||
+                        "normal"
+                    )
+                        .toLowerCase();
+
+
+                return `
+                    <article
+                        class="announcement-card"
+                        data-id="${Number(
+                            announcement.id
+                        )}"
+                    >
+
+                        <div
+                            class="announcement-card-main"
+                        >
+
+                            <div
+                                class="announcement-card-top"
+                            >
+
+                                <div>
+
+                                    <h3>
+                                        ${escapeHTML(
+                                            announcement.title ||
+                                            "Announcement"
+                                        )}
+                                    </h3>
+
+                                    <span
+                                        class="announcement-priority priority-${escapeHTML(
+                                            priority
+                                        )}"
+                                    >
+                                        ${escapeHTML(
+                                            priority
+                                        )}
+                                    </span>
+
+                                </div>
+
+                            </div>
+
+
+                            <p>
+                                ${escapeHTML(
+                                    announcement.content ||
+                                    ""
+                                )}
+                            </p>
+
+
+                            <div class="meta">
+
+                                Posted by
+
+                                <strong>
+                                    ${escapeHTML(
+                                        announcement.author ||
+                                        "CAPSU"
+                                    )}
+                                </strong>
+
+                                ·
+
+                                ${escapeHTML(
+                                    formatDateTime(
+                                        announcement.created_at
+                                    )
+                                )}
+
+                            </div>
+
+                        </div>
+
+
+                        ${
+                            canManage
+                                ? `
+                                    <div
+                                        class="announcement-actions"
+                                    >
+
+                                        <button
+                                            type="button"
+                                            class="button"
+                                            onclick="
+                                                editAnnouncement(
+                                                    ${Number(
+                                                        announcement.id
+                                                    )}
+                                                )
+                                            "
+                                        >
+                                            Edit
+                                        </button>
+
+
+                                        <button
+                                            type="button"
+                                            class="button danger"
+                                            onclick="
+                                                deleteAnnouncement(
+                                                    ${Number(
+                                                        announcement.id
+                                                    )}
+                                                )
+                                            "
+                                        >
+                                            Delete
+                                        </button>
+
+                                    </div>
+                                  `
+                                : ""
+                        }
+
+                    </article>
+                `;
+
+            }
+        )
+        .join("");
+
+}
+
+/*
+
+OPEN ANNOUNCEMENT MODAL
+
+*/
+
+function openAnnouncementModal() {
+
+editingAnnouncementId =
+    null;
+
+
+const form =
+    document.getElementById(
+        "announcementForm"
+    );
+
+
+if (form) {
+
+    form.reset();
+
+}
+
+
+setValue(
+    "announcementId",
+    ""
+);
+
+
+const published =
+    document.getElementById(
+        "announcementPublished"
+    );
+
+
+if (published) {
+
+    published.checked =
+        true;
+
+}
+
+
+setText(
+    "announcementModalTitle",
+    "Create Announcement"
+);
+
+
+const submitButton =
+    document.getElementById(
+        "announcementSubmitButton"
+    );
+
+
+if (submitButton) {
+
+    submitButton.textContent =
+        "Post Announcement";
+
+}
+
+
+openModal(
+    "announcementModal"
+);
+
+}
+
+window.openAnnouncementModal =
+openAnnouncementModal;
+
+/*
+
+EDIT ANNOUNCEMENT
+
+*/
+
+function editAnnouncement(id) {
+
+const announcement =
+    announcementsCache.find(
+        item =>
+            Number(item.id) ===
+            Number(id)
+    );
+
+
+if (!announcement) {
+
+    showToast(
+        "Announcement not found.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const role =
+    String(
+        currentUser?.role || ""
+    )
+        .trim()
+        .toLowerCase();
+
+
+const isAdmin =
+    role === "admin";
+
+
+const isOwner =
+    Number(
+        announcement.author_id
+    ) === Number(
+        currentUser?.id
+    );
+
+
+if (
+    !isAdmin &&
+    !isOwner
+) {
+
+    showToast(
+        "You can only edit your own announcements.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+editingAnnouncementId =
+    Number(id);
+
+
+setValue(
+    "announcementId",
+    id
+);
+
+
+setValue(
+    "announcementTitle",
+    announcement.title
+);
+
+
+setValue(
+    "announcementContent",
+    announcement.content
+);
+
+
+setValue(
+    "announcementPriority",
+    announcement.priority ||
+    "normal"
+);
+
+
+const published =
+    document.getElementById(
+        "announcementPublished"
+    );
+
+
+if (published) {
+
+    published.checked =
+        Number(
+            announcement.is_published
+        ) === 1;
+
+}
+
+
+setText(
+    "announcementModalTitle",
+    "Edit Announcement"
+);
+
+
+const submitButton =
+    document.getElementById(
+        "announcementSubmitButton"
+    );
+
+
+if (submitButton) {
+
+    submitButton.textContent =
+        "Save Changes";
+
+}
+
+
+openModal(
+    "announcementModal"
+);
+
+}
+
+window.editAnnouncement =
+editAnnouncement;
+
+/*
+
+SAVE ANNOUNCEMENT
+
+*/
+
+async function saveAnnouncement(event) {
+
+event.preventDefault();
+
+
+const id =
+    getValue(
+        "announcementId"
+    );
+
+
+const title =
+    getValue(
+        "announcementTitle"
+    );
+
+
+const content =
+    getValue(
+        "announcementContent"
+    );
+
+
+const priority =
+    getValue(
+        "announcementPriority"
+    ) ||
+    "normal";
+
+
+const published =
+    document.getElementById(
+        "announcementPublished"
+    )?.checked
+        ? 1
+        : 0;
+
+
+if (!title) {
+
+    showToast(
+        "Announcement title is required.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+if (!content) {
+
+    showToast(
+        "Announcement content is required.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const payload = {
+
+    title,
+
+    content,
+
+    priority,
+
+    is_published:
+        published
+
+};
+
+
+const submitButton =
+    document.getElementById(
+        "announcementSubmitButton"
+    );
+
+
+if (submitButton) {
+
+    submitButton.disabled =
+        true;
+
+}
+
+
+try {
+
+    let response;
+
+
+    if (id) {
+
+        response =
+            await api(
+                `/announcements/${encodeURIComponent(
+                    id
+                )}`,
+                {
+
+                    method:
+                        "PUT",
+
+                    body:
+                        JSON.stringify(
+                            payload
+                        )
+
+                }
+            );
+
+    } else {
+
+        response =
+            await api(
+                "/announcements",
+                {
+
+                    method:
+                        "POST",
+
+                    body:
+                        JSON.stringify(
+                            payload
+                        )
+
+                }
+            );
+
+    }
+
+
+    showToast(
+        response.message ||
+        "Announcement saved successfully."
+    );
+
+
+    closeModal(
+        "announcementModal"
+    );
+
+
+    editingAnnouncementId =
+        null;
+
+
+    await loadAnnouncements();
+
+
+    await loadDashboardAnnouncements();
+
+
+    await loadDashboardStatistics();
+
+} catch (error) {
+
+    console.error(
+        "SAVE ANNOUNCEMENT ERROR:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to save announcement.",
+        "error"
+    );
+
+} finally {
+
+    if (submitButton) {
+
+        submitButton.disabled =
+            false;
+
+    }
+
+}
+
+}
+
+window.saveAnnouncement =
+saveAnnouncement;
+
+/*
+
+DELETE ANNOUNCEMENT
+
+*/
+
+async function deleteAnnouncement(id) {
+
+const announcement =
+    announcementsCache.find(
+        item =>
+            Number(item.id) ===
+            Number(id)
+    );
+
+
+if (!announcement) {
+
+    showToast(
+        "Announcement not found.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const role =
+    String(
+        currentUser?.role || ""
+    )
+        .trim()
+        .toLowerCase();
+
+
+const isAdmin =
+    role ===
+    "admin";
+
+
+const isOwner =
+    Number(
+        announcement.author_id
+    ) === Number(
+        currentUser?.id
+    );
+
+
+if (
+    !isAdmin &&
+    !isOwner
+) {
+
+    showToast(
+        "You can only delete your own announcements.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const confirmed =
+    window.confirm(
+        `Are you sure you want to delete "${announcement.title}"?`
+    );
+
+
+if (!confirmed) {
+
+    return;
+
+}
+
+
+try {
+
+    const response =
+        await api(
+            `/announcements/${encodeURIComponent(
+                id
+            )}`,
+            {
+
+                method:
+                    "DELETE"
+
+            }
+        );
+
+
+    showToast(
+        response.message ||
+        "Announcement deleted successfully."
+    );
+
+
+    await loadAnnouncements();
+
+
+    await loadDashboardAnnouncements();
+
+
+    await loadDashboardStatistics();
+
+} catch (error) {
+
+    console.error(
+        "DELETE ANNOUNCEMENT ERROR:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to delete announcement.",
+        "error"
+    );
+
+}
+
+}
+
+window.deleteAnnouncement =
+deleteAnnouncement;
+
+/*
+
+MEETINGS
+
+*/
+
+
+/* =========================================================
+   MEETING INVITATION DATA
+========================================================= */
+
+let meetingCoursesCache = [];
+
+let meetingFacultyCache = [];
+
+let meetingUsersCache = [];
+
+
+/*
+=========================================================
+LOAD MEETING COURSES
+=========================================================
+*/
+
+async function loadMeetingCourses() {
+
+    const select =
+        document.getElementById(
+            "meetingClass"
+        );
+
+
+    if (!select) {
+
+        return;
+
+    }
+
+
+    select.innerHTML = `
+        <option value="">
+            Loading courses...
+        </option>
+    `;
+
+
+    try {
+
+        const response =
+            await api(
+                "/faculty/courses"
+            );
+
+
+        meetingCoursesCache =
+            response.courses ||
+            [];
+
+
+        select.innerHTML = `
+            <option value="">
+                Select course...
+            </option>
+        `;
+
+
+        meetingCoursesCache.forEach(
+            course => {
+
+                const value =
+                    String(
+                        course || ""
+                    ).trim();
+
+
+                if (!value) {
+
+                    return;
+
+                }
+
+
+                const option =
+                    document.createElement(
+                        "option"
+                    );
+
+
+                option.value =
+                    value;
+
+
+                option.textContent =
+                    value;
+
+
+                select.appendChild(
+                    option
+                );
+
+            }
+        );
+
+
+        console.log(
+            "Meeting courses:",
+            meetingCoursesCache
+        );
+
+    } catch (error) {
+
+        console.error(
+            "Meeting courses error:",
+            error
+        );
+
+
+        select.innerHTML = `
+            <option value="">
+                Unable to load courses
+            </option>
+        `;
+
+    }
+
+}
+
+
+/*
+=========================================================
+LOAD FACULTY USERS
+=========================================================
+*/
+
+async function loadMeetingFaculty() {
+
+    const select =
+        document.getElementById(
+            "meetingFaculty"
+        );
+
+
+    if (!select) {
+
+        return;
+
+    }
+
+
+    select.innerHTML = "";
+
+
+    try {
+
+        const response =
+            await api(
+                "/users?role=faculty&status=active"
+            );
+
+
+        meetingFacultyCache =
+            response.users ||
+            response.data ||
+            [];
+
+
+        meetingFacultyCache.forEach(
+            user => {
+
+                const option =
+                    document.createElement(
+                        "option"
+                    );
+
+
+                option.value =
+                    user.id;
+
+
+                option.textContent =
+                    getUserDisplayName(
+                        user
+                    );
+
+
+                select.appendChild(
+                    option
+                );
+
+            }
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "Meeting faculty error:",
+            error
+        );
+
+    }
+
+}
+
+
+/*
+=========================================================
+LOAD ALL USERS
+=========================================================
+*/
+
+async function loadMeetingUsers() {
+
+    const select =
+        document.getElementById(
+            "meetingOtherUsers"
+        );
+
+
+    const interviewSelect =
+        document.getElementById(
+            "meetingInterviewUser"
+        );
+
+
+    if (
+        !select &&
+        !interviewSelect
+    ) {
+
+        return;
+
+    }
+
+
+    try {
+
+        const response =
+            await api(
+                "/users?status=active"
+            );
+
+
+        meetingUsersCache =
+            response.users ||
+            response.data ||
+            [];
+
+
+        /*
+        -------------------------------------------------
+        Other = MULTIPLE
+        -------------------------------------------------
+        */
+
+        if (select) {
+
+            select.innerHTML = "";
+
+
+            meetingUsersCache.forEach(
+                user => {
+
+                    const option =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    option.value =
+                        user.id;
+
+
+                    option.textContent =
+                        getUserDisplayName(
+                            user
+                        );
+
+
+                    select.appendChild(
+                        option
+                    );
+
+                }
+            );
+
+        }
+
+
+        /*
+        -------------------------------------------------
+        Interview = SINGLE
+        -------------------------------------------------
+        */
+
+        if (interviewSelect) {
+
+            interviewSelect.innerHTML = `
+                <option value="">
+                    Select user...
+                </option>
+            `;
+
+
+            meetingUsersCache.forEach(
+                user => {
+
+                    const option =
+                        document.createElement(
+                            "option"
+                        );
+
+
+                    option.value =
+                        user.id;
+
+
+                    option.textContent =
+                        getUserDisplayName(
+                            user
+                        );
+
+
+                    interviewSelect.appendChild(
+                        option
+                    );
+
+                }
+            );
+
+        }
+
+    } catch (error) {
+
+        console.error(
+            "Meeting users error:",
+            error
+        );
+
+    }
+
+}
+
+
+/*
+=========================================================
+USER DISPLAY NAME
+=========================================================
+*/
+
+function getUserDisplayName(
+    user
+) {
+
+    const first =
+        String(
+            user?.first_name ||
+            ""
+        ).trim();
+
+
+    const last =
+        String(
+            user?.last_name ||
+            ""
+        ).trim();
+
+
+    const name =
+        `${first} ${last}`.trim();
+
+
+    return (
+        name ||
+        user?.username ||
+        user?.email ||
+        `User ${user?.id || ""}`
+    );
+
+}
+
+
+/*
+=========================================================
+MEETING TYPE UI
+=========================================================
+*/
+
+function updateMeetingTypeUI() {
+
+    const type =
+        String(
+            document.getElementById(
+                "meetingType"
+            )?.value ||
+            "class"
+        ).toLowerCase();
+
+
+    const groups = {
+
+        class:
+            document.getElementById(
+                "classInviteGroup"
+            ),
+
+        faculty:
+            document.getElementById(
+                "facultyInviteGroup"
+            ),
+
+        interview:
+            document.getElementById(
+                "interviewInviteGroup"
+            ),
+
+        other:
+            document.getElementById(
+                "otherInviteGroup"
+            )
+
+    };
+
+
+    Object.values(
+        groups
+    ).forEach(
+        element => {
+
+            element?.classList.add(
+                "hidden"
+            );
+
+        }
+    );
+
+
+    groups[type]?.classList.remove(
+        "hidden"
+    );
+
+}
+
+
+window.updateMeetingTypeUI =
+    updateMeetingTypeUI;
+
+
+/*
+=========================================================
+LOAD ALL MEETING SELECTION DATA
+=========================================================
+*/
+
+async function loadMeetingInviteData() {
+
+    await Promise.allSettled([
+
+        loadMeetingCourses(),
+
+        loadMeetingFaculty(),
+
+        loadMeetingUsers()
+
+    ]);
+
+}
+
+
+window.loadMeetingInviteData =
+    loadMeetingInviteData;
+
+/*
+IMPORTANT:
+
+Your faculty.html contains:
+
+onclick="openMeetingModal()"
+
+Therefore this function MUST exist globally.
+
+=========================================================
+*/
+
+function openMeetingModal() {
+
+    console.log(
+        "Opening faculty meeting modal..."
+    );
+
+
+    const form =
+        document.getElementById(
+            "meetingForm"
+        );
+
+
+    if (!form) {
+
+        console.error(
+            "meetingForm not found."
+        );
+
+        return;
+
+    }
+
+
+    form.reset();
+    const meetingType =
+    document.getElementById(
+        "meetingType"
+    );
+
+
+if (meetingType) {
+
+    meetingType.value =
+        "class";
+
+}
+
+
+updateMeetingTypeUI();
+
+loadMeetingInviteData();
+const meetingTypeSelect =
+    document.getElementById(
+        "meetingType"
+    );
+
+
+if (
+    meetingTypeSelect &&
+    !meetingTypeSelect.dataset.bound
+) {
+
+    meetingTypeSelect.addEventListener(
+        "change",
+        updateMeetingTypeUI
+    );
+
+
+    meetingTypeSelect.dataset.bound =
+        "true";
+
+}
+
+
+    const result =
+        document.getElementById(
+            "meetingCreatedResult"
+        );
+
+
+    if (result) {
+
+        result.innerHTML = "";
+
+    }
+
+
+    /*
+    IMPORTANT:
+    Load courses every time
+    the modal opens.
+    */
+
+    loadMeetingCourses();
+
+
+    openModal(
+        "meetingModal"
+    );
+
+}
+
+
+window.openMeetingModal =
+    openMeetingModal;
+
+
+/*
+
+BUILD DATETIME
+
+*/
+
+function buildMeetingDateTime(
+date,
+time
+) {
+
+if (!date || !time) {
+
+    return null;
+
+}
+
+
+/*
+The backend accepts a JavaScript
+Date-compatible ISO datetime.
+
+We create local datetime here.
+
+*/
+
+const localDate =
+    new Date(
+        `${date}T${time}:00`
+    );
+
+
+if (
+    Number.isNaN(
+        localDate.getTime()
+    )
+) {
+
+    return null;
+
+}
+
+
+return localDate.toISOString();
+
+}
+
+/*
+
+SAVE / CREATE MEETING
+
+*/
+
+async function saveMeeting(event) {
+
+    event.preventDefault();
+
+
+    /*
+    =========================================================
+    BASIC FORM VALUES
+    =========================================================
+    */
+
+    const title =
+        getValue(
+            "meetingTitle"
+        );
+
+
+    const date =
+        getRawValue(
+            "meetingDate"
+        );
+
+
+    const time =
+        getRawValue(
+            "meetingTime"
+        );
+
+
+    const description =
+        getValue(
+            "meetingDescription"
+        );
+
+
+    const duration =
+        Number(
+            getRawValue(
+                "meetingDuration"
+            ) ||
+            60
+        );
+
+
+    /*
+    =========================================================
+    VALIDATION
+    =========================================================
+    */
+
+    if (!title) {
+
+        showToast(
+            "Meeting title is required.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    if (!date) {
+
+        showToast(
+            "Meeting date is required.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    if (!time) {
+
+        showToast(
+            "Meeting time is required.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    if (
+        !Number.isFinite(
+            duration
+        ) ||
+        duration <= 0
+    ) {
+
+        showToast(
+            "Invalid meeting duration.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    /*
+    =========================================================
+    MEETING TYPE
+    =========================================================
+    */
+
+    const meetingType =
+        String(
+            getRawValue(
+                "meetingType"
+            ) ||
+            "class"
+        )
+            .trim()
+            .toLowerCase();
+
+
+    const allowedTypes = [
+
+        "class",
+
+        "faculty",
+
+        "interview",
+
+        "other"
+
+    ];
+
+
+    if (
+        !allowedTypes.includes(
+            meetingType
+        )
+    ) {
+
+        showToast(
+            "Invalid meeting type.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    /*
+    =========================================================
+    DATE / TIME
+    =========================================================
+    */
+
+    const startDate =
+        new Date(
+            `${date}T${time}:00`
+        );
+
+
+    if (
+        Number.isNaN(
+            startDate.getTime()
+        )
+    ) {
+
+        showToast(
+            "Invalid meeting date or time.",
+            "error"
+        );
+
+        return;
+
+    }
+
+
+    const endDate =
+        new Date(
+            startDate.getTime() +
+            duration * 60 * 1000
+        );
+
+
+    /*
+    =========================================================
+    MYSQL DATETIME
+
+    IMPORTANT:
+    Do NOT use toISOString() here.
+    This keeps the local date/time and avoids:
+        Incorrect datetime value
+    =========================================================
+    */
+
+    function formatMySQLDateTime(
+        date
+    ) {
+
+        const year =
+            date.getFullYear();
+
+
+        const month =
+            String(
+                date.getMonth() + 1
+            )
+                .padStart(
+                    2,
+                    "0"
+                );
+
+
+        const day =
+            String(
+                date.getDate()
+            )
+                .padStart(
+                    2,
+                    "0"
+                );
+
+
+        const hours =
+            String(
+                date.getHours()
+            )
+                .padStart(
+                    2,
+                    "0"
+                );
+
+
+        const minutes =
+            String(
+                date.getMinutes()
+            )
+                .padStart(
+                    2,
+                    "0"
+                );
+
+
+        const seconds =
+            String(
+                date.getSeconds()
+            )
+                .padStart(
+                    2,
+                    "0"
+                );
+
+
+        return (
+            `${year}-${month}-${day} ` +
+            `${hours}:${minutes}:${seconds}`
+        );
+
+    }
+
+
+    const startTime =
+        formatMySQLDateTime(
+            startDate
+        );
+
+
+    const endTime =
+        formatMySQLDateTime(
+            endDate
+        );
+
+
+    /*
+    =========================================================
+    INVITATION VALUES
+    =========================================================
+    */
+
+    let className = null;
+
+    let inviteeIds = [];
+
+
+    /*
+    =========================================================
+    CLASS
+    ---------------------------------------------------------
+    Uses:
+        meetings.class_name
+
+    Example:
+        BSCS
+    =========================================================
+    */
+
+    if (
+        meetingType ===
+        "class"
+    ) {
+
+        className =
+            String(
+                getRawValue(
+                    "meetingClass"
+                ) ||
+                ""
+            )
+                .trim();
+
+
+        if (!className) {
+
+            showToast(
+                "Please select a course.",
+                "error"
+            );
+
+            return;
+
+        }
+
+    }
+
+
+    /*
+    =========================================================
+    FACULTY
+    ---------------------------------------------------------
+    Multiple faculty members.
+    =========================================================
+    */
+
+    if (
+        meetingType ===
+        "faculty"
+    ) {
+
+        const facultySelect =
+            document.getElementById(
+                "meetingFaculty"
+            );
+
+
+        if (!facultySelect) {
+
+            showToast(
+                "Faculty selection field was not found.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        inviteeIds =
+            Array.from(
+                facultySelect.selectedOptions
+            )
+            .map(
+                option =>
+                    Number(
+                        option.value
+                    )
+            )
+            .filter(
+                id =>
+                    Number.isInteger(
+                        id
+                    ) &&
+                    id > 0
+            );
+
+
+        if (
+            !inviteeIds.length
+        ) {
+
+            showToast(
+                "Please select at least one faculty member.",
+                "error"
+            );
+
+            return;
+
+        }
+
+    }
+
+
+    /*
+    =========================================================
+    INTERVIEW
+    ---------------------------------------------------------
+    Exactly ONE user.
+    =========================================================
+    */
+
+    if (
+        meetingType ===
+        "interview"
+    ) {
+
+        const selectedUser =
+            Number(
+                getRawValue(
+                    "meetingInterviewUser"
+                )
+            );
+
+
+        if (
+            !Number.isInteger(
+                selectedUser
+            ) ||
+            selectedUser <= 0
+        ) {
+
+            showToast(
+                "Please select one user for the interview.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        inviteeIds = [
+
+            selectedUser
+
+        ];
+
+    }
+
+
+    /*
+    =========================================================
+    OTHER
+    ---------------------------------------------------------
+    Multiple users.
+    =========================================================
+    */
+
+    if (
+        meetingType ===
+        "other"
+    ) {
+
+        const otherUsersSelect =
+            document.getElementById(
+                "meetingOtherUsers"
+            );
+
+
+        if (!otherUsersSelect) {
+
+            showToast(
+                "User selection field was not found.",
+                "error"
+            );
+
+            return;
+
+        }
+
+
+        inviteeIds =
+            Array.from(
+                otherUsersSelect.selectedOptions
+            )
+            .map(
+                option =>
+                    Number(
+                        option.value
+                    )
+            )
+            .filter(
+                id =>
+                    Number.isInteger(
+                        id
+                    ) &&
+                    id > 0
+            );
+
+
+        if (
+            !inviteeIds.length
+        ) {
+
+            showToast(
+                "Please select at least one user.",
+                "error"
+            );
+
+            return;
+
+        }
+
+    }
+
+
+    /*
+    =========================================================
+    REMOVE DUPLICATE USER IDS
+    =========================================================
+    */
+
+    inviteeIds =
+        Array.from(
+            new Set(
+                inviteeIds
+            )
+        );
+
+
+    /*
+    =========================================================
+    FINAL PAYLOAD
+    =========================================================
+
+    CLASS:
+        class_name = selected course
+        invitee_ids = []
+
+    FACULTY:
+        class_name = null
+        invitee_ids = selected faculty IDs
+
+    INTERVIEW:
+        class_name = null
+        invitee_ids = one user ID
+
+    OTHER:
+        class_name = null
+        invitee_ids = selected user IDs
+    =========================================================
+    */
+
+    const payload = {
+
+        title,
+
+        description:
+            description || null,
+
+        meeting_type:
+            meetingType,
+
+        class_name:
+            className,
+
+        invitee_ids:
+            inviteeIds,
+
+        start_time:
+            startTime,
+
+        end_time:
+            endTime
+
+    };
+
+
+    console.log(
+        "=========================================="
+    );
+
+    console.log(
+        "CREATING MEETING"
+    );
+
+    console.log(
+        "MEETING TYPE:",
+        meetingType
+    );
+
+    console.log(
+        "COURSE:",
+        className
+    );
+
+    console.log(
+        "INVITEE IDS:",
+        inviteeIds
+    );
+
+    console.log(
+        "START:",
+        startTime
+    );
+
+    console.log(
+        "END:",
+        endTime
+    );
+
+    console.log(
+        "PAYLOAD:",
+        payload
+    );
+
+    console.log(
+        "=========================================="
+    );
+
+
+    /*
+    =========================================================
+    FORM / BUTTON
+    =========================================================
+    */
+
+    const form =
+        document.getElementById(
+            "meetingForm"
+        );
+
+
+    const submitButton =
+        form?.querySelector(
+            'button[type="submit"]'
+        );
+
+
+    if (submitButton) {
+
+        submitButton.disabled =
+            true;
+
+        submitButton.textContent =
+            "Creating...";
+
+    }
+
+
+    /*
+    =========================================================
+    CREATE MEETING
+    =========================================================
+    */
+
+    try {
+
+        const response =
+            await api(
+                "/meetings",
+                {
+
+                    method:
+                        "POST",
+
+                    body:
+                        JSON.stringify(
+                            payload
+                        )
+
+                }
+            );
+
+
+        console.log(
+            "Meeting created:",
+            response
+        );
+
+
+        const meeting =
+            response.meeting ||
+            response.data ||
+            null;
+
+
+        /*
+        -----------------------------------------------------
+        SUCCESS RESULT
+        -----------------------------------------------------
+        */
+
+        const result =
+            document.getElementById(
+                "meetingCreatedResult"
+            );
+
+
+        if (result) {
+
+            const roomId =
+                meeting?.room_id ||
+                meeting?.code ||
+                "";
+
+
+            const meetingCourse =
+                meeting?.class_name ||
+                className ||
+                "";
+
+
+            result.innerHTML = `
+
+                <div class="success">
+
+                    <strong>
+                        Meeting created successfully.
+                    </strong>
+
+                    ${
+                        meetingType
+                            ? `
+                                <br>
+                                Type:
+                                <strong>
+                                    ${escapeHTML(
+                                        meetingType
+                                    )}
+                                </strong>
+                              `
+                            : ""
+                    }
+
+                    ${
+                        meetingCourse
+                            ? `
+                                <br>
+                                Course:
+                                <strong>
+                                    ${escapeHTML(
+                                        meetingCourse
+                                    )}
+                                </strong>
+                              `
+                            : ""
+                    }
+
+                    ${
+                        inviteeIds.length
+                            ? `
+                                <br>
+                                Invited Users:
+                                <strong>
+                                    ${inviteeIds.length}
+                                </strong>
+                              `
+                            : ""
+                    }
+
+                    ${
+                        roomId
+                            ? `
+                                <br>
+                                Room:
+                                <strong>
+                                    ${escapeHTML(
+                                        roomId
+                                    )}
+                                </strong>
+                              `
+                            : ""
+                    }
+
+                </div>
+
+            `;
+
+        }
+
+
+        /*
+        -----------------------------------------------------
+        TOAST
+        -----------------------------------------------------
+        */
+
+        showToast(
+            response.message ||
+            "Meeting created successfully."
+        );
+
+
+        /*
+        -----------------------------------------------------
+        REFRESH DATA
+        -----------------------------------------------------
+        */
+
+        await loadMeetings();
+
+
+        await loadDashboardMeetings();
+
+
+        await loadDashboardStatistics();
+
+
+        /*
+        -----------------------------------------------------
+        RESET FORM
+        -----------------------------------------------------
+        */
+
+        if (form) {
+
+            form.reset();
+
+        }
+
+
+        /*
+        -----------------------------------------------------
+        RESET MEETING TYPE UI
+        -----------------------------------------------------
+        */
+
+        if (
+            typeof updateMeetingTypeUI ===
+            "function"
+        ) {
+
+            updateMeetingTypeUI();
+
+        }
+
+
+        /*
+        -----------------------------------------------------
+        CLOSE MODAL
+        -----------------------------------------------------
+        */
+
+        closeModal(
+            "meetingModal"
+        );
+
+
+    } catch (error) {
+
+        console.error(
+            "CREATE MEETING ERROR:",
+            error
+        );
+
+
+        showToast(
+            error.message ||
+            "Unable to create meeting.",
+            "error"
+        );
+
+
+    } finally {
+
+        if (submitButton) {
+
+            submitButton.disabled =
+                false;
+
+            submitButton.textContent =
+                "Create Meeting";
+
+        }
+
+    }
+
+}
+
+
+window.saveMeeting =
+    saveMeeting;
+
+
+/*
+
+RENDER MEETING
+
+*/
+
+function renderMeeting(
+meeting
+) {
+
+const meetingId =
+    meeting.id;
+
+
+const roomId =
+    meeting.room_id ||
+    meeting.code ||
+    "";
+
+
+const title =
+    meeting.title ||
+    "CAPSU Meeting";
+
+
+const description =
+    meeting.description ||
+    "No description available.";
+
+
+const host =
+    meeting.host ||
+    meeting.host_name ||
+    meeting.host_username ||
+    "Faculty";
+
+
+const start =
+    meeting.start_time ||
+    meeting.scheduled_at ||
+    meeting.start_at;
+
+
+const end =
+    meeting.end_time ||
+    meeting.end_at;
+
+
+const status =
+    String(
+        meeting.status ||
+        "pending"
+    )
+        .toLowerCase();
+
+
+const currentUserId =
+    Number(
+        currentUser?.id
+    );
+
+
+const hostId =
+    Number(
+        meeting.host_id
+    );
+
+
+const isHost =
+    currentUserId &&
+    hostId &&
+    currentUserId ===
+    hostId;
+
+
+const joinableStatuses = [
+
+    "pending",
+
+    "approved",
+
+    "scheduled",
+
+    "ongoing",
+
+    "active",
+
+    "started"
+
+];
+
+
+const canJoin =
+    !!roomId &&
+    joinableStatuses.includes(
+        status
+    );
+
+
+const isOngoing =
+    [
+        "ongoing",
+        "active",
+        "started"
+    ]
+        .includes(
+            status
+        );
+
+
+const isCompleted =
+    [
+        "completed",
+        "ended"
+    ]
+        .includes(
+            status
+        );
+
+
+const isCancelled =
+    [
+        "cancelled",
+        "canceled"
+    ]
+        .includes(
+            status
+        );
+
+
+let statusClass =
+    "meeting-status";
+
+
+if (isOngoing) {
+
+    statusClass +=
+        " ongoing";
+
+} else if (isCompleted) {
+
+    statusClass +=
+        " completed";
+
+} else if (isCancelled) {
+
+    statusClass +=
+        " cancelled";
+
+}
+
+
+return `
+    <article
+        class="meeting-card"
+        data-room-id="${escapeHTML(
+            roomId
+        )}"
+        data-meeting-id="${Number(
+            meetingId || 0
+        )}"
+    >
+
+        <div class="meeting-card-header">
+
+            <div>
+
+                <h3>
+                    ${escapeHTML(
+                        title
+                    )}
+                </h3>
+
+                <span
+                    class="${statusClass}"
+                >
+                    ${escapeHTML(
+                        status
+                    )}
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="meeting-card-body">
+
+            <p>
+                ${escapeHTML(
+                    truncateText(
+                        description,
+                        180
+                    )
+                )}
+            </p>
+
+
+            <div class="meeting-details">
+
+                <div>
+
+                    <strong>
+                        Host
+                    </strong>
+
+                    <span>
+                        ${escapeHTML(
+                            host
+                        )}
+                    </span>
+
+                </div>
+
+
+                <div>
+
+                    <strong>
+                        Start
+                    </strong>
+
+                    <span>
+                        ${escapeHTML(
+                            formatDateTime(
+                                start
+                            )
+                        )}
+                    </span>
+
+                </div>
+
+
+                ${
+                    end
+                        ? `
+                            <div>
+
+                                <strong>
+                                    End
+                                </strong>
+
+                                <span>
+                                    ${escapeHTML(
+                                        formatDateTime(
+                                            end
+                                        )
+                                    )}
+                                </span>
+
+                            </div>
+                          `
+                        : ""
+                }
+
+
+                ${
+                    roomId
+                        ? `
+                            <div>
+
+                                <strong>
+                                    Room
+                                </strong>
+
+                                <code>
+                                    ${escapeHTML(
+                                        roomId
+                                    )}
+                                </code>
+
+                            </div>
+                          `
+                        : ""
+                }
+
+            </div>
+
+        </div>
+
+
+        <div
+            class="meeting-card-actions"
+        >
+
+            ${
+                canJoin
+                    ? `
+                        <button
+                            type="button"
+                            class="button primary"
+                            onclick="
+                                joinMeeting(
+                                    '${escapeHTML(
+                                        roomId
+                                    )}'
+                                )
+                            "
+                        >
+                            🎥 Join Meeting
+                        </button>
+                      `
+                    : `
+                        <button
+                            type="button"
+                            class="button"
+                            disabled
+                        >
+                            Meeting Unavailable
+                        </button>
+                      `
+            }
+
+
+           
+
+
+            ${
+                isHost &&
+                isOngoing &&
+                meetingId
+                    ? `
+                        <button
+                            type="button"
+                            class="button danger"
+                            onclick="
+                                completeMeeting(
+                                    ${Number(
+                                        meetingId
+                                    )}
+                                )
+                            "
+                        >
+                            End Meeting
+                        </button>
+                      `
+                    : ""
+            }
+
+        </div>
+
+    </article>
+`;
+
+}
+
+/*
+
+LOAD MEETINGS
+
+*/
+
+async function loadMeetings() {
+
+const container =
+    document.getElementById(
+        "meetingsList"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+container.innerHTML = `
+    <div class="empty">
+        Loading meetings...
+    </div>
+`;
+
+
+try {
+
+    const response =
+        await api(
+            "/meetings"
+        );
+
+
+    meetingsCache =
+        response.meetings ||
+        response.data ||
+        [];
+
+
+    renderMeetings();
+
+} catch (error) {
+
+    console.error(
+        "Faculty meetings:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+
+            Unable to load meetings.
+
+            <br>
+
+            <small>
+                ${escapeHTML(
+                    error.message ||
+                    ""
+                )}
+            </small>
+
+        </div>
+    `;
+
+}
+
+}
+async function loadMeetingCourses() {
+
+    const select =
+        document.getElementById(
+            "meetingClass"
+        );
+
+    console.log(
+        "loadMeetingCourses() called"
+    );
+
+    console.log(
+        "meetingClass element:",
+        select
+    );
+
+
+    if (!select) {
+
+        console.error(
+            "ERROR: #meetingClass was not found."
+        );
+
+        return;
+
+    }
+
+
+    /*
+    Show loading.
+    */
+
+    select.innerHTML = `
+        <option value="">
+            Loading courses...
+        </option>
+    `;
+
+
+    try {
+
+        console.log(
+            "Fetching /api/faculty/courses..."
+        );
+
+
+        const response =
+            await api(
+                "/faculty/courses"
+            );
+
+
+        console.log(
+            "Courses response:",
+            response
+        );
+
+
+        const courses =
+            Array.isArray(
+                response.courses
+            )
+                ? response.courses
+                : [];
+
+
+        console.log(
+            "Courses:",
+            courses
+        );
+
+
+        /*
+        Clear loading option.
+        */
+
+        select.innerHTML = "";
+
+
+        /*
+        Default option.
+        */
+
+        const defaultOption =
+            document.createElement(
+                "option"
+            );
+
+
+        defaultOption.value =
+            "";
+
+
+        defaultOption.textContent =
+            "Select course...";
+
+
+        select.appendChild(
+            defaultOption
+        );
+
+
+        /*
+        No courses.
+        */
+
+        if (!courses.length) {
+
+            const emptyOption =
+                document.createElement(
+                    "option"
+                );
+
+
+            emptyOption.value =
+                "";
+
+
+            emptyOption.textContent =
+                "No courses found";
+
+
+            emptyOption.disabled =
+                true;
+
+
+            select.appendChild(
+                emptyOption
+            );
+
+
+            console.warn(
+                "No courses were returned."
+            );
+
+
+            return;
+
+        }
+
+
+        /*
+        Add every course.
+        */
+
+        courses.forEach(
+            course => {
+
+                const courseName =
+                    String(
+                        course
+                    ).trim();
+
+
+                if (!courseName) {
+
+                    return;
+
+                }
+
+
+                const option =
+                    document.createElement(
+                        "option"
+                    );
+
+
+                option.value =
+                    courseName;
+
+
+                option.textContent =
+                    courseName;
+
+
+                select.appendChild(
+                    option
+                );
+
+            }
+        );
+
+
+        console.log(
+            "Course dropdown populated successfully."
+        );
+
+    } catch (error) {
+
+        console.error(
+            "LOAD MEETING COURSES ERROR:",
+            error
+        );
+
+
+        select.innerHTML = `
+            <option value="">
+                Unable to load courses
+            </option>
+        `;
+
+
+        showToast(
+            error.message ||
+            "Unable to load courses.",
+            "error"
+        );
+
+    }
+
+}
+
+
+window.loadMeetingCourses =
+    loadMeetingCourses;
+
+/*
+
+RENDER MEETINGS
+
+*/
+/*
+=========================================================
+MEETING COURSE FILTER
+=========================================================
+*/
+
+function populateMeetingCourseFilter() {
+
+    const filter =
+        document.getElementById(
+            "meetingClassFilter"
+        );
+
+    if (!filter) {
+        return;
+    }
+
+    /*
+    Preserve the currently selected course.
+    */
+    const currentValue =
+        filter.value || selectedMeetingCourse || "";
+
+    /*
+    Get courses from meetings.
+    */
+
+    const courses = [
+        ...new Set(
+            meetingsCache
+                .map(meeting => {
+
+                    return (
+                        meeting.course ||
+                        meeting.class ||
+                        meeting.class_name ||
+                        meeting.course_name ||
+                        meeting.meeting_class ||
+                        meeting.target_course ||
+                        ""
+                    )
+                        .toString()
+                        .trim();
+
+                })
+                .filter(Boolean)
+        )
+    ];
+
+    /*
+    Sort alphabetically.
+    */
+
+    courses.sort(
+        (a, b) =>
+            a.localeCompare(
+                b,
+                undefined,
+                {
+                    sensitivity: "base"
+                }
+            )
+    );
+
+    /*
+    Rebuild dropdown.
+    */
+
+    filter.innerHTML = "";
+
+    /*
+    ALL COURSES
+    */
+
+    const allOption =
+        document.createElement("option");
+
+    allOption.value = "";
+
+    allOption.textContent =
+        "All Courses";
+
+    filter.appendChild(
+        allOption
+    );
+
+    /*
+    COURSES
+    */
+
+    courses.forEach(
+        course => {
+
+            const option =
+                document.createElement(
+                    "option"
+                );
+
+            option.value =
+                course;
+
+            option.textContent =
+                course;
+
+            filter.appendChild(
+                option
+            );
+
+        }
+    );
+
+    /*
+    Restore previous selection
+    if it still exists.
+    */
+
+    const exists =
+        courses.some(
+            course =>
+                String(course)
+                    .toLowerCase() ===
+                String(currentValue)
+                    .toLowerCase()
+        );
+
+    if (exists) {
+
+        filter.value =
+            currentValue;
+
+        selectedMeetingCourse =
+            currentValue;
+
+    } else {
+
+        filter.value = "";
+
+        selectedMeetingCourse = "";
+
+    }
+}
+
+
+/*
+=========================================================
+MEETING COURSE FILTER CHANGE
+=========================================================
+*/
+
+function handleMeetingCourseFilter() {
+
+    const filter =
+        document.getElementById(
+            "meetingClassFilter"
+        );
+
+    if (!filter) {
+        return;
+    }
+
+    selectedMeetingCourse =
+        filter.value || "";
+
+    /*
+    Automatically re-render meetings.
+    */
+
+    renderMeetings();
+}
+
+
+window.populateMeetingCourseFilter =
+    populateMeetingCourseFilter;
+
+window.handleMeetingCourseFilter =
+    handleMeetingCourseFilter;
+
+
+/*
+=========================================================
+RENDER MEETINGS
+=========================================================
+*/
+
+function renderMeetings() {
+
+    const container =
+        document.getElementById(
+            "meetingsList"
+        );
+
+    if (!container) {
+        return;
+    }
+
+
+    /*
+    -----------------------------------------------------
+    SEARCH
+    -----------------------------------------------------
+    */
+
+    const search =
+        (
+            document.getElementById(
+                "meetingSearch"
+            )?.value ||
+            ""
+        )
+            .trim()
+            .toLowerCase();
+
+
+    /*
+    -----------------------------------------------------
+    SELECTED COURSE
+    -----------------------------------------------------
+    */
+
+    const selectedCourse =
+        (
+            document.getElementById(
+                "meetingClassFilter"
+            )?.value ||
+            selectedMeetingCourse ||
+            ""
+        )
+            .trim()
+            .toLowerCase();
+
+
+    /*
+    -----------------------------------------------------
+    FILTER MEETINGS
+    -----------------------------------------------------
+    */
+
+    const filtered =
+        meetingsCache.filter(
+            meeting => {
+
+                /*
+                Build searchable text.
+                */
+
+                const text =
+                    [
+
+                        meeting.title,
+
+                        meeting.description,
+
+                        meeting.host,
+
+                        meeting.host_name,
+
+                        meeting.meeting_type,
+
+                        meeting.status,
+
+                        meeting.room_id,
+
+                        meeting.course,
+
+                        meeting.class,
+
+                        meeting.class_name,
+
+                        meeting.course_name,
+
+                        meeting.meeting_class,
+
+                        meeting.target_course
+
+                    ]
+                        .filter(Boolean)
+                        .join(" ")
+                        .toLowerCase();
+
+
+                /*
+                Search filter.
+                */
+
+                const matchesSearch =
+                    !search ||
+                    text.includes(
+                        search
+                    );
+
+
+                /*
+                Get meeting course.
+                */
+
+                const meetingCourse =
+                    String(
+                        meeting.course ||
+                        meeting.class ||
+                        meeting.class_name ||
+                        meeting.course_name ||
+                        meeting.meeting_class ||
+                        meeting.target_course ||
+                        ""
+                    )
+                        .trim()
+                        .toLowerCase();
+
+
+                /*
+                Course filter.
+
+                Empty selected course =
+                show everything.
+                */
+
+                const matchesCourse =
+                    !selectedCourse ||
+                    meetingCourse ===
+                    selectedCourse;
+
+
+                return (
+                    matchesSearch &&
+                    matchesCourse
+                );
+
+            }
+        );
+
+
+    /*
+    -----------------------------------------------------
+    NO RESULTS
+    -----------------------------------------------------
+    */
+
+    if (!filtered.length) {
+
+        const message =
+            selectedCourse
+                ? `
+                    No meetings found for
+                    <strong>
+                        ${escapeHTML(
+                            document.getElementById(
+                                "meetingClassFilter"
+                            )?.value ||
+                            selectedMeetingCourse
+                        )}
+                    </strong>.
+                  `
+                : `
+                    No meetings found.
+                  `;
+
+
+        container.innerHTML = `
+            <div class="empty">
+
+                ${message}
+
+            </div>
+        `;
+
+        return;
+    }
+
+
+    /*
+    -----------------------------------------------------
+    RENDER
+    -----------------------------------------------------
+    */
+
+    container.innerHTML =
+        filtered
+            .map(
+                renderMeeting
+            )
+            .join("");
+}
+
+/*
+
+START MEETING
+
+*/
+
+async function startMeeting(
+meetingId
+) {
+
+if (!meetingId) {
+
+    showToast(
+        "Invalid meeting.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const confirmed =
+    window.confirm(
+        "Start this meeting now?"
+    );
+
+
+if (!confirmed) {
+
+    return;
+
+}
+
+
+try {
+
+    /*
+    Common meeting start endpoint.
+    */
+
+    const response =
+        await api(
+            `/meetings/${encodeURIComponent(
+                meetingId
+            )}/start`,
+            {
+
+                method:
+                    "POST"
+
+            }
+        );
+
+
+    showToast(
+        response.message ||
+        "Meeting started successfully."
+    );
+
+
+    await loadMeetings();
+
+
+    await loadDashboardMeetings();
+
+
+    await loadDashboardStatistics();
+
+} catch (error) {
+
+    console.error(
+        "Start meeting error:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to start meeting.",
+        "error"
+    );
+
+}
+
+}
+
+window.startMeeting =
+startMeeting;
+
+/*
+
+JOIN MEETING
+
+*/
+
+function joinMeeting(
+roomId
+) {
+
+if (!roomId) {
+
+    showToast(
+        "Meeting room is unavailable.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+window.location.href =
+    `/meeting/${encodeURIComponent(
+        roomId
+    )}`;
+
+}
+
+window.joinMeeting =
+joinMeeting;
+
+/*
+
+COMPLETE / END MEETING
+
+*/
+
+async function completeMeeting(
+meetingId
+) {
+
+if (!meetingId) {
+
+    showToast(
+        "Invalid meeting.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const confirmed =
+    window.confirm(
+        "Are you sure you want to end this meeting?"
+    );
+
+
+if (!confirmed) {
+
+    return;
+
+}
+
+
+try {
+
+    const response =
+        await api(
+            `/meetings/${encodeURIComponent(
+                meetingId
+            )}/end`,
+            {
+
+                method:
+                    "POST"
+
+            }
+        );
+
+
+    showToast(
+        response.message ||
+        "Meeting ended successfully."
+    );
+
+
+    await loadMeetings();
+
+
+    await loadDashboardMeetings();
+
+
+    await loadDashboardStatistics();
+
+} catch (error) {
+
+    console.error(
+        "Complete meeting error:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to end meeting.",
+        "error"
+    );
+
+}
+
+}
+
+window.completeMeeting =
+completeMeeting;
+
+/*
+
+STUDENTS
+
+*/
+
+async function loadStudents() {
+
+const table =
+    document.getElementById(
+        "studentsTable"
+    );
+
+
+if (!table) {
+
+    return;
+
+}
+
+
+table.innerHTML = `
+    <tr>
+        <td
+            colspan="6"
+            class="empty"
+        >
+            Loading students...
+        </td>
+    </tr>
+`;
+
+
+try {
+
+    const search =
+        getValue(
+            "studentSearch"
+        );
+
+
+    const query =
+        search
+            ? `?search=${encodeURIComponent(
+                search
+            )}`
+            : "";
+
+
+    const response =
+        await api(
+            `/faculty/students${query}`
+        );
+
+
+    studentsCache =
+        response.students ||
+        response.data ||
+        [];
+
+
+    renderStudents();
+
+} catch (error) {
+
+    console.error(
+        "Students error:",
+        error
+    );
+
+
+    table.innerHTML = `
+        <tr>
+            <td
+                colspan="6"
+                class="empty"
+            >
+                Unable to load students.
+                <br>
+                <small>
+                    ${escapeHTML(
+                        error.message ||
+                        ""
+                    )}
+                </small>
+            </td>
+        </tr>
+    `;
+
+}
+
+}
+
+/*
+
+RENDER STUDENTS
+
+*/
+
+function renderStudents() {
+
+const table =
+    document.getElementById(
+        "studentsTable"
+    );
+
+
+if (!table) {
+
+    return;
+
+}
+
+
+if (!studentsCache.length) {
+
+    table.innerHTML = `
+        <tr>
+            <td
+                colspan="6"
+                class="empty"
+            >
+                No students found.
+            </td>
+        </tr>
+    `;
+
+    return;
+
+}
+
+
+table.innerHTML =
+    studentsCache
+        .map(
+            student => {
+
+                return `
+                    <tr>
+
+                        <td>
+                            <strong>
+                                ${escapeHTML(
+                                    fullName(
+                                        student
+                                    )
+                                )}
+                            </strong>
+                        </td>
+
+
+                        <td>
+                            ${escapeHTML(
+                                student.email ||
+                                "—"
+                            )}
+                        </td>
+
+
+                        <td>
+                            ${escapeHTML(
+                                student.student_id ||
+                                "—"
+                            )}
+                        </td>
+
+
+                        <td>
+                            ${escapeHTML(
+                                student.course ||
+                                "—"
+                            )}
+                        </td>
+
+
+                        <td>
+                            ${escapeHTML(
+                                student.year_level ||
+                                "—"
+                            )}
+                        </td>
+
+
+                        <td>
+                            ${escapeHTML(
+                                student.account_status ||
+                                "active"
+                            )}
+                        </td>
+
+                    </tr>
+                `;
+
+            }
+        )
+        .join("");
+
+}
+
+/*
+
+PROFILE
+
+*/
+
+async function loadProfile() {
+
+try {
+
+    const response =
+        await api(
+            "/faculty/profile"
+        );
+
+
+    currentUser =
+        response.user ||
+        currentUser;
+
+
+    updateUserDisplay();
+
+} catch (error) {
+
+    console.error(
+        "Profile load error:",
+        error
+    );
+
+}
+
+}
+
+/*
+
+UPDATE PROFILE
+
+*/
+
+async function updateProfile(
+event
+) {
+
+event.preventDefault();
+
+
+const firstName =
+    getValue(
+        "profileFirstName"
+    );
+
+
+const lastName =
+    getValue(
+        "profileLastName"
+    );
+
+
+if (!firstName) {
+
+    showToast(
+        "First name is required.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+if (!lastName) {
+
+    showToast(
+        "Last name is required.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const payload = {
+
+    first_name:
+        firstName,
+
+    last_name:
+        lastName,
+
+    campus:
+        getValue(
+            "profileCampus"
+        ),
+
+    department:
+        getValue(
+            "profileDepartment"
+        ),
+
+    course:
+        getValue(
+            "profileCourse"
+        ),
+
+    year_level:
+        getValue(
+            "profileYearLevel"
+        ),
+
+    section:
+        getValue(
+            "profileSection"
+        )
+
+};
+
+
+try {
+
+    const response =
+        await api(
+            "/faculty/profile",
+            {
+
+                method:
+                    "PUT",
+
+                body:
+                    JSON.stringify(
+                        payload
+                    )
+
+            }
+        );
+
+
+    currentUser =
+        response.user ||
+        {
+            ...currentUser,
+            ...payload
+        };
+
+
+    localStorage.setItem(
+        "capsuUser",
+        JSON.stringify(
+            currentUser
+        )
+    );
+
+
+    updateUserDisplay();
+
+
+    showToast(
+        "Profile updated successfully."
+    );
+
+} catch (error) {
+
+    console.error(
+        "Profile update error:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to update profile.",
+        "error"
+    );
+
+}
+
+}
+
+/*
+
+MESSAGES
+
+*/
+
+function getConversationId(
+conversation
+) {
+
+return (
+    conversation?.id ||
+    conversation?.conversation_id ||
+    conversation?.conversationId ||
+    null
+);
+
+}
+
+function getConversationName(
+conversation
+) {
+
+return (
+    conversation?.title ||
+    conversation?.name ||
+    conversation?.other_user_name ||
+    conversation?.recipient_name ||
+    conversation?.participant_name ||
+    "Conversation"
+);
+
+}
+
+function getConversationRole(
+conversation
+) {
+
+return (
+    conversation?.other_user_role ||
+    conversation?.participant_role ||
+    conversation?.role ||
+    "CAPSU User"
+);
+
+}
+
+/*
+
+LOAD CONVERSATIONS
+
+*/
+
+async function loadConversations() {
+
+const container =
+    document.getElementById(
+        "conversationList"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+container.innerHTML = `
+    <div class="empty">
+        Loading conversations...
+    </div>
+`;
+
+
+try {
+
+    const response =
+        await api(
+            "/messages/conversations"
+        );
+
+
+    conversationsCache =
+        response.conversations ||
+        response.items ||
+        response.data ||
+        [];
+
+
+    renderConversations();
+
+
+    updateConversationCount();
+
+} catch (error) {
+
+    console.error(
+        "Conversations error:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+            Unable to load conversations.
+            <br>
+            <small>
+                ${escapeHTML(
+                    error.message ||
+                    ""
+                )}
+            </small>
+        </div>
+    `;
+
+}
+
+}
+
+/*
+
+CONVERSATION COUNT
+
+*/
+
+function updateConversationCount() {
+
+setText(
+    "conversationCount",
+    conversationsCache.length
+);
+
+}
+
+/*
+
+FILTER CONVERSATIONS
+
+*/
+
+function filterConversations() {
+
+const search =
+    getValue(
+        "conversationSearch"
+    )
+        .toLowerCase();
+
+
+document
+    .querySelectorAll(
+        "#conversationList .conversation"
+    )
+    .forEach(
+        item => {
+
+            const text =
+                item.textContent
+                    .toLowerCase();
+
+
+            item.style.display =
+                !search ||
+                text.includes(
+                    search
+                )
+                    ? ""
+                    : "none";
+
+        }
+    );
+
+}
+
+window.filterConversations =
+filterConversations;
+
+/*
+
+RENDER CONVERSATIONS
+
+*/
+
+function renderConversations() {
+
+const container =
+    document.getElementById(
+        "conversationList"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+if (!conversationsCache.length) {
+
+    container.innerHTML = `
+        <div class="empty">
+            No conversations.
+        </div>
+    `;
+
+    updateConversationCount();
+
+    return;
+
+}
+
+
+container.innerHTML =
+    conversationsCache
+        .map(
+            conversation => {
+
+                const id =
+                    getConversationId(
+                        conversation
+                    );
+
+
+                const name =
+                    getConversationName(
+                        conversation
+                    );
+
+
+                const role =
+                    getConversationRole(
+                        conversation
+                    );
+
+
+                const lastMessage =
+                    conversation.last_message ||
+                    conversation.lastMessage ||
+                    conversation.message ||
+                    "No messages";
+
+
+                const unread =
+                    Number(
+                        conversation.unread_count ||
+                        conversation.unread ||
+                        0
+                    );
+
+
+                const time =
+                    conversation.last_message_at ||
+                    conversation.updated_at ||
+                    conversation.created_at;
+
+
+                const active =
+                    currentConversation &&
+                    String(
+                        getConversationId(
+                            currentConversation
+                        )
+                    ) ===
+                    String(id);
+
+
+                return `
+                    <button
+                        type="button"
+                        class="conversation ${
+                            active
+                                ? "active"
+                                : ""
+                        }"
+                        data-id="${escapeHTML(
+                            id
+                        )}"
+                    >
+
+                        <div
+                            class="conversation-avatar"
+                        >
+                            ${escapeHTML(
+                                initialsFromName(
+                                    name
+                                )
+                            )}
+                        </div>
+
+
+                        <div
+                            class="conversation-content"
+                        >
+
+                            <div
+                                class="conversation-top"
+                            >
+
+                                <strong
+                                    class="conversation-name"
+                                >
+                                    ${escapeHTML(
+                                        name
+                                    )}
+                                </strong>
+
+
+                                ${
+                                    time
+                                        ? `
+                                            <span
+                                                class="conversation-time"
+                                            >
+                                                ${escapeHTML(
+                                                    formatDate(
+                                                        time
+                                                    )
+                                                )}
+                                            </span>
+                                          `
+                                        : ""
+                                }
+
+                            </div>
+
+
+                            <div
+                                class="conversation-preview"
+                            >
+                                ${escapeHTML(
+                                    truncateText(
+                                        lastMessage,
+                                        65
+                                    )
+                                )}
+                            </div>
+
+
+                            <span
+                                class="conversation-role"
+                            >
+                                ${escapeHTML(
+                                    role
+                                )}
+                            </span>
+
+                        </div>
+
+
+                        ${
+                            unread > 0
+                                ? `
+                                    <span
+                                        class="conversation-unread"
+                                        title="${unread} unread"
+                                    >
+                                        ${unread}
+                                    </span>
+                                  `
+                                : ""
+                        }
+
+                    </button>
+                `;
+
+            }
+        )
+        .join("");
+
+
+container
+    .querySelectorAll(
+        ".conversation"
+    )
+    .forEach(
+        button => {
+
+            button.addEventListener(
+                "click",
+                () => {
+
+                    openConversation(
+                        button.dataset.id
+                    );
+
+                }
+            );
+
+        }
+    );
+
+
+updateConversationCount();
+
+}
+
+/*
+
+INITIALS FROM NAME
+
+*/
+
+function initialsFromName(
+name
+) {
+
+const parts =
+    String(
+        name ||
+        "User"
+    )
+        .trim()
+        .split(/\s+/)
+        .filter(Boolean);
+
+
+if (!parts.length) {
+
+    return "U";
+
+}
+
+
+return parts
+    .slice(0, 2)
+    .map(
+        part =>
+            part
+                .charAt(0)
+                .toUpperCase()
+    )
+    .join("");
+
+}
+
+/*
+
+OPEN CONVERSATION
+
+*/
+
+async function openConversation(
+id
+) {
+
+if (!id) {
+
+    return;
+
+}
+
+
+currentConversation =
+    conversationsCache.find(
+        conversation =>
+            String(
+                getConversationId(
+                    conversation
+                )
+            ) ===
+            String(id)
+    )
+    || {
+        id
+    };
+
+
+const name =
+    getConversationName(
+        currentConversation
+    );
+
+
+const role =
+    getConversationRole(
+        currentConversation
+    );
+
+
+setText(
+    "chatTitle",
+    name
+);
+
+
+setText(
+    "chatSubtitle",
+    role
+);
+
+
+setText(
+    "chatAvatar",
+    initialsFromName(
+        name
+    )
+);
+
+
+renderConversations();
+
+
+await loadConversationMessages(
+    id
+);
+
+
+document
+    .getElementById(
+        "messageInput"
+    )
+    ?.focus();
+
+}
+
+/*
+
+LOAD CONVERSATION MESSAGES
+
+*/
+
+async function loadConversationMessages(
+id
+) {
+
+const container =
+    document.getElementById(
+        "chatMessages"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+container.innerHTML = `
+    <div class="empty">
+        Loading messages...
+    </div>
+`;
+
+
+try {
+
+    /*
+    Current messages backend:
+
+    GET
+    /api/messages/conversations/:id
+
+    */
+
+    const response =
+        await api(
+            `/messages/conversations/${encodeURIComponent(
+                id
+            )}`
+        );
+
+
+    const messages =
+        response.messages ||
+        response.items ||
+        response.data ||
+        [];
+
+
+    renderConversationMessages(
+        messages
+    );
+
+
+    markConversationRead(
+        id
+    )
+        .catch(
+            () => {}
+        );
+
+} catch (error) {
+
+    console.error(
+        "Messages error:",
+        error
+    );
+
+
+    container.innerHTML = `
+        <div class="empty">
+            Unable to load messages.
+            <br>
+            <small>
+                ${escapeHTML(
+                    error.message ||
+                    ""
+                )}
+            </small>
+        </div>
+    `;
+
+}
+
+}
+
+/*
+
+RENDER CHAT MESSAGES
+
+*/
+
+function renderConversationMessages(
+messages
+) {
+
+const container =
+    document.getElementById(
+        "chatMessages"
+    );
+
+
+if (!container) {
+
+    return;
+
+}
+
+
+if (!messages.length) {
+
+    container.innerHTML = `
+        <div class="empty">
+            No messages yet.
+        </div>
+    `;
+
+    return;
+
+}
+
+
+const currentUserId =
+    Number(
+        currentUser?.id
+    );
+
+
+container.innerHTML =
+    messages
+        .map(
+            message => {
+
+                const senderId =
+                    Number(
+                        message.sender_id ||
+                        message.senderId ||
+                        message.user_id
+                    );
+
+
+                const mine =
+                    senderId ===
+                    currentUserId;
+
+
+                const senderName =
+                    message.sender_name ||
+                    message.sender_username ||
+                    message.username ||
+                    "User";
+
+
+                const messageText =
+                    message.message ||
+                    message.content ||
+                    "";
+
+
+                const createdAt =
+                    message.created_at ||
+                    message.sent_at ||
+                    message.createdAt;
+
+
+                return `
+                    <div
+                        class="message-row ${
+                            mine
+                                ? "mine"
+                                : ""
+                        }"
+                    >
+
+                        <div
+                            class="message-bubble"
+                        >
+
+                            ${
+                                !mine
+                                    ? `
+                                        <span
+                                            class="message-sender"
+                                        >
+                                            ${escapeHTML(
+                                                senderName
+                                            )}
+                                        </span>
+                                      `
+                                    : ""
+                            }
+
+
+                            <span
+                                class="message-text"
+                            >
+                                ${escapeHTML(
+                                    messageText
+                                )}
+                            </span>
+
+
+                            ${
+                                createdAt
+                                    ? `
+                                        <span
+                                            class="message-time"
+                                        >
+                                            ${escapeHTML(
+                                                formatMessageTime(
+                                                    createdAt
+                                                )
+                                            )}
+                                        </span>
+                                      `
+                                    : ""
+                            }
+
+                        </div>
+
+                    </div>
+                `;
+
+            }
+        )
+        .join("");
+
+
+container.scrollTop =
+    container.scrollHeight;
+
+}
+
+/*
+
+MESSAGE TIME
+
+*/
+
+function formatMessageTime(
+value
+) {
+
+if (!value) {
+
+    return "";
+
+}
+
+
+const date =
+    new Date(value);
+
+
+if (
+    Number.isNaN(
+        date.getTime()
+    )
+) {
+
+    return "";
+
+}
+
+
+return date.toLocaleTimeString(
+    "en-US",
+    {
+        hour: "numeric",
+        minute: "2-digit"
+    }
+);
+
+}
+
+/*
+
+MARK CONVERSATION READ
+
+*/
+
+async function markConversationRead(
+conversationId
+) {
+
+try {
+
+    await api(
+        `/messages/conversations/${encodeURIComponent(
+            conversationId
+        )}/read`,
+        {
+
+            method:
+                "PUT"
+
+        }
+    );
+
+} catch (error) {
+
+    console.warn(
+        "Mark conversation read failed:",
+        error.message
+    );
+
+}
+
+}
+
+/*
+
+NEW MESSAGE MODAL
+
+*/
+
+async function openMessageModal() {
+
+openModal(
+    "messageModal"
+);
+
+
+await loadMessageRecipients();
+
+}
+
+window.openMessageModal =
+openMessageModal;
+
+/*
+
+LOAD MESSAGE RECIPIENTS
+
+*/
+
+async function loadMessageRecipients() {
+
+const select =
+    document.getElementById(
+        "messageRecipient"
+    );
+
+
+if (!select) {
+
+    return;
+
+}
+
+
+select.innerHTML = `
+    <option value="">
+        Loading students...
+    </option>
+`;
+
+
+try {
+
+    const response =
+        await api(
+            "/faculty/students"
+        );
+
+
+    const students =
+        response.students ||
+        response.data ||
+        [];
+
+
+    select.innerHTML = `
+        <option value="">
+            Select recipient...
+        </option>
+    `;
+
+
+    students.forEach(
+        student => {
+
+            const option =
+                document.createElement(
+                    "option"
+                );
+
+
+            option.value =
+                student.id;
+
+
+            option.textContent =
+                `${fullName(
+                    student
+                )}${
+                    student.student_id
+                        ? ` (${student.student_id})`
+                        : ""
+                }`;
+
+
+            select.appendChild(
+                option
+            );
+
+        }
+    );
+
+} catch (error) {
+
+    console.error(
+        "Recipients error:",
+        error
+    );
+
+
+    select.innerHTML = `
+        <option value="">
+            Unable to load students
+        </option>
+    `;
+
+}
+
+}
+
+/*
+
+SEND NEW MESSAGE
+
+*/
+
+async function sendNewMessage(
+event
+) {
+
+event.preventDefault();
+
+
+const recipientId =
+    getValue(
+        "messageRecipient"
+    );
+
+
+const message =
+    getValue(
+        "newMessageText"
+    );
+
+
+if (
+    !recipientId ||
+    !message
+) {
+
+    showToast(
+        "Recipient and message are required.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+try {
+
+    /*
+    Existing backend supports:
+
+    POST /api/messages
+
+    */
+
+    const response =
+        await api(
+            "/messages",
+            {
+
+                method:
+                    "POST",
+
+                body:
+                    JSON.stringify({
+
+                        recipient_id:
+                            Number(
+                                recipientId
+                            ),
+
+                        message,
+
+                        message_type:
+                            "text"
+
+                    })
+
+            }
+        );
+
+
+    document
+        .getElementById(
+            "messageFormNew"
+        )
+        ?.reset();
+
+
+    closeModal(
+        "messageModal"
+    );
+
+
+    showToast(
+        response.message ||
+        "Message sent successfully."
+    );
+
+
+    await loadConversations();
+
+
+    const conversationId =
+        response.conversation?.id ||
+        response.conversation_id ||
+        response.id;
+
+
+    if (conversationId) {
+
+        await openConversation(
+            conversationId
+        );
+
+    }
+
+} catch (error) {
+
+    console.error(
+        "Send new message error:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to send message.",
+        "error"
+    );
+
+}
+
+}
+
+/*
+
+SEND EXISTING CONVERSATION MESSAGE
+
+*/
+
+async function sendConversationMessage(
+event
+) {
+
+event.preventDefault();
+
+
+if (!currentConversation) {
+
+    showToast(
+        "Select a conversation first.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+const input =
+    document.getElementById(
+        "messageInput"
+    );
+
+
+const button =
+    document.getElementById(
+        "sendMessageButton"
+    );
+
+
+const message =
+    input?.value.trim();
+
+
+if (!message) {
+
+    return;
+
+}
+
+
+const conversationId =
+    getConversationId(
+        currentConversation
+    );
+
+
+if (!conversationId) {
+
+    showToast(
+        "Invalid conversation.",
+        "error"
+    );
+
+    return;
+
+}
+
+
+if (input) {
+
+    input.disabled =
+        true;
+
+}
+
+
+if (button) {
+
+    button.disabled =
+        true;
+
+}
+
+
+try {
+
+    /*
+    Current backend:
+
+    POST
+    /api/messages/conversations/:id/messages
+
+    */
+
+    await api(
+        `/messages/conversations/${encodeURIComponent(
+            conversationId
+        )}/messages`,
+        {
+
+            method:
+                "POST",
+
+            body:
+                JSON.stringify({
+
+                    message,
+
+                    message_type:
+                        "text"
+
+                })
+
+        }
+    );
+
+
+    input.value =
+        "";
+
+
+    input.style.height =
+        "42px";
+
+
+    await loadConversationMessages(
+        conversationId
+    );
+
+
+    await loadConversations();
+
+} catch (error) {
+
+    console.error(
+        "Send message error:",
+        error
+    );
+
+
+    showToast(
+        error.message ||
+        "Unable to send message.",
+        "error"
+    );
+
+} finally {
+
+    if (input) {
+
+        input.disabled =
+            false;
+
+    }
+
+
+    if (button) {
+
+        button.disabled =
+            false;
+
+    }
+
+
+    input?.focus();
+
+}
+
+}
+
+/*
+
+LOGOUT
+
+*/
+
+async function logout() {
+
+const token =
+    getToken();
+
+
+try {
+
+    if (
+        token &&
+        currentUser?.id
+    ) {
+
+        await fetch(
+            "/api/auth/logout",
+            {
+
+                method:
+                    "POST",
+
+                headers: {
+
+                    "Content-Type":
+                        "application/json",
+
+                    "Authorization":
+                        `Bearer ${token}`
+
+                },
+
+                body:
+                    JSON.stringify({
+
+                        user_id:
+                            currentUser.id
+
+                    })
+
+            }
+        );
+
+    }
+
+} catch (error) {
+
+    console.warn(
+        "Logout request failed:",
+        error
+    );
+
+}
+
+
+localStorage.removeItem(
+    "capsuToken"
+);
+
+
+localStorage.removeItem(
+    "token"
+);
+
+
+localStorage.removeItem(
+    "capsuUser"
+);
+
+
+localStorage.removeItem(
+    "user"
+);
+
+
+window.location.href =
+    "/staff-login.html";
+
+}
+
+window.logout =
+logout;
+
+/*
+
+MOBILE SIDEBAR
+
+*/
+
+function closeSidebar() {
+
+const sidebar =
+    document.getElementById(
+        "sidebar"
+    );
+
+
+if (sidebar) {
+
+    sidebar.classList.remove(
+        "open"
+    );
+
+}
+
+}
+
+function setupMobileMenu() {
+
+const menu =
+    document.getElementById(
+        "mobileMenu"
+    );
+
+
+const close =
+    document.getElementById(
+        "closeSidebar"
+    );
+
+
+const sidebar =
+    document.getElementById(
+        "sidebar"
+    );
+
+
+if (
+    menu &&
+    sidebar
+) {
+
+    menu.addEventListener(
+        "click",
+        () => {
+
+            sidebar.classList.add(
+                "open"
+            );
+
+        }
+    );
+
+}
+
+
+if (
+    close &&
+    sidebar
+) {
+
+    close.addEventListener(
+        "click",
+        closeSidebar
+    );
+
+}
+
+}
+
+/*
+
+MEETING FORM
+
+*/
+
+function setupMeetingForm() {
+
+const form =
+    document.getElementById(
+        "meetingForm"
+    );
+
+
+if (!form) {
+
+    return;
+
+}
+
+
+form.addEventListener(
+    "submit",
+    saveMeeting
+);
+
+}
+
+/*
+
+ANNOUNCEMENT FORM
+
+*/
+
+function setupAnnouncementForm() {
+
+const form =
+    document.getElementById(
+        "announcementForm"
+    );
+
+
+if (!form) {
+
+    return;
+
+}
+
+
+form.addEventListener(
+    "submit",
+    saveAnnouncement
+);
+
+}
+
+/*
+
+MESSAGE TEXTAREA
+
+*/
+
+function setupMessageTextarea() {
+
+const input =
+    document.getElementById(
+        "messageInput"
+    );
+
+
+if (!input) {
+
+    return;
+
+}
+
+
+input.addEventListener(
+    "input",
+    () => {
+
+        input.style.height =
+            "42px";
+
+
+        input.style.height =
+            `${Math.min(
+                input.scrollHeight,
+                140
+            )}px`;
+
+    }
+);
+
+
+input.addEventListener(
+    "keydown",
+    event => {
+
+        if (
+            event.key === "Enter" &&
+            !event.shiftKey
+        ) {
+
+            event.preventDefault();
+
+
+            document
+                .getElementById(
+                    "messageForm"
+                )
+                ?.requestSubmit();
+
+        }
+
+    }
+);
+
+}
+
+/*
+
+EVENTS
+
+*/
+
+function setupEvents() {
+
+/*
+-----------------------------------------------------
+NAVIGATION
+-----------------------------------------------------
+*/
+
+document
+    .querySelectorAll(
+        ".nav-item"
+    )
+    .forEach(
+        button => {
+
+            button.addEventListener(
+                "click",
+                () => {
+
+                    showSection(
+                        button.dataset.section
+                    );
+
+                }
+            );
+
+        }
+    );
+
+
+/*
+-----------------------------------------------------
+DASHBOARD
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "dashboardRefresh"
+    )
+    ?.addEventListener(
+        "click",
+        loadDashboard
+    );
+
+
+/*
+-----------------------------------------------------
+ANNOUNCEMENTS
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "announcementRefresh"
+    )
+    ?.addEventListener(
+        "click",
+        loadAnnouncements
+    );
+
+
+document
+    .getElementById(
+        "announcementSearch"
+    )
+    ?.addEventListener(
+        "input",
+        renderAnnouncements
+    );
+
+
+setupAnnouncementForm();
+
+
+/*
+-----------------------------------------------------
+MEETINGS
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "meetingRefresh"
+    )
+    ?.addEventListener(
+        "click",
+        loadMeetings
+    );
+
+
+document
+    .getElementById(
+        "meetingSearch"
+    )
+    ?.addEventListener(
+        "input",
+        renderMeetings
+    );
+
+
+setupMeetingForm();
+
+
+/*
+-----------------------------------------------------
+STUDENTS
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "studentRefresh"
+    )
+    ?.addEventListener(
+        "click",
+        loadStudents
+    );
+
+
+document
+    .getElementById(
+        "studentSearch"
+    )
+    ?.addEventListener(
+        "input",
+        () => {
+
+            loadStudents();
+
+        }
+    );
+
+
+/*
+-----------------------------------------------------
+PROFILE
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "profileForm"
+    )
+    ?.addEventListener(
+        "submit",
+        updateProfile
+    );
+
+
+/*
+-----------------------------------------------------
+MESSAGES
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "conversationSearch"
+    )
+    ?.addEventListener(
+        "input",
+        filterConversations
+    );
+
+
+document
+    .getElementById(
+        "messageFormNew"
+    )
+    ?.addEventListener(
+        "submit",
+        sendNewMessage
+    );
+
+
+document
+    .getElementById(
+        "messageForm"
+    )
+    ?.addEventListener(
+        "submit",
+        sendConversationMessage
+    );
+
+
+document
+    .getElementById(
+        "refreshChatButton"
+    )
+    ?.addEventListener(
+        "click",
+        () => {
+
+            if (
+                currentConversation
+            ) {
+
+                loadConversationMessages(
+                    getConversationId(
+                        currentConversation
+                    )
+                );
+
+            }
+
+        }
+    );
+
+
+setupMessageTextarea();
+
+
+/*
+-----------------------------------------------------
+LOGOUT
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "logoutButton"
+    )
+    ?.addEventListener(
+        "click",
+        logout
+    );
+
+
+/*
+-----------------------------------------------------
+MOBILE
+-----------------------------------------------------
+*/
+
+setupMobileMenu();
+
+
+/*
+-----------------------------------------------------
+NOTIFICATIONS
+-----------------------------------------------------
+*/
+
+document
+    .getElementById(
+        "notificationButton"
+    )
+    ?.addEventListener(
+        "click",
+        () => {
+
+            showToast(
+                "No new notifications."
+            );
+
+        }
+    );
+
+}
+
+/*
+
+INITIALIZE FACULTY
+
+*/
+
+async function initializeFaculty() {
+
+console.log(
+    "======================================"
+);
+
+
+console.log(
+    "CAPSU CONNECT FACULTY"
+);
+
+
+console.log(
+    "Initializing..."
+);
+
+
+console.log(
+    "======================================"
+);
+
+
+const authenticated =
+    await loadCurrentUser();
+
+
+if (!authenticated) {
+
+    return;
+
+}
+
+
+/*
+-----------------------------------------------------
+ROLE CHECK
+-----------------------------------------------------
+*/
+
+const role =
+    String(
+        currentUser?.role ||
+        ""
+    )
+        .trim()
+        .toLowerCase();
+
+
+if (
+    role !== "faculty"
+) {
+
+    console.error(
+        "Invalid faculty role:",
+        role
+    );
+
+
+    alert(
+        "Faculty access required."
+    );
+
+
+    window.location.href =
+        "/staff-login.html";
+
+
+    return;
+
+}
+
+
+setupEvents();
+
+
+/*
+-----------------------------------------------------
+INITIAL DASHBOARD
+-----------------------------------------------------
+*/
+
+await loadDashboard();
+
+
+console.log(
+    "Faculty authentication successful."
+);
+
+
+console.log(
+    "Faculty environment ready."
+);
+
+}
+
+/*
+
+START
+
+*/
+
+document.addEventListener(
+"DOMContentLoaded",
+initializeFaculty
+);

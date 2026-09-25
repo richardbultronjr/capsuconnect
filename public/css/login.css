@@ -1,0 +1,207 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+
+    margin: 0;
+
+    min-height: 100vh;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background:
+        linear-gradient(
+            135deg,
+            #eef8ff,
+            #dceeff
+        );
+
+    color: #173b61;
+}
+
+.login-page {
+
+    min-height: 100vh;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    padding: 20px;
+}
+
+.login-card {
+
+    width: 100%;
+
+    max-width: 440px;
+
+    background: white;
+
+    padding: 35px;
+
+    border-radius: 25px;
+
+    box-shadow:
+        0 20px 60px
+        rgba(
+            20,
+            70,
+            120,
+            .15
+        );
+}
+
+.logo {
+
+    width: 75px;
+
+    height: 75px;
+
+    margin:
+        0 auto 15px;
+
+    border-radius: 50%;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    background: #073b82;
+
+    color: white;
+
+    border:
+        5px solid
+        #f4c400;
+
+    font-size: 42px;
+
+    font-weight: 800;
+}
+
+.login-card h1 {
+
+    text-align: center;
+
+    margin:
+        0 0 7px;
+
+    font-size: 30px;
+}
+
+.login-card > p {
+
+    text-align: center;
+
+    color: #718096;
+
+    margin:
+        0 0 25px;
+}
+
+.account-button {
+
+    width: 100%;
+
+    min-height: 75px;
+
+    margin-bottom: 12px;
+
+    padding:
+        12px 16px;
+
+    border:
+        1px solid
+        #d5e1ed;
+
+    border-radius: 15px;
+
+    background: white;
+
+    color: #173b61;
+
+    display: grid;
+
+    grid-template-columns:
+        42px 1fr 20px;
+
+    align-items: center;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    transition: .2s;
+}
+
+.account-button:hover {
+
+    border-color: #1677dc;
+
+    transform:
+        translateY(-1px);
+
+    box-shadow:
+        0 8px 20px
+        rgba(
+            22,
+            119,
+            220,
+            .1
+        );
+}
+
+.account-icon {
+
+    font-size: 25px;
+}
+
+.account-text {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 4px;
+}
+
+.account-text strong {
+
+    font-size: 15px;
+}
+
+.account-text small {
+
+    color: #718096;
+
+    font-size: 12px;
+}
+
+.register-link {
+
+    margin-top: 20px;
+
+    text-align: center;
+
+    font-size: 13px;
+
+    color: #718096;
+}
+
+.register-link a {
+
+    color: #1677dc;
+
+    font-weight: 700;
+
+    text-decoration: none;
+}

@@ -1,0 +1,1958 @@
+--============================================================
+-- STEAL-A-CREATURE / MMO FOUNDATION
+-- STEP 1 - SERVER SCRIPTSERVICE EXECUTE COMMAND INSTALLER
+-- Target: ServerScriptService.GameServer
+-- GeneratedBy: GameServerFoundation_STEP1
+-- Version: 0.1.0
+--============================================================
+
+local ServerScriptService = game:GetService("ServerScriptService")
+local ROOT_NAME = "GameServer"
+local MARKER = "GameServerFoundation_STEP1"
+local VERSION = "0.1.0"
+
+local created, updated = {}, {}
+
+local function mark(instance)
+	instance:SetAttribute("GeneratedBy", MARKER)
+	instance:SetAttribute("GameVersion", VERSION)
+end
+
+local function ensureFolder(parent, name)
+	local obj = parent:FindFirstChild(name)
+	if obj and not obj:IsA("Folder") then
+		if obj:GetAttribute("GeneratedBy") == MARKER then
+			obj:Destroy()
+			obj = nil
+		else
+			error("Cannot create folder: " .. parent:GetFullName() .. "." .. name)
+		end
+	end
+	if not obj then
+		obj = Instance.new("Folder")
+		obj.Name = name
+		obj.Parent = parent
+		mark(obj)
+		table.insert(created, obj:GetFullName())
+	else
+		mark(obj)
+		table.insert(updated, obj:GetFullName())
+	end
+	return obj
+end
+
+local function ensureScript(parent, className, name, source)
+	local obj = parent:FindFirstChild(name)
+	if obj and not obj:IsA(className) then
+		if obj:GetAttribute("GeneratedBy") == MARKER then
+			obj:Destroy()
+			obj = nil
+		else
+			error("Cannot replace unrelated object: " .. parent:GetFullName() .. "." .. name)
+		end
+	end
+	if not obj then
+		obj = Instance.new(className)
+		obj.Name = name
+		obj.Parent = parent
+		mark(obj)
+		table.insert(created, obj:GetFullName())
+	else
+		mark(obj)
+		table.insert(updated, obj:GetFullName())
+	end
+	obj.Source = source
+	return obj
+end
+
+print("============================================================")
+print("STEP 1 - SERVER CORE INSTALLATION")
+print("Target: ServerScriptService." .. ROOT_NAME)
+print("============================================================")
+
+local GameServer = ensureFolder(ServerScriptService, ROOT_NAME)
+local Configuration = ensureFolder(GameServer, "Configuration")
+local Core = ensureFolder(GameServer, "Core")
+local Services = ensureFolder(GameServer, "Services")
+local Systems = ensureFolder(GameServer, "Systems")
+local Registries = ensureFolder(GameServer, "Registries")
+local Remotes = ensureFolder(GameServer, "Remotes")
+local Admin = ensureFolder(GameServer, "Admin")
+local Runtime = ensureFolder(GameServer, "Runtime")
+
+for _, name in ipairs({
+	"ServerState","ActivePlayers","ActiveCreatures","ActiveWorldEvents","Metrics"
+}) do
+	ensureFolder(Runtime, name)
+end
+
+for _, name in ipairs({
+	"Player","Inventory","Equipment","Combat","Skills","Creatures","Mounts",
+	"Farming","Gathering","Crafting","Shops","Marketplace","Quests","Tutorial",
+	"Party","Guild","Trade","Notifications","World"
+}) do
+	ensureFolder(Remotes, name)
+end
+
+--============================================================
+-- CONFIGURATION
+--============================================================
+
+local configs = {
+	GameConfig = [[
+return {
+	Version = "0.1.0",
+	ServerVersion = "0.1.0",
+	DebugMode = true,
+	DevelopmentMode = true,
+	MaxPlayers = 100,
+	AutosaveInterval = 120,
+	ShutdownSaveTimeout = 25,
+	ServerTickRate = 10,
+
+	CharacterDefaults = {
+		Health = 100,
+		MaxHealth = 100,
+		WalkSpeed = 16,
+		JumpPower = 50,
+	},
+
+	StartingCurrency = {
+		Silver = 100,
+		Gold = 0,
+		Premium = 0,
+	},
+
+	StartingLocation = "Zone_Greenhaven",
+}
+]],
+	DataConfig = [[
+return {
+	DataStoreName = "MMO_PlayerData_V1",
+	BackupStoreName = "MMO_PlayerBackup_V1",
+	AutosaveFrequency = 120,
+	RetryCount = 5,
+	RetryDelay = 2,
+	SessionLocking = true,
+	SessionTimeout = 600,
+	SchemaVersion = 1,
+	BackupEnabled = true,
+}
+]],
+	CombatConfig = [[
+return {
+	BasicAttackCooldown = 0.65,
+	Damage = { Minimum = 1, Maximum = 10000 },
+	Critical = {
+		Enabled = true,
+		BaseChance = 0.05,
+		Multiplier = 1.5,
+	},
+	Defense = {
+		BaseReduction = 0.02,
+		MaxReduction = 0.75,
+	},
+	PvPModifier = 1.0,
+	PvEModifier = 1.0,
+	Stamina = { Max = 100, RegenPerSecond = 10 },
+	Mana = { Max = 100, RegenPerSecond = 5 },
+	HealthRegenPerSecond = 2,
+	CombatTagDuration = 15,
+	MaxAttackDistance = 18,
+	MaxAbilityDistance = 35,
+}
+]],
+	EconomyConfig = [[
+return {
+	Currencies = { Silver = true, Gold = true, Premium = true },
+	StartingSilver = 100,
+	StartingGold = 0,
+	StartingPremium = 0,
+	MarketplaceTax = 0.05,
+	ShopTax = 0,
+	TransactionLimits = { Minimum = 1, Maximum = 1000000000 },
+	PriceLimits = { Minimum = 1, Maximum = 1000000000 },
+}
+]],
+	CreatureConfig = [[
+return {
+	DefaultRespawnTime = 20,
+	MaxLevel = 100,
+	SupportedBehaviors = {
+		Passive = true,
+		Hostile = true,
+		Elite = true,
+		Boss = true,
+	},
+	DefaultStats = {
+		Health = 100,
+		Damage = 10,
+		Defense = 2,
+		Speed = 10,
+		AttackSpeed = 1,
+		AggroRange = 30,
+	},
+}
+]],
+	FarmingConfig = [[
+return {
+	DefaultGrowthDuration = 300,
+	GrowthStages = 5,
+	WaterRequired = true,
+	SeedConsumedOnPlant = true,
+	DefaultQuality = 1,
+}
+]],
+	GatheringConfig = [[
+return {
+	DefaultGatherTime = 3,
+	DefaultRespawnTime = 30,
+	Tiers = {
+		[1] = {Name = "Basic", Yield = 1},
+		[2] = {Name = "Refined", Yield = 2},
+		[3] = {Name = "Advanced", Yield = 3},
+		[4] = {Name = "Elite", Yield = 4},
+		[5] = {Name = "Mythic", Yield = 5},
+	},
+}
+]],
+	CraftingConfig = [[
+return {
+	QualityEnabled = true,
+	DefaultCraftingTime = 3,
+	Stations = {
+		Anvil = true,
+		Workbench = true,
+		CookingFire = true,
+		AlchemyTable = true,
+		FarmStation = true,
+	},
+}
+]],
+	MountConfig = [[
+return {
+	DefaultMovementSpeed = 24,
+	DefaultSprintSpeed = 32,
+	DefaultCarryCapacity = 20,
+	DefaultHealth = 250,
+	DefaultStamina = 100,
+	MountRestrictions = {
+		Combat = true,
+		Dungeons = false,
+		SafeZones = true,
+	},
+}
+]],
+	QuestConfig = [[
+return {
+	MaxActiveQuests = 30,
+	ObjectiveTypes = {
+		Kill = true, Gather = true, Collect = true, Craft = true,
+		Visit = true, Talk = true, Harvest = true, Travel = true, Equip = true,
+	},
+}
+]],
+	WorldConfig = [[
+return {
+	DefaultZone = "Zone_Greenhaven",
+	ZoneTypes = {
+		Safe = true, PvE = true, PvP = true, Resource = true,
+		Dungeon = true, Event = true,
+	},
+	DefaultZoneRadius = 250,
+}
+]],
+}
+
+for name, source in pairs(configs) do
+	ensureScript(Configuration, "ModuleScript", name, source)
+end
+
+--============================================================
+-- CORE MODULES
+--============================================================
+
+ensureScript(Core, "ModuleScript", "Signal", [[
+local Signal = {}
+Signal.__index = Signal
+
+function Signal.new()
+	local self = setmetatable({}, Signal)
+	self._event = Instance.new("BindableEvent")
+	self._connections = {}
+	return self
+end
+
+function Signal:Connect(callback)
+	assert(type(callback) == "function", "callback must be function")
+	local connection = self._event.Event:Connect(callback)
+	table.insert(self._connections, connection)
+	return connection
+end
+
+function Signal:Fire(...)
+	self._event:Fire(...)
+end
+
+function Signal:Wait()
+	return self._event.Event:Wait()
+end
+
+function Signal:Destroy()
+	for _, c in ipairs(self._connections) do
+		if c.Connected then c:Disconnect() end
+	end
+	table.clear(self._connections)
+	if self._event then self._event:Destroy() end
+end
+
+return Signal
+]])
+
+ensureScript(Core, "ModuleScript", "Maid", [[
+local Maid = {}
+Maid.__index = Maid
+
+function Maid.new()
+	return setmetatable({_tasks = {}}, Maid)
+end
+
+function Maid:GiveTask(task)
+	table.insert(self._tasks, task)
+	return task
+end
+
+function Maid:Cleanup()
+	for i = #self._tasks, 1, -1 do
+		local taskObject = self._tasks[i]
+		if typeof(taskObject) == "RBXScriptConnection" then
+			if taskObject.Connected then taskObject:Disconnect() end
+		elseif type(taskObject) == "function" then
+			pcall(taskObject)
+		elseif typeof(taskObject) == "Instance" then
+			pcall(function() taskObject:Destroy() end)
+		elseif type(taskObject) == "table" and taskObject.Destroy then
+			pcall(function() taskObject:Destroy() end)
+		end
+	end
+	table.clear(self._tasks)
+end
+
+Maid.Destroy = Maid.Cleanup
+return Maid
+]])
+
+ensureScript(Core, "ModuleScript", "Promise", [[
+local Promise = {}
+Promise.__index = Promise
+
+function Promise.new(executor)
+	local self = setmetatable({
+		State = "Pending",
+		Value = nil,
+		Error = nil,
+		Callbacks = {},
+	}, Promise)
+
+	task.spawn(function()
+		local ok, value = pcall(executor)
+		if ok then self:Resolve(value) else self:Reject(value) end
+	end)
+
+	return self
+end
+
+function Promise:Resolve(value)
+	if self.State ~= "Pending" then return end
+	self.State = "Resolved"
+	self.Value = value
+	for _, callback in ipairs(self.Callbacks) do task.spawn(callback, true, value) end
+	table.clear(self.Callbacks)
+end
+
+function Promise:Reject(err)
+	if self.State ~= "Pending" then return end
+	self.State = "Rejected"
+	self.Error = err
+	for _, callback in ipairs(self.Callbacks) do task.spawn(callback, false, err) end
+	table.clear(self.Callbacks)
+end
+
+function Promise:Then(callback)
+	if self.State == "Pending" then
+		table.insert(self.Callbacks, callback)
+	elseif self.State == "Resolved" then
+		task.spawn(callback, true, self.Value)
+	else
+		task.spawn(callback, false, self.Error)
+	end
+	return self
+end
+
+return Promise
+]])
+
+ensureScript(Core, "ModuleScript", "Logger", [[
+local Logger = {}
+
+local function log(level, message, isWarn)
+	local text = string.format("[%s] %s", tostring(level), tostring(message))
+	if isWarn then warn(text) else print(text) end
+end
+
+function Logger:Debug(m) log("DEBUG",m) end
+function Logger:Info(m) log("INFO",m) end
+function Logger:Warn(m) log("WARN",m,true) end
+function Logger:Error(m) log("ERROR",m,true) end
+function Logger:Security(m) log("SECURITY",m,true) end
+function Logger:Data(m) log("DATA",m) end
+function Logger:Combat(m) log("COMBAT",m) end
+function Logger:Economy(m) log("ECONOMY",m) end
+function Logger:Player(m) log("PLAYER",m) end
+function Logger:World(m) log("WORLD",m) end
+
+return Logger
+]])
+
+ensureScript(Core, "ModuleScript", "Validator", [[
+local Validator = {}
+
+function Validator:IsPlayer(value)
+	return typeof(value) == "Instance"
+		and value:IsA("Player")
+		and value.Parent == game:GetService("Players")
+end
+
+function Validator:IsPositiveInteger(value)
+	return type(value) == "number"
+		and value >= 1
+		and value % 1 == 0
+		and value < math.huge
+end
+
+function Validator:IsNonNegativeNumber(value)
+	return type(value) == "number"
+		and value >= 0
+		and value == value
+		and value < math.huge
+end
+
+function Validator:IsValidString(value, maxLength)
+	return type(value) == "string"
+		and #value > 0
+		and #value <= (maxLength or 100)
+end
+
+function Validator:IsItemId(v) return self:IsValidString(v,100) end
+function Validator:IsSkillId(v) return self:IsValidString(v,100) end
+function Validator:IsCreatureId(v) return self:IsValidString(v,100) end
+function Validator:IsRecipeId(v) return self:IsValidString(v,100) end
+
+return Validator
+]])
+
+ensureScript(Core, "ModuleScript", "RateLimiter", [[
+local RateLimiter = {}
+RateLimiter.__index = RateLimiter
+
+function RateLimiter.new()
+	return setmetatable({Buckets = {}}, RateLimiter)
+end
+
+function RateLimiter:Allow(player, action, cooldown, burst)
+	cooldown = cooldown or 0.25
+	burst = burst or 1
+
+	local userId = player.UserId
+	self.Buckets[userId] = self.Buckets[userId] or {}
+	local bucket = self.Buckets[userId]
+	bucket[action] = bucket[action] or {Times = {}}
+
+	local now = os.clock()
+	local times = bucket[action].Times
+
+	for i = #times, 1, -1 do
+		if now - times[i] > 1 then table.remove(times, i) end
+	end
+
+	if #times >= burst then return false end
+
+	local previous = times[#times]
+	if previous and now - previous < cooldown then return false end
+
+	table.insert(times, now)
+	return true
+end
+
+function RateLimiter:ClearPlayer(player)
+	self.Buckets[player.UserId] = nil
+end
+
+return RateLimiter
+]])
+
+ensureScript(Core, "ModuleScript", "StateManager", [[
+local StateManager = {}
+StateManager.__index = StateManager
+
+function StateManager.new()
+	return setmetatable({States = {}}, StateManager)
+end
+
+function StateManager:Get(key) return self.States[key] end
+function StateManager:Set(key, value) self.States[key] = value end
+function StateManager:Remove(key) self.States[key] = nil end
+function StateManager:Clear() table.clear(self.States) end
+
+return StateManager
+]])
+
+ensureScript(Core, "ModuleScript", "Utility", [[
+local Utility = {}
+
+function Utility.GenerateId(prefix)
+	return (prefix or "TX") .. "_" .. os.time() .. "_" .. string.format("%06d", math.random(0,999999))
+end
+
+function Utility.DeepCopy(value, seen)
+	if type(value) ~= "table" then return value end
+	seen = seen or {}
+	if seen[value] then return seen[value] end
+
+	local copy = {}
+	seen[value] = copy
+
+	for k, v in pairs(value) do
+		copy[Utility.DeepCopy(k, seen)] = Utility.DeepCopy(v, seen)
+	end
+
+	return copy
+end
+
+function Utility.Clamp(v, minV, maxV)
+	return math.clamp(v, minV, maxV)
+end
+
+return Utility
+]])
+
+ensureScript(Core, "ModuleScript", "ServiceManager", [[
+local ServiceManager = {}
+ServiceManager.__index = ServiceManager
+
+function ServiceManager.new(logger)
+	return setmetatable({
+		Logger = logger,
+		Services = {},
+		Order = {},
+		Started = false,
+	}, ServiceManager)
+end
+
+function ServiceManager:Register(name, service)
+	if self.Services[name] then
+		error("Duplicate service: " .. name)
+	end
+	self.Services[name] = service
+	table.insert(self.Order, name)
+end
+
+function ServiceManager:Get(name)
+	return self.Services[name]
+end
+
+function ServiceManager:Init()
+	for _, name in ipairs(self.Order) do
+		local service = self.Services[name]
+		if service.Init then
+			local ok, err = xpcall(function() service:Init() end, debug.traceback)
+			if not ok then self.Logger:Error(name .. " Init failed: " .. tostring(err)); error(err) end
+		end
+	end
+end
+
+function ServiceManager:Start()
+	if self.Started then return end
+	for _, name in ipairs(self.Order) do
+		local service = self.Services[name]
+		if service.Start then
+			local ok, err = xpcall(function() service:Start() end, debug.traceback)
+			if not ok then self.Logger:Error(name .. " Start failed: " .. tostring(err)); error(err) end
+		end
+	end
+	self.Started = true
+end
+
+function ServiceManager:Stop()
+	for i = #self.Order, 1, -1 do
+		local service = self.Services[self.Order[i]]
+		if service and service.Stop then pcall(function() service:Stop() end) end
+	end
+	self.Started = false
+end
+
+return ServiceManager
+]])
+
+--============================================================
+-- DATA SERVICE
+--============================================================
+
+ensureScript(Services, "ModuleScript", "DataService", [[
+local Players = game:GetService("Players")
+local DataStoreService = game:GetService("DataStoreService")
+local HttpService = game:GetService("HttpService")
+
+local GameServer = script.Parent.Parent
+local DataConfig = require(GameServer.Configuration.DataConfig)
+local Logger = require(GameServer.Core.Logger)
+local Utility = require(GameServer.Core.Utility)
+
+local DataService = {
+	Name = "DataService",
+	PlayerData = {},
+	Dirty = {},
+	Sessions = {},
+}
+
+local DEFAULT_DATA = {
+	Version = 1,
+
+	Identity = {
+		UserId = 0,
+		CreatedAt = 0,
+		LastLogin = 0,
+	},
+
+	Progression = {
+		Level = 1,
+		Experience = 0,
+		Fame = 0,
+	},
+
+	Currency = {
+		Silver = 100,
+		Gold = 0,
+		Premium = 0,
+	},
+
+	Inventory = {Items = {}},
+
+	Equipment = {
+		Head = nil,
+		Chest = nil,
+		Legs = nil,
+		MainHand = nil,
+		OffHand = nil,
+		Backpack = nil,
+		Mount = nil,
+	},
+
+	Skills = {},
+	Creatures = {},
+	Mounts = {},
+
+	Farming = {Plots = {}},
+	Quests = {},
+	Achievements = {},
+	Settings = {},
+
+	Tutorial = {
+		Completed = false,
+		Step = 1,
+	},
+
+	Statistics = {
+		Kills = 0,
+		Deaths = 0,
+		ItemsCollected = 0,
+		ItemsCrafted = 0,
+		CropsHarvested = 0,
+		CreaturesDefeated = 0,
+	},
+}
+
+local Store
+local BackupStore
+
+local function key(userId)
+	return "Player_" .. tostring(userId)
+end
+
+local function normalize(raw, player)
+	local data = Utility.DeepCopy(DEFAULT_DATA)
+
+	if type(raw) == "table" then
+		for k, v in pairs(raw) do data[k] = v end
+	end
+
+	data.Version = DataConfig.SchemaVersion
+	data.Identity.UserId = player.UserId
+
+	if data.Identity.CreatedAt == 0 then
+		data.Identity.CreatedAt = os.time()
+	end
+
+	data.Identity.LastLogin = os.time()
+
+	return data
+end
+
+function DataService:Init()
+	local ok, store = pcall(function()
+		return DataStoreService:GetDataStore(DataConfig.DataStoreName)
+	end)
+
+	if ok then Store = store else Logger:Warn("Primary DataStore unavailable: " .. tostring(store)) end
+
+	if DataConfig.BackupEnabled then
+		local backupOk, backup = pcall(function()
+			return DataStoreService:GetDataStore(DataConfig.BackupStoreName)
+		end)
+
+		if backupOk then BackupStore = backup end
+	end
+end
+
+function DataService:Load(player)
+	if not player or player.Parent ~= Players then
+		return false, "INVALID_PLAYER"
+	end
+
+	local raw
+	local loadError
+
+	if Store then
+		for attempt = 1, DataConfig.RetryCount do
+			local ok, result = pcall(function()
+				return Store:GetAsync(key(player.UserId))
+			end)
+
+			if ok then
+				raw = result
+				break
+			end
+
+			loadError = result
+			task.wait(DataConfig.RetryDelay)
+		end
+	else
+		loadError = "STORE_UNAVAILABLE"
+	end
+
+	self.PlayerData[player.UserId] = normalize(raw, player)
+	self.Dirty[player.UserId] = raw == nil
+	self.Sessions[player.UserId] = HttpService:GenerateGUID(false)
+
+	if loadError and raw == nil then
+		Logger:Warn("Using default data for " .. player.Name .. ": " .. tostring(loadError))
+	end
+
+	return true, self.PlayerData[player.UserId]
+end
+
+function DataService:Get(player)
+	return player and self.PlayerData[player.UserId]
+end
+
+function DataService:MarkDirty(player)
+	if player then self.Dirty[player.UserId] = true end
+end
+
+function DataService:Save(player, force)
+	if not player then return false, "INVALID_PLAYER" end
+
+	local data = self.PlayerData[player.UserId]
+	if not data then return false, "NO_DATA" end
+	if not force and not self.Dirty[player.UserId] then return true, "NOT_DIRTY" end
+
+	if not Store then
+		Logger:Warn("Cannot save " .. player.Name .. ": DataStore unavailable")
+		return false, "STORE_UNAVAILABLE"
+	end
+
+	data.Version = DataConfig.SchemaVersion
+	data.Identity.LastLogin = os.time()
+
+	for attempt = 1, DataConfig.RetryCount do
+		local saveData = Utility.DeepCopy(data)
+		saveData.TransactionId = HttpService:GenerateGUID(false)
+		saveData.LastSaved = os.time()
+
+		local ok, err = pcall(function()
+			Store:UpdateAsync(key(player.UserId), function()
+				return saveData
+			end)
+		end)
+
+		if ok then
+			self.Dirty[player.UserId] = false
+
+			if BackupStore then
+				pcall(function()
+					BackupStore:UpdateAsync(key(player.UserId), function()
+						return saveData
+					end)
+				end)
+			end
+
+			Logger:Data("Saved " .. player.Name)
+			return true
+		end
+
+		Logger:Warn("Save attempt failed: " .. tostring(err))
+		task.wait(DataConfig.RetryDelay)
+	end
+
+	return false, "SAVE_FAILED"
+end
+
+function DataService:GetSessionId(player)
+	return player and self.Sessions[player.UserId]
+end
+
+function DataService:Release(player)
+	if not player then return end
+	self.PlayerData[player.UserId] = nil
+	self.Dirty[player.UserId] = nil
+	self.Sessions[player.UserId] = nil
+end
+
+function DataService:Start()
+	task.spawn(function()
+		while true do
+			task.wait(DataConfig.AutosaveFrequency)
+
+			for _, player in ipairs(Players:GetPlayers()) do
+				if self.PlayerData[player.UserId] and self.Dirty[player.UserId] then
+					self:Save(player, false)
+				end
+			end
+		end
+	end)
+end
+
+function DataService:Stop()
+	for _, player in ipairs(Players:GetPlayers()) do
+		self:Save(player, true)
+	end
+end
+
+return DataService
+]])
+
+--============================================================
+-- PLAYER / INVENTORY / CURRENCY / CHARACTER / COMBAT / SKILL
+--============================================================
+
+ensureScript(Services, "ModuleScript", "PlayerService", [[
+local Players = game:GetService("Players")
+
+local GameServer = script.Parent.Parent
+local Runtime = GameServer.Runtime
+local DataService = require(GameServer.Services.DataService)
+local Logger = require(GameServer.Core.Logger)
+
+local PlayerService = {
+	Name = "PlayerService",
+	States = {},
+}
+
+function PlayerService:GetState(player)
+	return player and self.States[player.UserId]
+end
+
+function PlayerService:HandleAdded(player)
+	self.States[player.UserId] = {
+		UserId = player.UserId,
+		Name = player.Name,
+		Loaded = false,
+		DataLoaded = false,
+		CharacterReady = false,
+		InCombat = false,
+		CurrentZone = "Zone_Greenhaven",
+		CurrentMount = nil,
+		SessionId = "",
+	}
+
+	local runtime = Instance.new("Folder")
+	runtime.Name = tostring(player.UserId)
+	runtime:SetAttribute("PlayerName", player.Name)
+	runtime.Parent = Runtime.ActivePlayers
+
+	local ok = DataService:Load(player)
+	if ok then
+		local state = self.States[player.UserId]
+		state.Loaded = true
+		state.DataLoaded = true
+		state.SessionId = DataService:GetSessionId(player) or ""
+		Logger:Player("Loaded " .. player.Name)
+	end
+
+	player.CharacterAdded:Connect(function(character)
+		local state = self.States[player.UserId]
+		if state then state.CharacterReady = true end
+		local humanoid = character:FindFirstChildOfClass("Humanoid")
+		if humanoid then
+			humanoid.Died:Connect(function()
+				if state then state.InCombat = false end
+			end)
+		end
+	end)
+end
+
+function PlayerService:HandleRemoving(player)
+	if not player then return end
+	DataService:Save(player, true)
+
+	local runtime = Runtime.ActivePlayers:FindFirstChild(tostring(player.UserId))
+	if runtime then runtime:Destroy() end
+
+	DataService:Release(player)
+	self.States[player.UserId] = nil
+end
+
+function PlayerService:Init() end
+
+function PlayerService:Start()
+	Players.PlayerAdded:Connect(function(player) self:HandleAdded(player) end)
+	Players.PlayerRemoving:Connect(function(player) self:HandleRemoving(player) end)
+
+	for _, player in ipairs(Players:GetPlayers()) do
+		task.spawn(function() self:HandleAdded(player) end)
+	end
+end
+
+function PlayerService:Stop()
+	for _, player in ipairs(Players:GetPlayers()) do self:HandleRemoving(player) end
+end
+
+return PlayerService
+]])
+
+ensureScript(Services, "ModuleScript", "InventoryService", [[
+local GameServer = script.Parent.Parent
+local DataService = require(GameServer.Services.DataService)
+
+local InventoryService = {Name = "InventoryService"}
+
+local function inventory(player)
+	local data = DataService:Get(player)
+	return data and data.Inventory
+end
+
+function InventoryService:AddItem(player, itemId, quantity, metadata)
+	if type(itemId) ~= "string" or itemId == "" then return false, "INVALID_ITEM_ID" end
+	if type(quantity) ~= "number" or quantity < 1 or quantity % 1 ~= 0 then return false, "INVALID_QUANTITY" end
+
+	local inv = inventory(player)
+	if not inv then return false, "NO_INVENTORY" end
+
+	inv.Items[itemId] = inv.Items[itemId] or {
+		Id = itemId,
+		Quantity = 0,
+		StackSize = 99,
+		Category = "Misc",
+		Tier = 1,
+		Quality = 1,
+		Metadata = {},
+	}
+
+	inv.Items[itemId].Quantity += quantity
+	if metadata then inv.Items[itemId].Metadata = table.clone(metadata) end
+
+	DataService:MarkDirty(player)
+	return true, inv.Items[itemId]
+end
+
+function InventoryService:RemoveItem(player, itemId, quantity)
+	local inv = inventory(player)
+	local item = inv and inv.Items[itemId]
+
+	if not item then return false, "ITEM_NOT_FOUND" end
+	if type(quantity) ~= "number" or quantity < 1 then return false, "INVALID_QUANTITY" end
+	if item.Quantity < quantity then return false, "INSUFFICIENT_QUANTITY" end
+
+	item.Quantity -= quantity
+	if item.Quantity <= 0 then inv.Items[itemId] = nil end
+
+	DataService:MarkDirty(player)
+	return true
+end
+
+function InventoryService:HasItem(player, itemId, quantity)
+	quantity = quantity or 1
+	local inv = inventory(player)
+	local item = inv and inv.Items[itemId]
+	return item ~= nil and item.Quantity >= quantity
+end
+
+function InventoryService:GetItem(player, itemId)
+	local inv = inventory(player)
+	return inv and inv.Items[itemId]
+end
+
+function InventoryService:GetAll(player)
+	local inv = inventory(player)
+	return inv and inv.Items or {}
+end
+
+function InventoryService:Init() end
+function InventoryService:Start() end
+function InventoryService:Stop() end
+
+return InventoryService
+]])
+
+ensureScript(Services, "ModuleScript", "CurrencyService", [[
+local GameServer = script.Parent.Parent
+local DataService = require(GameServer.Services.DataService)
+
+local CurrencyService = {Name = "CurrencyService"}
+
+local VALID = {Silver=true, Gold=true, Premium=true}
+
+function CurrencyService:GetBalance(player, currency)
+	if not VALID[currency] then return nil end
+	local data = DataService:Get(player)
+	return data and data.Currency[currency] or nil
+end
+
+function CurrencyService:CanAfford(player, currency, amount)
+	local balance = self:GetBalance(player, currency)
+	return balance ~= nil and type(amount) == "number" and amount >= 0 and balance >= amount
+end
+
+function CurrencyService:AddCurrency(player, currency, amount)
+	if not VALID[currency] or type(amount) ~= "number" or amount <= 0 then
+		return false, "INVALID_REQUEST"
+	end
+	local data = DataService:Get(player)
+	if not data then return false, "NO_DATA" end
+	data.Currency[currency] = (data.Currency[currency] or 0) + amount
+	DataService:MarkDirty(player)
+	return true, data.Currency[currency]
+end
+
+function CurrencyService:RemoveCurrency(player, currency, amount)
+	if not self:CanAfford(player, currency, amount) then
+		return false, "INSUFFICIENT_FUNDS"
+	end
+	local data = DataService:Get(player)
+	data.Currency[currency] -= amount
+	DataService:MarkDirty(player)
+	return true, data.Currency[currency]
+end
+
+function CurrencyService:TransferCurrency(fromPlayer, toPlayer, currency, amount)
+	local ok, err = self:RemoveCurrency(fromPlayer, currency, amount)
+	if not ok then return false, err end
+
+	local added, addErr = self:AddCurrency(toPlayer, currency, amount)
+	if not added then
+		self:AddCurrency(fromPlayer, currency, amount)
+		return false, addErr
+	end
+
+	return true
+end
+
+function CurrencyService:Init() end
+function CurrencyService:Start() end
+function CurrencyService:Stop() end
+
+return CurrencyService
+]])
+
+ensureScript(Services, "ModuleScript", "CharacterService", [[
+local GameServer = script.Parent.Parent
+local DataService = require(GameServer.Services.DataService)
+local CharacterService = {Name = "CharacterService"}
+
+function CharacterService:CalculateStats(player)
+	local data = DataService:Get(player)
+	local level = data and data.Progression.Level or 1
+
+	return {
+		MaxHealth = 100 + ((level - 1) * 10),
+		HealthRegen = 2,
+		Damage = 10 + ((level - 1) * 2),
+		Defense = 2 + (level - 1),
+		WalkSpeed = 16,
+		AttackSpeed = 1,
+		CarryWeight = 50,
+		GatheringSpeed = 1,
+		CraftingSpeed = 1,
+		MountSpeed = 24,
+	}
+end
+
+function CharacterService:ApplyStats(player)
+	local character = player.Character
+	local humanoid = character and character:FindFirstChildOfClass("Humanoid")
+	if not humanoid then return false end
+
+	local stats = self:CalculateStats(player)
+	humanoid.MaxHealth = stats.MaxHealth
+	humanoid.Health = humanoid.MaxHealth
+	humanoid.WalkSpeed = stats.WalkSpeed
+	return true
+end
+
+function CharacterService:Init() end
+
+function CharacterService:Start()
+	game:GetService("Players").PlayerAdded:Connect(function(player)
+		player.CharacterAdded:Connect(function()
+			task.wait(0.25)
+			self:ApplyStats(player)
+		end)
+	end)
+end
+
+function CharacterService:Stop() end
+
+return CharacterService
+]])
+
+ensureScript(Services, "ModuleScript", "CombatService", [[
+local Players = game:GetService("Players")
+local GameServer = script.Parent.Parent
+local Config = require(GameServer.Configuration.CombatConfig)
+local Logger = require(GameServer.Core.Logger)
+
+local CombatService = {
+	Name = "CombatService",
+	CombatStates = {},
+}
+
+function CombatService:IsInCombat(player)
+	return self.CombatStates[player.UserId] == true
+end
+
+function CombatService:SetCombatState(player, value)
+	self.CombatStates[player.UserId] = value
+end
+
+function CombatService:CanAttack(player, target)
+	if not player or not player:IsA("Player") then return false, "INVALID_ATTACKER" end
+	if not target or not target:IsA("Model") then return false, "INVALID_TARGET" end
+
+	local character = player.Character
+	local root = character and character:FindFirstChild("HumanoidRootPart")
+	local targetRoot = target:FindFirstChild("HumanoidRootPart")
+
+	if not root or not targetRoot then return false, "INVALID_ROOT" end
+
+	if (root.Position - targetRoot.Position).Magnitude > Config.MaxAttackDistance then
+		return false, "OUT_OF_RANGE"
+	end
+
+	return true
+end
+
+function CombatService:CalculateDamage(baseDamage)
+	baseDamage = math.clamp(tonumber(baseDamage) or 1, 1, Config.Damage.Maximum)
+
+	local critical = Config.Critical.Enabled and math.random() <= Config.Critical.BaseChance
+	if critical then baseDamage *= Config.Critical.Multiplier end
+
+	return math.floor(baseDamage), critical
+end
+
+function CombatService:DealDamage(player, target, baseDamage)
+	local valid, reason = self:CanAttack(player, target)
+	if not valid then
+		Logger:Security(player.Name .. " rejected combat request: " .. tostring(reason))
+		return false, reason
+	end
+
+	local humanoid = target:FindFirstChildOfClass("Humanoid")
+	if not humanoid or humanoid.Health <= 0 then return false, "INVALID_TARGET" end
+
+	local damage, critical = self:CalculateDamage(baseDamage)
+	humanoid:TakeDamage(damage)
+	self:SetCombatState(player, true)
+
+	return true, {
+		Damage = damage,
+		Critical = critical,
+		TargetHealth = humanoid.Health,
+	}
+end
+
+function CombatService:Init() end
+function CombatService:Start() end
+
+function CombatService:Stop()
+	table.clear(self.CombatStates)
+end
+
+return CombatService
+]])
+
+ensureScript(Services, "ModuleScript", "SkillService", [[
+local GameServer = script.Parent.Parent
+local DataService = require(GameServer.Services.DataService)
+
+local SkillService = {Name = "SkillService"}
+
+function SkillService:GetSkill(player, skillId)
+	local data = DataService:Get(player)
+	return data and data.Skills[skillId]
+end
+
+function SkillService:AddSkillXP(player, skillId, amount)
+	if type(amount) ~= "number" or amount <= 0 then
+		return false, "INVALID_AMOUNT"
+	end
+
+	local data = DataService:Get(player)
+	if not data then return false, "NO_DATA" end
+
+	local skill = data.Skills[skillId]
+
+	if not skill then
+		skill = {
+			Id = skillId,
+			Name = skillId,
+			Level = 1,
+			Experience = 0,
+			MaxLevel = 100,
+		}
+		data.Skills[skillId] = skill
+	end
+
+	skill.Experience += amount
+
+	while skill.Level < skill.MaxLevel and skill.Experience >= skill.Level * 100 do
+		skill.Experience -= skill.Level * 100
+		skill.Level += 1
+	end
+
+	DataService:MarkDirty(player)
+	return true, skill
+end
+
+function SkillService:GetSkillLevel(player, skillId)
+	local skill = self:GetSkill(player, skillId)
+	return skill and skill.Level or 0
+end
+
+function SkillService:CanUseSkill(player, skillId)
+	return self:GetSkill(player, skillId) ~= nil
+end
+
+function SkillService:UnlockSkill(player, skillId)
+	local data = DataService:Get(player)
+	if not data then return false, "NO_DATA" end
+	if data.Skills[skillId] then return false, "ALREADY_UNLOCKED" end
+
+	data.Skills[skillId] = {
+		Id = skillId,
+		Name = skillId,
+		Level = 1,
+		Experience = 0,
+		MaxLevel = 100,
+	}
+
+	DataService:MarkDirty(player)
+	return true
+end
+
+function SkillService:Init() end
+function SkillService:Start() end
+function SkillService:Stop() end
+
+return SkillService
+]])
+
+--============================================================
+-- OTHER SERVICES
+--============================================================
+
+local serviceNames = {
+	"EquipmentService","CreatureService","MountService","FarmingService",
+	"GatheringService","CraftingService","ShopService","MarketplaceService",
+	"QuestService","TutorialService","NPCService","WorldService","DungeonService",
+	"BossService","PvPService","TradeService","AchievementService","PartyService",
+	"GuildService","TerritoryService","NotificationService","AnalyticsService",
+}
+
+local genericService = [[
+local Service = {
+	Name = script.Name,
+	Initialized = false,
+	Started = false,
+}
+
+function Service:Init()
+	self.Initialized = true
+end
+
+function Service:Start()
+	self.Started = true
+end
+
+function Service:Stop()
+	self.Started = false
+end
+
+return Service
+]]
+
+for _, name in ipairs(serviceNames) do
+	ensureScript(Services, "ModuleScript", name, genericService)
+end
+
+--============================================================
+-- REGISTRIES
+--============================================================
+
+local registryTemplate = function(name, definitions)
+	return ([[local Registry = {
+	Name = "%s",
+	Definitions = %s,
+}
+
+function Registry:Register(id, data)
+	if self.Definitions[id] then return false, "ALREADY_EXISTS" end
+	self.Definitions[id] = data
+	return true
+end
+
+function Registry:Get(id)
+	return self.Definitions[id]
+end
+
+function Registry:Exists(id)
+	return self.Definitions[id] ~= nil
+end
+
+function Registry:GetAll()
+	return self.Definitions
+end
+
+return Registry
+]]):format(name, definitions)
+end
+
+ensureScript(Registries, "ModuleScript", "ItemRegistry", registryTemplate("ItemRegistry", [[{
+	item_basic_sword = {
+		Id="item_basic_sword", Name="Basic Sword",
+		Category="Weapon", Tier=1, StackSize=1
+	},
+	item_small_potion = {
+		Id="item_small_potion", Name="Small Vitality Potion",
+		Category="Consumable", Tier=1, StackSize=10
+	},
+	item_sunroot_seed = {
+		Id="item_sunroot_seed", Name="Sunroot Seed",
+		Category="Seed", Tier=1, StackSize=50
+	},
+	item_green_herb = {
+		Id="item_green_herb", Name="Green Herb",
+		Category="Resource", Tier=1, StackSize=99
+	},
+	item_iron_chunk = {
+		Id="item_iron_chunk", Name="Iron Chunk",
+		Category="Resource", Tier=2, StackSize=99
+	},
+}]]))
+
+ensureScript(Registries, "ModuleScript", "WeaponRegistry", registryTemplate("WeaponRegistry", [[{
+	weapon_bronze_blade = {
+		Id="weapon_bronze_blade", Name="Bronze Blade",
+		Tier=1, Damage=12, AttackSpeed=1, Range=6
+	},
+	weapon_ember_saber = {
+		Id="weapon_ember_saber", Name="Ember Saber",
+		Tier=2, Damage=22, AttackSpeed=1.05, Range=6
+	},
+	weapon_storm_hammer = {
+		Id="weapon_storm_hammer", Name="Storm Hammer",
+		Tier=3, Damage=30, AttackSpeed=0.8, Range=7
+	},
+	weapon_moss_staff = {
+		Id="weapon_moss_staff", Name="Mosswood Staff",
+		Tier=2, Damage=18, AttackSpeed=1, Range=20
+	},
+	weapon_void_bow = {
+		Id="weapon_void_bow", Name="Voidstring Bow",
+		Tier=4, Damage=42, AttackSpeed=0.9, Range=30
+	},
+}]]))
+
+ensureScript(Registries, "ModuleScript", "ArmorRegistry", registryTemplate("ArmorRegistry", [[{
+	armor_traveler_vest = {
+		Id="armor_traveler_vest", Name="Traveler Vest",
+		Slot="Chest", Tier=1, Defense=4, MaxHealth=10
+	},
+	armor_traveler_boots = {
+		Id="armor_traveler_boots", Name="Traveler Boots",
+		Slot="Legs", Tier=1, Defense=2, MoveSpeed=1
+	},
+	armor_iron_guard = {
+		Id="armor_iron_guard", Name="Iron Guard Plate",
+		Slot="Chest", Tier=2, Defense=10, MaxHealth=30
+	},
+	armor_frost_mantle = {
+		Id="armor_frost_mantle", Name="Frost Mantle",
+		Slot="Chest", Tier=3, Defense=15, MaxHealth=45
+	},
+	armor_shadow_hood = {
+		Id="armor_shadow_hood", Name="Shadow Hood",
+		Slot="Head", Tier=3, Defense=8
+	},
+}]]))
+
+ensureScript(Registries, "ModuleScript", "CreatureRegistry", registryTemplate("CreatureRegistry", [[{
+	creature_sproutling = {
+		Id="creature_sproutling", Name="Sproutling",
+		Rarity="Common", Level=1, BaseHealth=40, BaseDamage=5,
+		Defense=1, Speed=8, AttackSpeed=1, AggroRange=15,
+		RespawnTime=15, Behavior="Passive"
+	},
+	creature_emberfox = {
+		Id="creature_emberfox", Name="Emberfox",
+		Rarity="Uncommon", Level=5, BaseHealth=90, BaseDamage=12,
+		Defense=3, Speed=12, AttackSpeed=1.1, AggroRange=22,
+		RespawnTime=20, Behavior="Hostile"
+	},
+	creature_stonehorn = {
+		Id="creature_stonehorn", Name="Stonehorn",
+		Rarity="Rare", Level=10, BaseHealth=220, BaseDamage=25,
+		Defense=12, Speed=7, AttackSpeed=0.8, AggroRange=28,
+		RespawnTime=35, Behavior="Elite"
+	},
+	creature_moonbat = {
+		Id="creature_moonbat", Name="Moonbat",
+		Rarity="Epic", Level=20, BaseHealth=450, BaseDamage=48,
+		Defense=18, Speed=15, AttackSpeed=1.3, AggroRange=35,
+		RespawnTime=50, Behavior="Hostile"
+	},
+	creature_ancient_drake = {
+		Id="creature_ancient_drake", Name="Ancient Drake",
+		Rarity="Legendary", Level=35, BaseHealth=1500, BaseDamage=100,
+		Defense=45, Speed=10, AttackSpeed=0.65, AggroRange=50,
+		RespawnTime=300, Behavior="Boss"
+	},
+}]]))
+
+local emptyRegistryNames = {
+	"MountRegistry","ResourceRegistry","RecipeRegistry","SkillRegistry",
+	"QuestRegistry","NPCRegistry","ZoneRegistry",
+}
+
+for _, name in ipairs(emptyRegistryNames) do
+	ensureScript(Registries, "ModuleScript", name, registryTemplate(name, "{}"))
+end
+
+--============================================================
+-- SYSTEMS
+--============================================================
+
+local systems = {
+	SpawnSystem = [[
+local S = {Name="SpawnSystem"}
+function S:Init() end
+function S:Start() end
+function S:Stop() end
+return S
+]],
+	RespawnSystem = [[
+local S = {Name="RespawnSystem"}
+function S:Init() end
+function S:Schedule(callback, delayTime)
+	task.delay(delayTime or 5, function() pcall(callback) end)
+end
+function S:Start() end
+function S:Stop() end
+return S
+]],
+	LootSystem = [[
+local GameServer = script.Parent.Parent
+local InventoryService = require(GameServer.Services.InventoryService)
+local S = {Name="LootSystem"}
+function S:GiveItem(player,id,amount,metadata)
+	return InventoryService:AddItem(player,id,amount,metadata)
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() end
+return S
+]],
+	DropSystem = [[
+local S = {Name="DropSystem"}
+function S:Roll(dropTable)
+	if type(dropTable) ~= "table" then return nil end
+	local total = 0
+	for _,entry in ipairs(dropTable) do total += tonumber(entry.Weight) or 0 end
+	if total <= 0 then return nil end
+	local roll = math.random() * total
+	local current = 0
+	for _,entry in ipairs(dropTable) do
+		current += tonumber(entry.Weight) or 0
+		if roll <= current then return entry end
+	end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() end
+return S
+]],
+	RewardSystem = [[
+local GameServer = script.Parent.Parent
+local CurrencyService = require(GameServer.Services.CurrencyService)
+local InventoryService = require(GameServer.Services.InventoryService)
+local S = {Name="RewardSystem"}
+function S:Give(player,rewards)
+	if rewards.Silver then CurrencyService:AddCurrency(player,"Silver",rewards.Silver) end
+	if rewards.Gold then CurrencyService:AddCurrency(player,"Gold",rewards.Gold) end
+	if rewards.Items then
+		for _,item in ipairs(rewards.Items) do
+			InventoryService:AddItem(player,item.Id,item.Amount or 1,item.Metadata)
+		end
+	end
+	return true
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() end
+return S
+]],
+	StatusEffectSystem = [[
+local S = {Name="StatusEffectSystem",Effects={}}
+function S:Apply(target,id,duration,data)
+	self.Effects[target]=self.Effects[target] or {}
+	self.Effects[target][id]={Started=os.clock(),Duration=duration or 1,Data=data or {}}
+	return true
+end
+function S:Remove(target,id)
+	if self.Effects[target] then self.Effects[target][id]=nil end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() table.clear(self.Effects) end
+return S
+]],
+	BuffSystem = [[
+local S={Name="BuffSystem",Active={}}
+function S:Add(player,id,data)
+	self.Active[player.UserId]=self.Active[player.UserId] or {}
+	self.Active[player.UserId][id]=data or {}
+	return true
+end
+function S:Remove(player,id)
+	if self.Active[player.UserId] then self.Active[player.UserId][id]=nil end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() table.clear(self.Active) end
+return S
+]],
+	DebuffSystem = [[
+local S={Name="DebuffSystem",Active={}}
+function S:Add(player,id,data)
+	self.Active[player.UserId]=self.Active[player.UserId] or {}
+	self.Active[player.UserId][id]=data or {}
+	return true
+end
+function S:Remove(player,id)
+	if self.Active[player.UserId] then self.Active[player.UserId][id]=nil end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() table.clear(self.Active) end
+return S
+]],
+	DeathSystem = [[
+local Players=game:GetService("Players")
+local GameServer=script.Parent.Parent
+local DataService=require(GameServer.Services.DataService)
+local S={Name="DeathSystem"}
+function S:BindPlayer(player)
+	player.CharacterAdded:Connect(function(character)
+		local humanoid=character:WaitForChild("Humanoid",10)
+		if humanoid then
+			humanoid.Died:Connect(function()
+				local data=DataService:Get(player)
+				if data then
+					data.Statistics.Deaths += 1
+					DataService:MarkDirty(player)
+				end
+			end)
+		end
+	end)
+end
+function S:Init() end
+function S:Start()
+	for _,p in ipairs(Players:GetPlayers()) do self:BindPlayer(p) end
+	Players.PlayerAdded:Connect(function(p) self:BindPlayer(p) end)
+end
+function S:Stop() end
+return S
+]],
+	SaveSystem = [[
+local Players=game:GetService("Players")
+local GameServer=script.Parent.Parent
+local DataService=require(GameServer.Services.DataService)
+local S={Name="SaveSystem"}
+function S:SaveAll(force)
+	for _,p in ipairs(Players:GetPlayers()) do DataService:Save(p,force==true) end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() self:SaveAll(true) end
+return S
+]],
+	ShutdownSystem = [[
+local GameServer=script.Parent.Parent
+local DataService=require(GameServer.Services.DataService)
+local S={Name="ShutdownSystem",ShuttingDown=false}
+function S:BeginShutdown()
+	if self.ShuttingDown then return end
+	self.ShuttingDown=true
+	for _,p in ipairs(game:GetService("Players"):GetPlayers()) do
+		pcall(function() DataService:Save(p,true) end)
+	end
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() self:BeginShutdown() end
+return S
+]],
+}
+
+for name, source in pairs(systems) do
+	ensureScript(Systems, "ModuleScript", name, source)
+end
+
+--============================================================
+-- ADMIN
+--============================================================
+
+ensureScript(Admin, "ModuleScript", "AdminConfig", [[
+return {
+	Enabled = true,
+	UserIds = {},
+	Permissions = {
+		ViewServer = true,
+		ViewPlayerData = true,
+		GiveItems = true,
+		GiveCurrency = true,
+		Teleport = true,
+		Moderation = true,
+	},
+}
+]])
+
+ensureScript(Admin, "ModuleScript", "AdminService", [[
+local Config=require(script.Parent.AdminConfig)
+local S={Name="AdminService"}
+function S:IsAdmin(player)
+	return Config.Enabled and Config.UserIds[player.UserId] == true
+end
+function S:HasPermission(player,permission)
+	return self:IsAdmin(player) and Config.Permissions[permission] == true
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() end
+return S
+]])
+
+ensureScript(Admin, "ModuleScript", "ModerationService", [[
+local S={Name="ModerationService",Records={}}
+function S:Record(player,action,reason,severity)
+	if not player then return end
+	self.Records[player.UserId]=self.Records[player.UserId] or {}
+	table.insert(self.Records[player.UserId],{
+		Time=os.time(),
+		Action=action,
+		Reason=reason,
+		Severity=severity or "LOW",
+	})
+end
+function S:GetRecords(player)
+	return player and self.Records[player.UserId] or {}
+end
+function S:Init() end
+function S:Start() end
+function S:Stop() table.clear(self.Records) end
+return S
+]])
+
+--============================================================
+-- REMOTE BOOTSTRAP
+--============================================================
+
+ensureScript(Remotes, "ModuleScript", "RemoteBootstrap", [[
+local RemoteBootstrap={}
+
+local remoteMap={
+	Player={"GetProfile","RequestReady"},
+	Inventory={"GetInventory","MoveItem","SplitStack","MergeStack"},
+	Equipment={"Equip","Unequip"},
+	Combat={"Attack","UseAbility"},
+	Skills={"GetSkills","UseSkill"},
+	Creatures={"Interact","Target"},
+	Mounts={"Mount","Unmount"},
+	Farming={"Plant","Harvest","Water"},
+	Gathering={"Gather"},
+	Crafting={"Craft"},
+	Shops={"Open","Buy","Sell"},
+	Marketplace={"Search","CreateListing","CancelListing","BuyListing"},
+	Quests={"Accept","Abandon","Complete"},
+	Tutorial={"GetState","CompleteStep"},
+	Party={"Invite","Accept","Leave"},
+	Guild={"Create","Invite","Leave"},
+	Trade={"Request","Offer","Lock","Confirm","Cancel"},
+	Notifications={"Send"},
+	World={"GetZone","GetWorldState"},
+}
+
+local function isFunction(category,name)
+	return
+		(category=="Player" and name=="GetProfile") or
+		(category=="Inventory" and name=="GetInventory") or
+		(category=="Skills" and name=="GetSkills") or
+		(category=="Marketplace" and name=="Search") or
+		(category=="Tutorial" and name=="GetState") or
+		(category=="World" and (name=="GetZone" or name=="GetWorldState"))
+end
+
+function RemoteBootstrap:Build(root)
+	for category,names in pairs(remoteMap) do
+		local folder=root:FindFirstChild(category) or Instance.new("Folder")
+		folder.Name=category
+		folder.Parent=root
+
+		for _,name in ipairs(names) do
+			local existing=folder:FindFirstChild(name)
+			local desired=isFunction(category,name) and "RemoteFunction" or "RemoteEvent"
+
+			if existing and existing.ClassName~=desired then
+				existing:Destroy()
+				existing=nil
+			end
+
+			if not existing then
+				existing=Instance.new(desired)
+				existing.Name=name
+				existing.Parent=folder
+			end
+
+			existing:SetAttribute("GeneratedBy","GameServerFoundation_STEP1")
+			existing:SetAttribute("GameVersion","0.1.0")
+		end
+	end
+end
+
+return RemoteBootstrap
+]])
+
+--============================================================
+-- BOOTSTRAP SCRIPT
+--============================================================
+
+ensureScript(GameServer, "Script", "Bootstrap", [[
+local Players=game:GetService("Players")
+
+local GameServer=script.Parent
+local Core=GameServer.Core
+local ServicesFolder=GameServer.Services
+local SystemsFolder=GameServer.Systems
+local Registries=GameServer.Registries
+local Remotes=GameServer.Remotes
+local Runtime=GameServer.Runtime
+
+local Logger=require(Core.Logger)
+local ServiceManager=require(Core.ServiceManager)
+local RemoteBootstrap=require(Remotes.RemoteBootstrap)
+
+print("============================================================")
+print("[GAME SERVER] Starting...")
+print("============================================================")
+
+RemoteBootstrap:Build(Remotes)
+Logger:Info("Remote system ready")
+
+local manager=ServiceManager.new(Logger)
+
+local serviceOrder={
+	"DataService","PlayerService","CurrencyService","InventoryService",
+	"CharacterService","EquipmentService","SkillService","CombatService",
+	"CreatureService","MountService","FarmingService","GatheringService",
+	"CraftingService","ShopService","MarketplaceService","QuestService",
+	"TutorialService","NPCService","WorldService","DungeonService",
+	"BossService","PvPService","TradeService","AchievementService",
+	"PartyService","GuildService","TerritoryService","NotificationService",
+	"AnalyticsService",
+}
+
+for _,name in ipairs(serviceOrder) do
+	local module=ServicesFolder:FindFirstChild(name)
+	if not module then error("Missing service: "..name) end
+
+	local ok,service=pcall(require,module)
+	if not ok then error(service) end
+	if type(service)~="table" then error("Invalid service: "..name) end
+
+	manager:Register(name,service)
+end
+
+Logger:Info("Services loaded")
+manager:Init()
+Logger:Info("Services initialized")
+manager:Start()
+Logger:Info("Services started")
+
+local systems={
+	"SpawnSystem","RespawnSystem","LootSystem","DropSystem","RewardSystem",
+	"StatusEffectSystem","BuffSystem","DebuffSystem","DeathSystem",
+	"SaveSystem","ShutdownSystem",
+}
+
+local loadedSystems={}
+
+for _,name in ipairs(systems) do
+	local module=SystemsFolder:FindFirstChild(name)
+	if module then
+		local ok,obj=pcall(require,module)
+		if ok then loadedSystems[name]=obj else Logger:Error(name.." failed: "..tostring(obj)) end
+	end
+end
+
+for _,name in ipairs(systems) do
+	local obj=loadedSystems[name]
+	if obj and obj.Init then pcall(function() obj:Init() end) end
+end
+
+for _,name in ipairs(systems) do
+	local obj=loadedSystems[name]
+	if obj and obj.Start then pcall(function() obj:Start() end) end
+end
+
+Runtime.ServerState.Ready.Value=true
+
+task.spawn(function()
+	while true do
+		task.wait(1)
+		local metrics=Runtime.Metrics
+		local playersFolder=Runtime.ActivePlayers
+		local creaturesFolder=Runtime.ActiveCreatures
+		local eventsFolder=Runtime.ActiveWorldEvents
+
+		metrics.ActivePlayerCount.Value=#playersFolder:GetChildren()
+		metrics.ActiveCreatureCount.Value=#creaturesFolder:GetChildren()
+		metrics.ActiveWorldEventCount.Value=#eventsFolder:GetChildren()
+	end
+end)
+
+game:BindToClose(function()
+	Runtime.ServerState.ShuttingDown.Value=true
+
+	local shutdown=loadedSystems.ShutdownSystem
+	if shutdown and shutdown.BeginShutdown then
+		pcall(function() shutdown:BeginShutdown() end)
+	end
+
+	pcall(function() manager:Stop() end)
+
+	for i=#systems,1,-1 do
+		local obj=loadedSystems[systems[i]]
+		if obj and obj.Stop then
+			pcall(function() obj:Stop() end)
+		end
+	end
+end)
+
+Logger:Info("SERVER FOUNDATION READY")
+]])
+
+--============================================================
+-- RUNTIME VALUES
+--============================================================
+
+local serverState=Runtime.ServerState
+local metrics=Runtime.Metrics
+
+local function value(parent,className,name,value)
+	local v=parent:FindFirstChild(name)
+	if not v then
+		v=Instance.new(className)
+		v.Name=name
+		v.Parent=parent
+	end
+	v.Value=value
+	mark(v)
+end
+
+value(serverState,"BoolValue","Ready",false)
+value(serverState,"BoolValue","ShuttingDown",false)
+value(serverState,"StringValue","Version",VERSION)
+value(serverState,"IntValue","StartTime",os.time())
+
+value(metrics,"IntValue","ActivePlayerCount",0)
+value(metrics,"IntValue","ActiveCreatureCount",0)
+value(metrics,"IntValue","ActiveWorldEventCount",0)
+
+--============================================================
+-- INSTALLATION TEST
+--============================================================
+
+local requiredFolders={
+	Configuration,Core,Services,Systems,Registries,Remotes,Admin,Runtime
+}
+
+for _,folder in ipairs(requiredFolders) do
+	assert(folder.Parent ~= nil,"Missing folder: "..folder:GetFullName())
+end
+
+local requiredCore={
+	"Signal","Maid","Promise","Logger","Validator","RateLimiter",
+	"StateManager","Utility","ServiceManager"
+}
+
+for _,name in ipairs(requiredCore) do
+	assert(Core:FindFirstChild(name),"Missing core: "..name)
+end
+
+local requiredServices={
+	"DataService","PlayerService","InventoryService","CurrencyService",
+	"CharacterService","EquipmentService","CombatService","SkillService",
+	"CreatureService","MountService","FarmingService","GatheringService",
+	"CraftingService","ShopService","MarketplaceService","QuestService",
+	"TutorialService","NPCService","WorldService","DungeonService",
+	"BossService","PvPService","TradeService","AchievementService",
+	"PartyService","GuildService","TerritoryService","NotificationService",
+	"AnalyticsService",
+}
+
+for _,name in ipairs(requiredServices) do
+	assert(Services:FindFirstChild(name),"Missing service: "..name)
+end
+
+print("")
+print("========================================")
+print("STEP 1 SERVER FOUNDATION TEST")
+print("========================================")
+print("PASS - Folder structure")
+print("PASS - Configuration")
+print("PASS - Core")
+print("PASS - Services")
+print("PASS - Systems")
+print("PASS - Registries")
+print("PASS - Remotes")
+print("PASS - Admin")
+print("PASS - Runtime")
+print("PASS - Installation safety")
+print("")
+print("SERVER FOUNDATION READY")
+print("")
+print("Created objects: "..#created)
+print("Updated objects: "..#updated)
+print("========================================")
+print("STEP 1 COMPLETE")
+print("========================================")

@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>CAPSU Connect Meeting</title>
+
+    <link rel="stylesheet" href="/meeting/meeting.css">
+
+</head>
+
+<body>
+
+    <header class="meeting-header">
+
+        <div class="brand">
+            CAPSU Connect
+        </div>
+
+        <div
+            id="meetingTitle"
+            class="meeting-title"
+        >
+            Meeting
+        </div>
+
+        <button
+            id="leaveButton"
+            class="leave-button"
+        >
+            Leave
+        </button>
+
+    </header>
+
+
+    <main class="meeting-container">
+
+        <section
+            id="videoGrid"
+            class="video-grid"
+        >
+
+            <div
+                class="video-card local-video-card"
+            >
+
+                <video
+                    id="localVideo"
+                    autoplay
+                    muted
+                    playsinline
+                ></video>
+
+                <div class="participant-name">
+                    You
+                </div>
+
+            </div>
+
+
+            <div
+                class="video-card remote-video-card"
+            >
+
+                <video
+                    id="remoteVideo"
+                    autoplay
+                    playsinline
+                ></video>
+
+                <div class="participant-name">
+                    Remote Participant
+                </div>
+
+            </div>
+
+        </section>
+
+
+        <section
+            id="meetingInfo"
+            class="meeting-info"
+        >
+
+            <div>
+
+                Meeting code:
+
+                <strong id="meetingCode">
+                    Loading...
+                </strong>
+
+            </div>
+
+            <button
+                id="copyLinkButton"
+            >
+                Copy Meeting Link
+            </button>
+
+        </section>
+
+
+        <section class="controls">
+
+            <button
+                id="micButton"
+                class="control-button"
+            >
+                🎤 Microphone
+            </button>
+
+            <button
+                id="cameraButton"
+                class="control-button"
+            >
+                📷 Camera
+            </button>
+
+            <button
+                id="leaveButtonBottom"
+                class="control-button danger"
+            >
+                Leave Meeting
+            </button>
+
+        </section>
+
+
+        <div
+            id="meetingError"
+            class="meeting-error"
+        ></div>
+
+    </main>
+
+
+    <script
+        src="/socket.io/socket.io.js"
+    ></script>
+
+    <script
+        src="./meeting/meetings.js"
+    ></script>
+
+</body>
+
+</html>

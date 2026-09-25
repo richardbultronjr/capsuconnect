@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        CAPSU Connect - Registration
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/register.css"
+    >
+
+</head>
+
+<body>
+
+<div class="register-page">
+
+    <div class="register-card">
+
+        <!-- =================================================
+             HEADER
+        ================================================== -->
+
+        <div class="university-header">
+
+            <div class="capsu-logo">
+                C
+            </div>
+
+            <div class="university-name">
+                CAPIZ STATE UNIVERSITY
+            </div>
+
+            <div class="campus-name">
+                MAMBUSAO SATELLITE COLLEGE
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             PROGRESS
+        ================================================== -->
+
+        <div class="progress">
+
+            <div
+                id="progress1"
+                class="progress-step active"
+            >
+                1
+            </div>
+
+            <div
+                id="progressLine1"
+                class="progress-line"
+            ></div>
+
+            <div
+                id="progress2"
+                class="progress-step"
+            >
+                2
+            </div>
+
+            <div
+                id="progressLine2"
+                class="progress-line"
+            ></div>
+
+            <div
+                id="progress3"
+                class="progress-step"
+            >
+                3
+            </div>
+
+        </div>
+
+
+        <!-- =================================================
+             STEP 1
+             EMAIL
+        ================================================== -->
+
+        <section
+            id="emailStep"
+            class="step-content active"
+        >
+
+            <h1>
+                Create your account
+            </h1>
+
+            <p class="subtitle">
+                Enter your email address to begin
+                your student registration.
+            </p>
+
+
+            <form
+                id="emailForm"
+                novalidate
+            >
+
+                <div class="form-group">
+
+                    <label for="email">
+
+                        Email Address
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="email"
+                        name="email"
+                        type="email"
+                        placeholder="Enter your email address"
+                        autocomplete="email"
+                        required
+                    >
+
+                </div>
+
+
+                <div
+                    id="emailError"
+                    class="error-message"
+                    role="alert"
+                ></div>
+
+
+                <button
+                    id="emailContinueButton"
+                    type="submit"
+                    class="primary-button"
+                >
+
+                    <span>
+                        Continue
+                    </span>
+
+                    <span>
+                        →
+                    </span>
+
+                </button>
+
+            </form>
+
+
+            <div class="bottom-link">
+
+                Already have an account?
+
+                <a href="/student-login.html">
+                    Student Login
+                </a>
+
+            </div>
+
+        </section>
+
+
+        <!-- =================================================
+             STEP 2
+             PERSONAL INFORMATION
+        ================================================== -->
+
+        <section
+            id="personalStep"
+            class="step-content"
+        >
+
+            <h1>
+                Personal Information
+            </h1>
+
+            <p class="subtitle">
+                Please provide your personal information.
+            </p>
+
+
+            <form
+                id="personalForm"
+                novalidate
+            >
+
+
+                <!-- FIRST NAME / LAST NAME -->
+
+                <div class="form-row">
+
+                    <div class="form-group">
+
+                        <label for="firstName">
+
+                            First Name
+
+                            <span class="required">
+                                *
+                            </span>
+
+                        </label>
+
+                        <input
+                            id="firstName"
+                            name="first_name"
+                            type="text"
+                            placeholder="First name"
+                            autocomplete="given-name"
+                            required
+                        >
+
+                    </div>
+
+
+                    <div class="form-group">
+
+                        <label for="lastName">
+
+                            Last Name
+
+                            <span class="required">
+                                *
+                            </span>
+
+                        </label>
+
+                        <input
+                            id="lastName"
+                            name="last_name"
+                            type="text"
+                            placeholder="Last name"
+                            autocomplete="family-name"
+                            required
+                        >
+
+                    </div>
+
+                </div>
+
+
+                <!-- AGE -->
+
+                <div class="form-group">
+
+                    <label for="age">
+
+                        Age
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="age"
+                        name="age"
+                        type="number"
+                        min="1"
+                        max="120"
+                        placeholder="Enter your age"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- BIRTH DATE -->
+
+                <div class="form-group">
+
+                    <label for="birthDate">
+
+                        Birth Date
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="birthDate"
+                        name="birth_date"
+                        type="date"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- ADDRESS -->
+
+                <div class="form-group">
+
+                    <label for="address">
+
+                        Address
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <textarea
+                        id="address"
+                        name="address"
+                        rows="3"
+                        placeholder="Enter your complete address"
+                        autocomplete="street-address"
+                        required
+                    ></textarea>
+
+                </div>
+
+
+                <div
+                    id="personalError"
+                    class="error-message"
+                    role="alert"
+                ></div>
+
+
+                <!-- BUTTONS -->
+
+                <div class="button-row">
+
+                    <button
+                        id="personalBackButton"
+                        type="button"
+                        class="secondary-button"
+                    >
+                        ← Back
+                    </button>
+
+
+                    <button
+                        id="personalContinueButton"
+                        type="submit"
+                        class="primary-button"
+                    >
+
+                        <span>
+                            Continue
+                        </span>
+
+                        <span>
+                            →
+                        </span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+
+        <!-- =================================================
+             STEP 3
+             ACADEMIC INFORMATION
+        ================================================== -->
+
+        <section
+            id="detailsStep"
+            class="step-content"
+        >
+
+            <h1>
+                Academic Details
+            </h1>
+
+            <p class="subtitle">
+                Complete your student information.
+            </p>
+
+
+            <form
+                id="registrationForm"
+                novalidate
+            >
+
+
+                <!-- STUDENT ID -->
+
+                <div class="form-group">
+
+                    <label for="studentId">
+
+                        Student ID
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="studentId"
+                        name="student_id"
+                        type="text"
+                        placeholder="Enter student ID"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- ADVISOR -->
+
+                <div class="form-group">
+
+                    <label for="advisor">
+
+                        Advisor
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="advisor"
+                        name="advisor"
+                        type="text"
+                        placeholder="Enter your academic advisor"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- COURSE -->
+
+                <div class="form-group">
+
+                    <label for="course">
+
+                        Course
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <select
+                        id="course"
+                        name="course"
+                        required
+                    >
+
+                        <option value="">
+                            Select Course
+                        </option>
+
+                        <option value="BSCS">
+                            BSCS
+                        </option>
+
+                        <option value="BSIT">
+                            BS Information Technology
+                        </option>
+
+                        <option value="BSBA">
+                            BS Business Administration
+                        </option>
+
+                        <option value="BSED">
+                            Bachelor of Secondary Education
+                        </option>
+
+                        <option value="BEED">
+                            Bachelor of Elementary Education
+                        </option>
+
+                        <option value="BSHM">
+                            BS Hospitality Management
+                        </option>
+
+                        <option value="BSN">
+                            BS Nursing
+                        </option>
+
+                        <option value="BSA">
+                            BS Accountancy
+                        </option>
+
+                        <option value="Other">
+                            Other
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- YEAR LEVEL -->
+
+                <div class="form-group">
+
+                    <label for="yearLevel">
+
+                        Year Level
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <select
+                        id="yearLevel"
+                        name="year_level"
+                        required
+                    >
+
+                        <option value="">
+                            Select Year Level
+                        </option>
+
+                        <option value="1st Year">
+                            1st Year
+                        </option>
+
+                        <option value="2nd Year">
+                            2nd Year
+                        </option>
+
+                        <option value="3rd Year">
+                            3rd Year
+                        </option>
+
+                        <option value="4th Year">
+                            4th Year
+                        </option>
+
+                    </select>
+
+                </div>
+
+
+                <!-- CLASS / SECTION -->
+
+                <div class="form-group">
+
+                    <label for="section">
+
+                        Class / Section
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="section"
+                        name="section"
+                        type="text"
+                        placeholder="Example: BSIT 2-A"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- PASSWORD -->
+
+                <div class="form-group">
+
+                    <label for="password">
+
+                        Password
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="password"
+                        name="password"
+                        type="password"
+                        placeholder="Minimum 8 characters"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+
+                <!-- CONFIRM PASSWORD -->
+
+                <div class="form-group">
+
+                    <label for="confirmPassword">
+
+                        Confirm Password
+
+                        <span class="required">
+                            *
+                        </span>
+
+                    </label>
+
+                    <input
+                        id="confirmPassword"
+                        name="confirm_password"
+                        type="password"
+                        placeholder="Confirm password"
+                        minlength="8"
+                        autocomplete="new-password"
+                        required
+                    >
+
+                </div>
+
+
+                <div
+                    id="registrationError"
+                    class="error-message"
+                    role="alert"
+                ></div>
+
+
+                <!-- BUTTONS -->
+
+                <div class="button-row">
+
+                    <button
+                        id="backButton"
+                        type="button"
+                        class="secondary-button"
+                    >
+                        ← Back
+                    </button>
+
+
+                    <button
+                        id="submitButton"
+                        type="submit"
+                        class="primary-button"
+                    >
+
+                        <span>
+                            Submit Registration
+                        </span>
+
+                        <span>
+                            →
+                        </span>
+
+                    </button>
+
+                </div>
+
+            </form>
+
+        </section>
+
+    </div>
+
+</div>
+
+
+<script src="/register.js"></script>
+
+</body>
+
+</html>

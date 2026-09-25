@@ -1,0 +1,158 @@
+<!DOCTYPE html>
+
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<title>
+User Management
+</title>
+
+<link
+    rel="stylesheet"
+    href="/css/admin.css"
+>
+
+</head>
+
+<body>
+
+<header class="admin-header">
+
+    <div>
+        CAPSU Connect
+    </div>
+
+    <div>
+        User Management
+
+        <button onclick="logout()">
+            Logout
+        </button>
+    </div>
+
+</header>
+
+
+<div class="admin-layout">
+
+<aside class="admin-sidebar">
+
+    <h3>
+        Administration
+    </h3>
+
+    <a href="/admin/admin.html">
+        Dashboard
+    </a>
+
+    <a href="/admin/users.html">
+        User Management
+    </a>
+
+    <a href="/admin/roles.html">
+        Role Management
+    </a>
+
+    <a href="/admin/meetings.html">
+        Meeting Management
+    </a>
+
+    <a href="/admin/email-lists.html">
+        Email List Management
+    </a>
+
+</aside>
+
+
+<main class="admin-content">
+
+<h1>
+User Management
+</h1>
+
+
+<div>
+
+<input
+    id="search"
+    placeholder="Search name, username, course..."
+>
+
+<select id="status">
+
+<option value="">
+All Status
+</option>
+
+<option value="pending">
+Pending
+</option>
+
+<option value="active">
+Active
+</option>
+
+<option value="suspended">
+Suspended
+</option>
+
+<option value="rejected">
+Rejected
+</option>
+
+</select>
+
+
+<select id="role">
+
+<option value="">
+All Roles
+</option>
+
+<option value="admin">
+Admin
+</option>
+
+<option value="faculty">
+Faculty
+</option>
+
+<option value="student">
+Student
+</option>
+
+<option value="staff">
+Staff
+</option>
+
+<option value="moderator">
+Moderator
+</option>
+
+</select>
+
+<button onclick="loadUsers()">
+Search
+</button>
+
+</div>
+
+
+<br>
+
+
+<div id="usersContainer"></div>
+
+</main>
+
+</div>
+
+
+<script src="/js/users.js"></script>
+
+</body>
+
+</html>

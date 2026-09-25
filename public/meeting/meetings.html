@@ -1,0 +1,374 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        CAPSU Connect - Meeting
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/meeting/meeting.css"
+    >
+
+</head>
+
+<body>
+
+<div class="meeting-app">
+
+    <!-- =================================================
+         HEADER
+    ================================================== -->
+
+    <header class="meeting-header">
+
+        <div class="brand">
+
+            <div class="brand-logo">
+                C
+            </div>
+
+            <div>
+
+                <div class="brand-name">
+                    CAPSU Connect
+                </div>
+
+                <div
+                    id="meetingTitle"
+                    class="meeting-title"
+                >
+                    Loading meeting...
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <div class="header-actions">
+
+            <span
+                id="connectionStatus"
+                class="connection-status connecting"
+            >
+                Connecting...
+            </span>
+
+            <button
+                id="leaveButton"
+                class="btn btn-danger"
+                type="button"
+            >
+                Leave Meeting
+            </button>
+
+        </div>
+
+    </header>
+
+
+    <!-- =================================================
+         MAIN
+    ================================================== -->
+
+    <main class="meeting-main">
+
+        <!-- =============================================
+             LOADING
+        ============================================== -->
+
+        <section
+            id="loadingScreen"
+            class="state-screen"
+        >
+
+            <div class="spinner"></div>
+
+            <h2>
+                Loading meeting
+            </h2>
+
+            <p>
+                Connecting to CAPSU Connect...
+            </p>
+
+        </section>
+
+
+        <!-- =============================================
+             ERROR
+        ============================================== -->
+
+        <section
+            id="errorScreen"
+            class="state-screen hidden"
+        >
+
+            <div class="error-icon">
+                !
+            </div>
+
+            <h2>
+                Unable to join meeting
+            </h2>
+
+            <p id="errorMessage">
+                Unable to load the meeting.
+            </p>
+
+            <button
+                id="retryButton"
+                class="btn btn-primary"
+                type="button"
+            >
+                Try Again
+            </button>
+
+        </section>
+
+
+        <!-- =============================================
+             MEETING
+        ============================================== -->
+
+        <section
+            id="meetingScreen"
+            class="meeting-screen hidden"
+        >
+
+            <!-- =========================================
+                 VIDEO GRID
+            ========================================== -->
+
+            <div
+                id="videoGrid"
+                class="video-grid"
+            >
+
+                <!--
+                    LOCAL VIDEO
+                    meetings.js searches for #localVideo
+                -->
+
+                <div
+                    id="localVideoContainer"
+                    class="video-container local-video-container"
+                >
+
+                    <video
+                        id="localVideo"
+                        class="meeting-video"
+                        autoplay
+                        muted
+                        playsinline
+                    ></video>
+
+
+                    <div class="video-label">
+                        You
+                    </div>
+
+
+                    <div
+                        id="localMicStatus"
+                        class="video-status"
+                    >
+                        🎤
+                    </div>
+
+                </div>
+
+            </div>
+
+
+            <!-- =========================================
+                 EMPTY PARTICIPANTS
+            ========================================== -->
+
+            <div
+                id="emptyMeeting"
+                class="empty-meeting"
+            >
+
+                <div class="empty-meeting-icon">
+                    🎥
+                </div>
+
+                <h2>
+                    Waiting for participants
+                </h2>
+
+                <p>
+                    Other participants will appear here
+                    when they join the meeting.
+                </p>
+
+            </div>
+
+
+            <!-- =========================================
+                 MEETING CONTROLS
+            ========================================== -->
+
+            <div
+                id="meetingControls"
+                class="meeting-controls"
+            >
+
+                <button
+                    id="microphoneButton"
+                    class="control-button"
+                    type="button"
+                    title="Mute microphone"
+                    aria-label="Mute microphone"
+                >
+                    🎤
+                </button>
+
+
+                <button
+                    id="cameraButton"
+                    class="control-button"
+                    type="button"
+                    title="Turn camera off"
+                    aria-label="Turn camera off"
+                >
+                    📹
+                </button>
+
+
+                <button
+                    id="screenShareButton"
+                    class="control-button"
+                    type="button"
+                    title="Share screen"
+                    aria-label="Share screen"
+                >
+                    🖥️
+                </button>
+
+
+                <button
+                    id="leaveMeetingButton"
+                    class="control-button leave-control"
+                    type="button"
+                    title="Leave meeting"
+                    aria-label="Leave meeting"
+                >
+                    ☎
+                </button>
+
+            </div>
+
+
+            <!-- =========================================
+                 PARTICIPANT COUNT
+            ========================================== -->
+
+            <div
+                id="participantCounter"
+                class="participant-counter"
+            >
+
+                <span>
+                    👥
+                </span>
+
+                <span
+                    id="participantCount"
+                >
+                    1
+                </span>
+
+            </div>
+
+        </section>
+
+    </main>
+
+
+    <!-- =================================================
+         HOST CONTROL PANEL
+    ================================================== -->
+
+    <aside
+        id="hostPanel"
+        class="host-panel hidden"
+    >
+
+        <div class="host-panel-title">
+            Host Controls
+        </div>
+
+        <div class="host-panel-buttons">
+
+            <button
+                id="hostEndButton"
+                class="btn btn-danger"
+                type="button"
+            >
+                End Meeting For Everyone
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <!-- =================================================
+         MEETING INFO
+    ================================================== -->
+
+    <div
+        id="meetingInfo"
+        class="meeting-info hidden"
+    >
+
+        <div>
+
+            <strong>
+                Room
+            </strong>
+
+            <span id="roomName">
+                -
+            </span>
+
+        </div>
+
+
+        <div>
+
+            <strong>
+                Status
+            </strong>
+
+            <span id="meetingStatus">
+                -
+            </span>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="/meeting/meetings.js"></script>
+
+
+</body>
+
+</html>

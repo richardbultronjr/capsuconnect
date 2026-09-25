@@ -1,0 +1,288 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Messages - CAPSU Connect
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/css/style.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/css/messages.css"
+    >
+
+</head>
+
+<body>
+
+<div class="app">
+
+    <aside class="sidebar">
+
+        <div class="sidebar-brand">
+
+            <div class="brand-icon">
+                CC
+            </div>
+
+            <div>
+                <h2>
+                    CAPSU Connect
+                </h2>
+
+                <span>
+                    Communication Platform
+                </span>
+            </div>
+
+        </div>
+
+
+        <nav class="sidebar-navigation">
+
+            <a
+                href="/dashboard.html"
+                class="nav-item"
+            >
+                <span>⌂</span>
+                Dashboard
+            </a>
+
+            <a
+                href="/messages.html"
+                class="nav-item active"
+            >
+                <span>💬</span>
+                Messages
+            </a>
+
+            <a
+                href="/announcements.html"
+                class="nav-item"
+            >
+                <span>📢</span>
+                Announcements
+            </a>
+
+            <a
+                href="/video.html"
+                class="nav-item"
+            >
+                <span>📹</span>
+                Interview
+            </a>
+
+        </nav>
+
+
+        <div class="sidebar-bottom">
+
+            <a
+                href="/profile.html"
+                class="nav-item"
+            >
+                <span>👤</span>
+                Profile
+            </a>
+
+            <button
+                class="nav-item logout-button"
+                id="logoutButton"
+            >
+                <span>⇥</span>
+                Logout
+            </button>
+
+        </div>
+
+    </aside>
+
+
+    <main class="main-content messaging-page">
+
+        <header class="top-header">
+
+            <div>
+
+                <h1>
+                    Messages
+                </h1>
+
+                <p>
+                    Communicate with other users
+                </p>
+
+            </div>
+
+        </header>
+
+
+        <section class="messaging-container">
+
+
+            <!-- CONVERSATIONS -->
+
+            <aside class="conversation-panel">
+
+                <div class="conversation-header">
+
+                    <h3>
+                        Conversations
+                    </h3>
+
+                    <button
+                        id="newConversationButton"
+                        class="small-button"
+                    >
+                        +
+                    </button>
+
+                </div>
+
+
+                <div class="search-box">
+
+                    <input
+                        type="text"
+                        id="conversationSearch"
+                        placeholder="Search conversations..."
+                    >
+
+                </div>
+
+
+                <div
+                    id="conversationList"
+                    class="conversation-list"
+                >
+
+                    <div class="empty-state">
+                        No conversations yet.
+                    </div>
+
+                </div>
+
+            </aside>
+
+
+            <!-- CHAT -->
+
+            <section class="chat-panel">
+
+                <header class="chat-header">
+
+                    <div class="chat-user">
+
+                        <div
+                            class="avatar"
+                            id="chatAvatar"
+                        >
+                            ?
+                        </div>
+
+                        <div>
+
+                            <strong id="chatUserName">
+                                Select a conversation
+                            </strong>
+
+                            <span id="chatUserStatus">
+                                —
+                            </span>
+
+                        </div>
+
+                    </div>
+
+
+                    <div class="chat-actions">
+
+                        <button
+                            class="icon-button"
+                            id="startVideoButton"
+                            title="Video interview"
+                        >
+                            📹
+                        </button>
+
+                    </div>
+
+                </header>
+
+
+                <div
+                    id="messageList"
+                    class="message-list"
+                >
+
+                    <div class="empty-chat">
+
+                        <div>
+                            💬
+                        </div>
+
+                        <h3>
+                            No conversation selected
+                        </h3>
+
+                        <p>
+                            Select a conversation to start messaging.
+                        </p>
+
+                    </div>
+
+                </div>
+
+
+                <form
+                    id="messageForm"
+                    class="message-composer"
+                >
+
+                    <input
+                        type="text"
+                        id="messageInput"
+                        placeholder="Type a message..."
+                        autocomplete="off"
+                    >
+
+                    <button
+                        type="submit"
+                        class="send-button"
+                    >
+                        Send
+                    </button>
+
+                </form>
+
+            </section>
+
+        </section>
+
+    </main>
+
+</div>
+
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="/js/main.js"></script>
+
+<script src="/js/messages.js"></script>
+
+</body>
+
+</html>

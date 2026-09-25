@@ -1,0 +1,5069 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        CAPSU Connect - Administrator
+    </title>
+
+    <style>
+
+        :root{
+            --blue-950:#16324f;
+            --blue-900:#1f4e79;
+            --blue-800:#25689b;
+            --blue-700:#2f80b7;
+            --blue-100:#eaf5fc;
+            --blue-50:#f5faff;
+            --white:#ffffff;
+            --bg:#f6f9fc;
+            --text:#243447;
+            --muted:#718096;
+            --border:#e3ebf2;
+            --danger:#d9535f;
+            --success:#258b5b;
+            --warning:#b7791f;
+            --shadow:0 4px 18px rgba(31,78,121,.06);
+        }
+
+
+        *{
+            box-sizing:border-box;
+        }
+
+
+        html{
+            scroll-behavior:smooth;
+        }
+
+
+        body{
+            margin:0;
+            background:var(--bg);
+            color:var(--text);
+            font-family:
+                Inter,
+                ui-sans-serif,
+                system-ui,
+                -apple-system,
+                "Segoe UI",
+                sans-serif;
+            font-size:14px;
+            line-height:1.5;
+        }
+
+
+        button,
+        input,
+        select,
+        textarea{
+            font:inherit;
+        }
+
+
+        button{
+            cursor:pointer;
+        }
+
+
+        button:disabled{
+            cursor:not-allowed;
+            opacity:.55;
+        }
+
+
+        /* =================================================
+           HEADER
+        ================================================= */
+
+        .top-header{
+            position:sticky;
+            top:0;
+            z-index:1000;
+            height:68px;
+            padding:0 24px;
+            background:var(--white);
+            border-bottom:1px solid var(--border);
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+        }
+
+
+        .university{
+            display:flex;
+            align-items:center;
+            gap:11px;
+            color:var(--blue-950);
+            font-weight:700;
+        }
+
+
+        .capsu-logo{
+            width:40px;
+            height:40px;
+            display:grid;
+            place-items:center;
+            border-radius:9px;
+            background:var(--blue-900);
+            color:#fff;
+            font-size:11px;
+            font-weight:800;
+            letter-spacing:.3px;
+            flex-shrink:0;
+        }
+
+
+        .capsu-logo.large{
+            width:42px;
+            height:42px;
+        }
+
+
+        .mobile-menu{
+            display:none;
+            border:0;
+            background:transparent;
+            color:var(--blue-900);
+            font-size:23px;
+        }
+
+
+        .header-right{
+            display:flex;
+            align-items:center;
+            gap:10px;
+        }
+
+
+        .global-search{
+            width:250px;
+        }
+
+
+        .notification{
+            position:relative;
+            width:40px!important;
+            height:40px;
+            padding:0!important;
+        }
+
+
+        #notificationCount{
+            position:absolute;
+            top:-4px;
+            right:-4px;
+            min-width:17px;
+            height:17px;
+            padding:0 4px;
+            border-radius:20px;
+            display:grid;
+            place-items:center;
+            background:var(--blue-700);
+            color:#fff;
+            font-size:10px;
+        }
+
+
+        .admin-profile{
+            display:flex;
+            align-items:center;
+            gap:9px;
+            padding:4px 8px;
+            border:1px solid var(--border);
+            border-radius:9px;
+            background:#fff;
+        }
+
+
+        .avatar,
+        .profile-avatar{
+            display:grid;
+            place-items:center;
+            border-radius:50%;
+            background:var(--blue-100);
+            color:var(--blue-900);
+            font-weight:800;
+        }
+
+
+        .avatar{
+            width:32px;
+            height:32px;
+        }
+
+
+        .profile-avatar{
+            width:40px;
+            height:40px;
+        }
+
+
+        .admin-profile small,
+        .profile-card small{
+            display:block;
+            color:var(--muted);
+            font-size:11px;
+        }
+
+
+        /* =================================================
+           LAYOUT
+        ================================================= */
+
+        .app-layout{
+            min-height:calc(100vh - 68px);
+        }
+
+
+        .sidebar{
+            position:fixed;
+            top:68px;
+            bottom:0;
+            width:235px;
+            padding:18px 12px;
+            background:var(--white);
+            border-right:1px solid var(--border);
+            display:flex;
+            flex-direction:column;
+            overflow:auto;
+            z-index:900;
+        }
+
+
+        .sidebar-brand{
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:4px 7px 18px;
+            border-bottom:1px solid var(--border);
+        }
+
+
+        .sidebar-brand strong{
+            display:block;
+            color:var(--blue-950);
+            line-height:1.05;
+            font-size:13px;
+            letter-spacing:.5px;
+        }
+
+
+        .close-sidebar{
+            display:none;
+            margin-left:auto;
+            border:0;
+            background:transparent;
+            color:var(--blue-900);
+            font-size:24px;
+        }
+
+
+        .profile-card{
+            display:flex;
+            align-items:center;
+            gap:10px;
+            padding:14px 7px;
+            border-bottom:1px solid var(--border);
+        }
+
+
+        .profile-card strong{
+            color:var(--blue-950);
+            font-size:13px;
+        }
+
+
+        .sidebar-nav{
+            display:grid;
+            gap:3px;
+            padding:13px 0;
+        }
+
+
+        .nav-item{
+            width:100%;
+            border:0;
+            background:transparent;
+            color:#607387;
+            text-align:left;
+            padding:9px 10px;
+            border-radius:8px;
+            display:flex;
+            align-items:center;
+            gap:10px;
+            font-weight:600;
+            transition:.15s;
+        }
+
+
+        .nav-item span{
+            width:20px;
+            text-align:center;
+            color:#7d92a6;
+        }
+
+
+        .nav-item:hover{
+            background:var(--blue-50);
+            color:var(--blue-900);
+        }
+
+
+        .nav-item:hover span{
+            color:var(--blue-700);
+        }
+
+
+        .nav-item.active{
+            background:var(--blue-100);
+            color:var(--blue-900);
+        }
+
+
+        .nav-item.active span{
+            color:var(--blue-700);
+        }
+
+
+        .logout-button{
+            margin-top:auto;
+            border:1px solid var(--border);
+            background:#fff;
+            color:#637487;
+            padding:9px;
+            border-radius:8px;
+        }
+
+
+        .logout-button:hover{
+            background:#fff5f6;
+            color:var(--danger);
+        }
+
+
+        .main-content{
+            margin-left:235px;
+            width:calc(100% - 235px);
+            padding:26px;
+            max-width:1750px;
+        }
+
+
+        .page-section{
+            display:none;
+            animation:fade .15s ease;
+        }
+
+
+        .page-section.active{
+            display:block;
+        }
+
+
+        @keyframes fade{
+            from{
+                opacity:.5;
+                transform:translateY(2px);
+            }
+
+            to{
+                opacity:1;
+                transform:translateY(0);
+            }
+        }
+
+
+        /* =================================================
+           PAGE TITLE
+        ================================================= */
+
+        .page-title{
+            display:flex;
+            align-items:flex-start;
+            justify-content:space-between;
+            gap:18px;
+            margin-bottom:20px;
+        }
+
+
+        .page-title h1{
+            margin:0 0 4px;
+            color:var(--blue-950);
+            font-size:25px;
+            font-weight:700;
+            letter-spacing:-.3px;
+        }
+
+
+        .page-title p{
+            margin:0;
+            color:var(--muted);
+        }
+
+
+        /* =================================================
+           STATISTICS
+        ================================================= */
+
+        .stat-grid{
+            display:grid;
+            grid-template-columns:
+                repeat(6,minmax(0,1fr));
+            gap:12px;
+            margin-bottom:18px;
+        }
+
+
+        .stat-card{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:11px;
+            padding:16px;
+            box-shadow:var(--shadow);
+        }
+
+
+        .stat-card span{
+            display:block;
+            color:var(--muted);
+            font-size:12px;
+        }
+
+
+        .stat-card strong{
+            display:block;
+            margin:5px 0 2px;
+            color:var(--blue-900);
+            font-size:27px;
+            font-weight:700;
+        }
+
+
+        .stat-card small{
+            color:#8a98a7;
+            font-size:11px;
+        }
+
+
+        /* =================================================
+           PANELS
+        ================================================= */
+
+        .panel{
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:11px;
+            padding:18px;
+            margin-bottom:16px;
+            box-shadow:var(--shadow);
+        }
+
+
+        .panel-title{
+            display:flex;
+            align-items:center;
+            justify-content:space-between;
+            gap:14px;
+            margin-bottom:14px;
+        }
+
+
+        .panel-title h2,
+        .panel h2{
+            margin:0 0 3px;
+            color:var(--blue-950);
+            font-size:17px;
+            font-weight:700;
+        }
+
+
+        .panel-title p{
+            margin:0;
+            color:var(--muted);
+            font-size:13px;
+        }
+
+
+        /* =================================================
+           FILTER
+        ================================================= */
+
+        .filter-bar{
+            display:flex;
+            gap:8px;
+            flex-wrap:wrap;
+            background:transparent;
+            padding:0;
+            margin-bottom:13px;
+        }
+
+
+        input,
+        select,
+        textarea{
+            width:100%;
+            border:1px solid var(--border);
+            border-radius:8px;
+            background:#fff;
+            color:var(--text);
+            padding:9px 11px;
+            outline:none;
+        }
+
+
+        input:focus,
+        select:focus,
+        textarea:focus{
+            border-color:#7bb7da;
+            box-shadow:
+                0 0 0 2px
+                rgba(47,128,183,.10);
+        }
+
+
+        .filter-bar input{
+            flex:1;
+            min-width:220px;
+        }
+
+
+        .filter-bar select{
+            width:auto;
+            min-width:145px;
+        }
+
+
+        /* =================================================
+           BUTTONS
+        ================================================= */
+
+        .btn{
+            border:1px solid var(--border);
+            background:#fff;
+            color:#53677a;
+            border-radius:8px;
+            padding:8px 12px;
+            font-weight:600;
+            transition:.15s;
+        }
+
+
+        .btn:hover{
+            border-color:#b9cedf;
+            background:var(--blue-50);
+        }
+
+
+        .btn.primary{
+            background:var(--blue-900);
+            border-color:var(--blue-900);
+            color:#fff;
+        }
+
+
+        .btn.primary:hover{
+            background:var(--blue-800);
+        }
+
+
+        .btn.light{
+            background:#f8fbfd;
+        }
+
+
+        .btn.success{
+            background:#eef9f4;
+            border-color:#d4eee1;
+            color:var(--success);
+        }
+
+
+        .btn.danger{
+            background:#fff4f5;
+            border-color:#f2d3d6;
+            color:var(--danger);
+        }
+
+
+        .btn.warning{
+            background:#fff7e8;
+            border-color:#f1dfb7;
+            color:var(--warning);
+        }
+
+
+        /* =================================================
+           TABLE
+        ================================================= */
+
+        .table-wrapper{
+            overflow:auto;
+            border:1px solid var(--border);
+            border-radius:8px;
+        }
+
+
+        table{
+            width:100%;
+            border-collapse:collapse;
+            min-width:720px;
+        }
+
+
+        th,
+        td{
+            padding:11px 13px;
+            border-bottom:1px solid var(--border);
+            text-align:left;
+            vertical-align:middle;
+        }
+
+
+        th{
+            background:#f8fbfd;
+            color:#718096;
+            font-size:11px;
+            font-weight:700;
+            text-transform:uppercase;
+            letter-spacing:.04em;
+        }
+
+
+        td{
+            color:#425466;
+        }
+
+
+        tr:last-child td{
+            border-bottom:0;
+        }
+
+
+        tr:hover td{
+            background:#fbfdff;
+        }
+
+
+        /* =================================================
+           STATUS
+        ================================================= */
+
+        .status{
+            display:inline-flex;
+            padding:4px 8px;
+            border-radius:20px;
+            background:#f0f3f5;
+            color:#647383;
+            font-size:11px;
+            font-weight:700;
+            text-transform:capitalize;
+        }
+
+
+        .status.active,
+        .status.approved,
+        .status.ongoing{
+            background:#eaf7f1;
+            color:#26774f;
+        }
+
+
+        .status.pending{
+            background:#fff7e6;
+            color:#9a711d;
+        }
+
+
+        .status.suspended,
+        .status.cancelled,
+        .status.rejected{
+            background:#fff1f2;
+            color:#b34a54;
+        }
+
+
+        .status.completed{
+            background:#edf4ff;
+            color:#315e91;
+        }
+
+
+        /* =================================================
+           CARDS
+        ================================================= */
+
+        .card-grid{
+            display:grid;
+            grid-template-columns:
+                repeat(auto-fit,minmax(220px,1fr));
+            gap:10px;
+        }
+
+
+        .list-container{
+            display:grid;
+            gap:8px;
+        }
+
+
+        /* =================================================
+           SETTINGS
+        ================================================= */
+
+        .settings-grid{
+            display:grid;
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+            gap:14px;
+        }
+
+
+        .settings-grid .panel{
+            margin:0;
+        }
+
+
+        .switch-row{
+            display:flex!important;
+            align-items:center;
+            justify-content:space-between;
+            gap:12px;
+            margin:13px 0;
+        }
+
+
+        .switch-row input{
+            width:18px;
+            height:18px;
+        }
+
+
+        /* =================================================
+           FORMS
+        ================================================= */
+
+        .form-grid{
+            display:grid;
+            grid-template-columns:
+                repeat(2,minmax(0,1fr));
+            gap:14px;
+        }
+
+
+        .form-group{
+            display:flex;
+            flex-direction:column;
+            gap:5px;
+            margin-bottom:12px;
+        }
+
+
+        .form-group label,
+        .panel label{
+            color:#526477;
+            font-weight:600;
+            font-size:13px;
+        }
+
+
+        .checkbox-row{
+            display:flex;
+            align-items:center;
+            gap:8px;
+            margin-top:10px;
+        }
+
+
+        .checkbox-row input{
+            width:auto;
+        }
+
+
+        /* =================================================
+           MODALS
+        ================================================= */
+
+        .modal-overlay{
+            position:fixed;
+            inset:0;
+            background:rgba(22,50,79,.38);
+            display:none;
+            align-items:center;
+            justify-content:center;
+            padding:20px;
+            z-index:2000;
+        }
+
+
+        .modal-overlay.active{
+            display:flex!important;
+        }
+
+
+        .modal-card{
+            width:min(700px,100%);
+            max-height:90vh;
+            overflow:auto;
+            background:#fff;
+            border-radius:14px;
+            border:1px solid var(--border);
+            box-shadow:
+                0 20px 60px
+                rgba(22,50,79,.18);
+            padding:20px;
+        }
+
+
+        .modal-header{
+            display:flex;
+            justify-content:space-between;
+            align-items:flex-start;
+            gap:14px;
+            margin-bottom:18px;
+        }
+
+
+        .modal-header h2{
+            margin:0 0 3px;
+            color:var(--blue-950);
+        }
+
+
+        .modal-header p{
+            margin:0;
+            color:var(--muted);
+        }
+
+
+        .modal-close{
+            border:0;
+            background:#f5f8fa;
+            color:#64778a;
+            border-radius:8px;
+            width:34px;
+            height:34px;
+            font-size:21px;
+        }
+
+
+        .modal-actions{
+            display:flex;
+            justify-content:flex-end;
+            gap:8px;
+            margin-top:18px;
+            padding-top:14px;
+            border-top:1px solid var(--border);
+        }
+
+
+        .form-error{
+            color:var(--danger);
+            font-size:13px;
+            margin-top:8px;
+        }
+
+
+        /* =================================================
+           NOTIFICATION
+        ================================================= */
+
+        .notification-panel{
+            position:fixed;
+            right:20px;
+            top:78px;
+            width:min(370px,calc(100vw - 28px));
+            background:#fff;
+            border:1px solid var(--border);
+            border-radius:12px;
+            box-shadow:
+                0 15px 45px
+                rgba(22,50,79,.15);
+            padding:15px;
+            z-index:1800;
+            display:none;
+        }
+
+
+        .notification-panel.active{
+            display:block;
+        }
+
+
+        .muted{
+            color:var(--muted);
+        }
+
+
+        .empty{
+            padding:25px;
+            text-align:center;
+            color:var(--muted);
+        }
+
+
+        /* =================================================
+           RESPONSIVE
+        ================================================= */
+
+        @media(max-width:1200px){
+
+            .stat-grid{
+                grid-template-columns:
+                    repeat(3,1fr);
+            }
+
+        }
+
+
+        @media(max-width:900px){
+
+            .mobile-menu{
+                display:block;
+            }
+
+
+            .university span,
+            .global-search{
+                display:none;
+            }
+
+
+            .sidebar{
+                transform:translateX(-100%);
+                transition:.2s;
+            }
+
+
+            .sidebar.open{
+                transform:translateX(0);
+            }
+
+
+            .close-sidebar{
+                display:block;
+            }
+
+
+            .main-content{
+                margin-left:0;
+                width:100%;
+                padding:20px;
+            }
+
+
+            .settings-grid{
+                grid-template-columns:1fr;
+            }
+
+        }
+
+
+        @media(max-width:650px){
+
+            .top-header{
+                padding:0 12px;
+            }
+
+
+            .admin-profile>div:nth-child(2),
+            .admin-profile>span{
+                display:none;
+            }
+
+
+            .stat-grid{
+                grid-template-columns:
+                    repeat(2,1fr);
+            }
+
+
+            .form-grid{
+                grid-template-columns:1fr;
+            }
+
+
+            .page-title{
+                flex-direction:column;
+            }
+
+
+            .page-title .btn{
+                width:100%;
+            }
+
+
+            .panel{
+                padding:14px;
+            }
+
+        }
+
+    </style>
+
+</head>
+
+
+<body>
+
+
+<!-- =====================================================
+     HEADER
+===================================================== -->
+
+<header class="top-header">
+
+    <button
+        id="mobileMenu"
+        class="mobile-menu"
+        type="button"
+        onclick="toggleSidebar()"
+    >
+        ☰
+    </button>
+
+
+    <div class="university">
+
+        <div class="capsu-logo">
+            CAPSU
+        </div>
+
+        <span>
+            Capiz State University
+        </span>
+
+    </div>
+
+
+    <div class="header-right">
+
+        <input
+            id="globalSearch"
+            class="global-search"
+            type="search"
+            placeholder="Search..."
+        >
+
+
+        <button
+            id="notificationButton"
+            class="notification btn"
+            type="button"
+            onclick="showNotifications()"
+        >
+
+            🔔
+
+            <span id="notificationCount">
+                0
+            </span>
+
+        </button>
+
+
+        <div class="admin-profile">
+
+            <div
+                id="headerAvatar"
+                class="avatar"
+            >
+                AD
+            </div>
+
+            <div>
+
+                <strong id="adminName">
+                    Administrator
+                </strong>
+
+                <small id="adminRole">
+                    Super Admin
+                </small>
+
+            </div>
+
+            <span>
+                ▼
+            </span>
+
+        </div>
+
+    </div>
+
+</header>
+
+
+
+<div class="app-layout">
+
+
+<!-- =====================================================
+     SIDEBAR
+===================================================== -->
+
+<aside
+    id="sidebar"
+    class="sidebar"
+>
+
+    <div class="sidebar-brand">
+
+        <div class="capsu-logo large">
+            CAPSU
+        </div>
+
+        <div>
+
+            <strong>
+                CAPSU
+            </strong>
+
+            <strong>
+                CONNECT
+            </strong>
+
+        </div>
+
+
+        <button
+            type="button"
+            onclick="toggleSidebar()"
+            class="close-sidebar"
+        >
+            ×
+        </button>
+
+    </div>
+
+
+    <div
+        id="profileCard"
+        class="profile-card"
+    >
+
+        <div
+            id="sidebarAvatar"
+            class="profile-avatar"
+        >
+            AD
+        </div>
+
+        <div>
+
+            <strong id="sidebarAdminName">
+                Administrator
+            </strong>
+
+            <small id="sidebarAdminRole">
+                Super Admin
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <nav class="sidebar-nav">
+
+
+        <button
+            class="nav-item active"
+            data-section="dashboard"
+            type="button"
+            onclick="showSection('dashboard')"
+        >
+            <span>▦</span>
+            Dashboard
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="students"
+            type="button"
+            onclick="showSection('students')"
+        >
+            <span>♙</span>
+            Students
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="faculty"
+            type="button"
+            onclick="showSection('faculty')"
+        >
+            <span>♙</span>
+            Faculty
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="meetings"
+            type="button"
+            onclick="showSection('meetings')"
+        >
+            <span>▣</span>
+            Meetings
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="announcements"
+            type="button"
+            onclick="showSection('announcements')"
+        >
+            <span>⚑</span>
+            Announcements
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="approvals"
+            type="button"
+            onclick="showSection('approvals')"
+        >
+            <span>✓</span>
+            Approvals
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="accounts"
+            type="button"
+            onclick="showSection('accounts')"
+        >
+            <span>♙</span>
+            Account Management
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="guests"
+            type="button"
+            onclick="showSection('guests')"
+        >
+            <span>♙</span>
+            Guest Access
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="archived"
+            type="button"
+            onclick="showSection('archived')"
+        >
+            <span>▣</span>
+            Archived Accounts
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="roles"
+            type="button"
+            onclick="showSection('roles')"
+        >
+            <span>♟</span>
+            Role Management
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="email-lists"
+            type="button"
+            onclick="showSection('email-lists')"
+        >
+            <span>✉</span>
+            Email Lists
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="settings"
+            type="button"
+            onclick="showSection('settings')"
+        >
+            <span>⚙</span>
+            Settings
+        </button>
+
+    </nav>
+
+
+    <button
+        id="logoutButton"
+        class="logout-button"
+        type="button"
+        onclick="logout()"
+    >
+        ⇥
+        Log out
+    </button>
+
+</aside>
+
+
+
+<!-- =====================================================
+     MAIN
+===================================================== -->
+
+<main class="main-content">
+
+
+<!-- =====================================================
+     DASHBOARD
+===================================================== -->
+
+<section
+    id="dashboard"
+    class="page-section active"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Admin Management Dashboard
+            </h1>
+
+            <p>
+                Manage approvals, user accounts,
+                academic status, meetings,
+                announcements and temporary access.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="refreshDashboard()"
+        >
+            ↻ Refresh
+        </button>
+
+    </div>
+
+
+    <div class="stat-grid">
+
+
+        <div class="stat-card">
+
+            <span>
+                Pending Approvals
+            </span>
+
+            <strong id="pendingCount">
+                0
+            </strong>
+
+            <small>
+                Requests requiring review
+            </small>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Active Accounts
+            </span>
+
+            <strong id="activeCount">
+                0
+            </strong>
+
+            <small>
+                Currently active users
+            </small>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Archived Accounts
+            </span>
+
+            <strong id="archivedCount">
+                0
+            </strong>
+
+            <small>
+                Inactive accounts
+            </small>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Active Guest IDs
+            </span>
+
+            <strong id="guestCount">
+                0
+            </strong>
+
+            <small>
+                Temporary accounts
+            </small>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Total Meetings
+            </span>
+
+            <strong id="meetingCount">
+                0
+            </strong>
+
+            <small>
+                Scheduled meetings
+            </small>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Announcements
+            </span>
+
+            <strong id="announcementCount">
+                0
+            </strong>
+
+            <small>
+                Published announcements
+            </small>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    Pending Approvals
+                </h2>
+
+                <p>
+                    Registrations and meeting requests
+                    requiring administrator action.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="showSection('approvals')"
+            >
+                View All
+            </button>
+
+        </div>
+
+
+        <div
+            id="dashboardApprovals"
+            class="card-grid"
+        ></div>
+
+    </div>
+
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    Recent Accounts
+                </h2>
+
+                <p>
+                    Recently registered users.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="showSection('accounts')"
+            >
+                Manage Accounts
+            </button>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Full Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="dashboardUsers"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <h2>
+                Recent Meetings
+            </h2>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="showSection('meetings')"
+            >
+                View Meetings
+            </button>
+
+        </div>
+
+
+        <div
+            id="dashboardMeetings"
+            class="card-grid"
+        ></div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     STUDENTS
+===================================================== -->
+
+<section
+    id="students"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Students
+            </h1>
+
+            <p>
+                Manage all registered student accounts.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openCreateUser('student')"
+        >
+            + Add Student
+        </button>
+
+    </div>
+
+
+    <div class="filter-bar">
+
+        <input
+            id="studentSearch"
+            type="search"
+            placeholder="Search by name, ID, email or course..."
+        >
+
+
+        <select id="studentStatus">
+
+            <option value="">
+                All Status
+            </option>
+
+            <option value="active">
+                Active
+            </option>
+
+            <option value="pending">
+                Pending
+            </option>
+
+            <option value="suspended">
+                Suspended
+            </option>
+
+            <option value="rejected">
+                Archived
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <div id="studentsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Student ID</th>
+                        <th>Name</th>
+                        <th>Course</th>
+                        <th>Year</th>
+                        <th>Section</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="studentsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     FACULTY
+===================================================== -->
+
+<section
+    id="faculty"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Faculty
+            </h1>
+
+            <p>
+                Manage faculty accounts and permissions.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openCreateUser('faculty')"
+        >
+            + Add Faculty
+        </button>
+
+    </div>
+
+
+    <div class="filter-bar">
+
+        <input
+            id="facultySearch"
+            type="search"
+            placeholder="Search faculty..."
+        >
+
+
+        <select id="facultyStatus">
+
+            <option value="">
+                All Status
+            </option>
+
+            <option value="active">
+                Active
+            </option>
+
+            <option value="pending">
+                Pending
+            </option>
+
+            <option value="suspended">
+                Suspended
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <div id="facultyError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>Faculty ID</th>
+                        <th>Full Name</th>
+                        <th>Department</th>
+                        <th>Email</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="facultyTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     MEETINGS
+===================================================== -->
+
+<section
+    id="meetings"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Meeting Management
+            </h1>
+
+            <p>
+                View, approve, edit, cancel and monitor
+                all meetings.
+            </p>
+
+        </div>
+
+
+        <div
+            style="
+                display:flex;
+                gap:10px;
+                flex-wrap:wrap;
+            "
+        >
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="openCreateMeeting()"
+            >
+                + Create Meeting
+            </button>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="refreshMeetingData()"
+            >
+                ↻ Refresh
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <div class="filter-bar">
+
+        <input
+            id="meetingSearch"
+            type="search"
+            placeholder="Search meetings..."
+        >
+
+
+        <select id="meetingStatus">
+
+            <option value="">
+                All Status
+            </option>
+
+            <option value="pending">
+                Pending
+            </option>
+
+            <option value="approved">
+                Approved
+            </option>
+
+            <option value="ongoing">
+                Ongoing
+            </option>
+
+            <option value="completed">
+                Completed
+            </option>
+
+            <option value="cancelled">
+                Cancelled
+            </option>
+
+        </select>
+
+
+        <select id="meetingType">
+
+            <option value="">
+                All Types
+            </option>
+
+            <option value="interview">
+                Interview
+            </option>
+
+            <option value="class">
+                Class
+            </option>
+
+            <option value="faculty">
+                Faculty
+            </option>
+
+            <option value="group">
+                Group
+            </option>
+
+            <option value="other">
+                Other
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <div id="meetingsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Meeting</th>
+                        <th>Host</th>
+                        <th>Type</th>
+                        <th>Schedule</th>
+                        <th>Room</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="meetingsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    Ongoing Meetings
+                </h2>
+
+                <p>
+                    Meetings currently in progress.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="loadOngoingMeetings()"
+            >
+                Refresh
+            </button>
+
+        </div>
+
+
+        <div
+            id="ongoingMeetings"
+            class="card-grid"
+        ></div>
+
+    </div>
+
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    Meeting History
+                </h2>
+
+                <p>
+                    Completed and cancelled meetings.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="loadMeetingHistory()"
+            >
+                Refresh
+            </button>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Meeting</th>
+                        <th>Host</th>
+                        <th>Type</th>
+                        <th>Date</th>
+                        <th>Status</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="meetingHistoryTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     ANNOUNCEMENTS
+===================================================== -->
+
+<section
+    id="announcements"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Announcements
+            </h1>
+
+            <p>
+                Publish and manage official CAPSU
+                Connect announcements.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openAnnouncementModal()"
+        >
+            + New Announcement
+        </button>
+
+    </div>
+
+
+    <div class="filter-bar">
+
+        <input
+            id="announcementSearch"
+            type="search"
+            placeholder="Search announcements..."
+        >
+
+    </div>
+
+
+    <div id="announcementsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Title</th>
+                        <th>Content</th>
+                        <th>Author</th>
+                        <th>Date</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="announcementsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     APPROVALS
+===================================================== -->
+
+<section
+    id="approvals"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Approvals
+            </h1>
+
+            <p>
+                Review pending account registrations.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn light"
+            onclick="loadApprovals()"
+        >
+            ↻ Refresh
+        </button>
+
+    </div>
+
+
+    <div id="approvalsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Registered</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="approvalsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     ACCOUNT MANAGEMENT
+===================================================== -->
+
+<section
+    id="accounts"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Account Management
+            </h1>
+
+            <p>
+                View, approve, suspend, archive and
+                manage all registered accounts.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openCreateUser('student')"
+        >
+            + Create Account
+        </button>
+
+    </div>
+
+
+    <div class="filter-bar">
+
+        <input
+            id="accountSearch"
+            type="search"
+            placeholder="Search name, ID or email..."
+        >
+
+
+        <select id="accountRole">
+
+            <option value="">
+                All Roles
+            </option>
+
+            <option value="student">
+                Student
+            </option>
+
+            <option value="faculty">
+                Faculty
+            </option>
+
+            <option value="admin">
+                Administrator
+            </option>
+
+        </select>
+
+
+        <select id="accountStatus">
+
+            <option value="">
+                All Status
+            </option>
+
+            <option value="active">
+                Active
+            </option>
+
+            <option value="pending">
+                Pending
+            </option>
+
+            <option value="suspended">
+                Suspended
+            </option>
+
+            <option value="rejected">
+                Archived
+            </option>
+
+        </select>
+
+    </div>
+
+
+    <div id="accountsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Email</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="accountsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     GUEST ACCESS
+===================================================== -->
+
+<section
+    id="guests"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Guest Access
+            </h1>
+
+            <p>
+                Generate and revoke temporary guest
+                access credentials.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openGuestModal()"
+        >
+            + Create Guest
+        </button>
+
+    </div>
+
+
+    <div id="guestsError"></div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Guest</th>
+                        <th>Email</th>
+                        <th>Purpose</th>
+                        <th>Status</th>
+                        <th>Expires</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="guestsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     ARCHIVED
+===================================================== -->
+
+<section
+    id="archived"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Archived Accounts
+            </h1>
+
+            <p>
+                Restore previously archived accounts.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn light"
+            onclick="loadArchived()"
+        >
+            ↻ Refresh
+        </button>
+
+    </div>
+
+
+    <div class="panel">
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>Name</th>
+                        <th>Role</th>
+                        <th>Department</th>
+                        <th>Action</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="archivedTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     ROLE MANAGEMENT
+===================================================== -->
+
+<section
+    id="roles"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Role Management
+            </h1>
+
+            <p>
+                Control user roles and platform permissions.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="settings-grid">
+
+
+        <div class="panel">
+
+            <h2>
+                Administrator
+            </h2>
+
+            <p>
+                Full platform management.
+            </p>
+
+            <ul>
+
+                <li>
+                    Manage users
+                </li>
+
+                <li>
+                    Approve registrations
+                </li>
+
+                <li>
+                    Manage roles
+                </li>
+
+                <li>
+                    Manage meetings
+                </li>
+
+                <li>
+                    Publish announcements
+                </li>
+
+                <li>
+                    Manage guest access
+                </li>
+
+            </ul>
+
+        </div>
+
+
+        <div class="panel">
+
+            <h2>
+                Faculty
+            </h2>
+
+            <p>
+                Faculty-specific platform access.
+            </p>
+
+            <ul>
+
+                <li>
+                    Create class meetings
+                </li>
+
+                <li>
+                    Manage own meetings
+                </li>
+
+                <li>
+                    Communicate with students
+                </li>
+
+            </ul>
+
+        </div>
+
+
+        <div class="panel">
+
+            <h2>
+                Student
+            </h2>
+
+            <p>
+                Standard student access.
+            </p>
+
+            <ul>
+
+                <li>
+                    Join meetings
+                </li>
+
+                <li>
+                    View announcements
+                </li>
+
+                <li>
+                    Manage personal account
+                </li>
+
+            </ul>
+
+        </div>
+
+    </div>
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    User Role Assignment
+                </h2>
+
+                <p>
+                    Change roles directly from the account table.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="showSection('accounts')"
+            >
+                Manage Users
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     EMAIL LIST MANAGEMENT
+===================================================== -->
+
+<section
+    id="email-lists"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Email List Management
+            </h1>
+
+            <p>
+                Manage allowed school email domains,
+                verification and mailing lists.
+            </p>
+
+        </div>
+
+
+        <button
+            type="button"
+            class="btn primary"
+            onclick="openEmailDomainModal()"
+        >
+            + Add Domain
+        </button>
+
+    </div>
+
+
+    <div id="emailListsError"></div>
+
+
+    <div class="settings-grid">
+
+
+        <div class="panel">
+
+            <h2>
+                Allowed Domains
+            </h2>
+
+            <p>
+                Only approved school domains can
+                register accounts.
+            </p>
+
+
+            <div
+                id="emailDomains"
+                class="list-container"
+            ></div>
+
+        </div>
+
+
+        <div class="panel">
+
+            <h2>
+                Verification
+            </h2>
+
+
+            <div class="stat-card">
+
+                <span>
+                    Verified Users
+                </span>
+
+                <strong
+                    id="verifiedEmailCount"
+                >
+                    0
+                </strong>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="loadEmailLists()"
+            >
+                Refresh
+            </button>
+
+        </div>
+
+    </div>
+
+
+    <div class="panel">
+
+        <div class="panel-title">
+
+            <div>
+
+                <h2>
+                    Email Lists
+                </h2>
+
+                <p>
+                    Faculty, students and staff mailing lists.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="createEmailList()"
+            >
+                + Create List
+            </button>
+
+        </div>
+
+
+        <div class="table-wrapper">
+
+            <table>
+
+                <thead>
+
+                    <tr>
+
+                        <th>ID</th>
+                        <th>List Name</th>
+                        <th>Email</th>
+                        <th>Type</th>
+                        <th>Status</th>
+                        <th>Actions</th>
+
+                    </tr>
+
+                </thead>
+
+
+                <tbody
+                    id="emailListsTable"
+                ></tbody>
+
+            </table>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =====================================================
+     SETTINGS
+===================================================== -->
+
+<section
+    id="settings"
+    class="page-section"
+>
+
+    <div class="page-title">
+
+        <div>
+
+            <h1>
+                Settings
+            </h1>
+
+            <p>
+                Configure CAPSU Connect administration settings.
+            </p>
+
+        </div>
+
+    </div>
+
+
+    <div class="settings-grid">
+
+
+        <div class="panel">
+
+            <h2>
+                School Information
+            </h2>
+
+
+            <div class="form-group">
+
+                <label>
+                    School Name
+                </label>
+
+                <input
+                    id="settingSchoolName"
+                    value="Capiz State University"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Short Name
+                </label>
+
+                <input
+                    id="settingSchoolShortName"
+                    value="CAPSU"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Main Campus
+                </label>
+
+                <input
+                    id="settingCampus"
+                    value="Main Campus"
+                >
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveSchoolSettings()"
+            >
+                Save Changes
+            </button>
+
+        </div>
+
+
+
+        <div class="panel">
+
+            <h2>
+                Registration
+            </h2>
+
+
+            <label class="switch-row">
+
+                <span>
+                    Enable Registration
+                </span>
+
+                <input
+                    id="settingRegistration"
+                    type="checkbox"
+                    checked
+                >
+
+            </label>
+
+
+            <label class="switch-row">
+
+                <span>
+                    Require Email Verification
+                </span>
+
+                <input
+                    id="settingEmailVerification"
+                    type="checkbox"
+                    checked
+                >
+
+            </label>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveRegistrationSettings()"
+            >
+                Save Registration Settings
+            </button>
+
+        </div>
+
+
+
+        <div class="panel">
+
+            <h2>
+                Meetings
+            </h2>
+
+
+            <label class="switch-row">
+
+                <span>
+                    Require Admin Approval
+                </span>
+
+                <input
+                    id="settingMeetingApproval"
+                    type="checkbox"
+                    checked
+                >
+
+            </label>
+
+
+            <div class="form-group">
+
+                <label>
+                    Video Room Participant Limit
+                </label>
+
+                <input
+                    id="settingVideoLimit"
+                    type="number"
+                    value="2"
+                    min="2"
+                >
+
+            </div>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveMeetingSettings()"
+            >
+                Save Meeting Settings
+            </button>
+
+        </div>
+
+
+
+        <div class="panel">
+
+            <h2>
+                Security
+            </h2>
+
+
+            <label class="switch-row">
+
+                <span>
+                    Secure Administrative Access
+                </span>
+
+                <input
+                    id="settingAdminSecurity"
+                    type="checkbox"
+                    checked
+                >
+
+            </label>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveSecuritySettings()"
+            >
+                Save Security Settings
+            </button>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+</main>
+
+</div>
+
+
+
+<!-- =====================================================
+     CREATE / EDIT USER MODAL
+===================================================== -->
+
+<div
+    id="userModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2 id="userModalTitle">
+                    Create Account
+                </h2>
+
+                <p>
+                    Add or edit a CAPSU Connect account.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeUserModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <input
+            id="newUserId"
+            type="hidden"
+        >
+
+
+        <div class="form-grid">
+
+
+            <div class="form-group">
+
+                <label>
+                    Username
+                </label>
+
+                <input
+                    id="newUsername"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Email
+                </label>
+
+                <input
+                    id="newEmail"
+                    type="email"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Password
+                </label>
+
+                <input
+                    id="newPassword"
+                    type="password"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    First Name
+                </label>
+
+                <input
+                    id="newFirstName"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Last Name
+                </label>
+
+                <input
+                    id="newLastName"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Role
+                </label>
+
+                <select id="newRole">
+
+                    <option value="student">
+                        Student
+                    </option>
+
+                    <option value="faculty">
+                        Faculty
+                    </option>
+
+                    <option value="staff">
+                        Staff
+                    </option>
+
+                    <option value="moderator">
+                        Moderator
+                    </option>
+
+                    <option value="admin">
+                        Administrator
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Campus
+                </label>
+
+                <input
+                    id="newCampus"
+                    type="text"
+                    value="Main Campus"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Department
+                </label>
+
+                <input
+                    id="newDepartment"
+                    type="text"
+                >
+
+            </div>
+
+
+                     <div class="form-group">
+
+                <label>
+                    Course
+                </label>
+
+                <input
+                    id="newCourse"
+                    type="text"
+                >
+
+            </div>
+
+            <div class="form-group">
+
+                <label>
+                    Year Level
+                </label>
+
+                <input
+                    id="newYear"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Section
+                </label>
+
+                <input
+                    id="newSection"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Student / Faculty ID
+                </label>
+
+                <input
+                    id="newStudentId"
+                    type="text"
+                >
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeUserModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                id="createUserButton"
+                type="button"
+                class="btn primary"
+                onclick="createUser()"
+            >
+                Create Account
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     EDIT USER MODAL
+===================================================== -->
+
+<div
+    id="editUserModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    Edit User Account
+                </h2>
+
+                <p>
+                    Update account information.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeEditUserModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <input
+            id="editUserId"
+            type="hidden"
+        >
+
+
+        <div class="form-grid">
+
+
+            <div class="form-group">
+
+                <label>
+                    Username
+                </label>
+
+                <input
+                    id="editUsername"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Email
+                </label>
+
+                <input
+                    id="editEmail"
+                    type="email"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    First Name
+                </label>
+
+                <input
+                    id="editFirstName"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Last Name
+                </label>
+
+                <input
+                    id="editLastName"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Role
+                </label>
+
+                <select id="editRole">
+
+                    <option value="student">
+                        Student
+                    </option>
+
+                    <option value="faculty">
+                        Faculty
+                    </option>
+
+                    <option value="staff">
+                        Staff
+                    </option>
+
+                    <option value="moderator">
+                        Moderator
+                    </option>
+
+                    <option value="admin">
+                        Administrator
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Account Status
+                </label>
+
+                <select id="editStatus">
+
+                    <option value="pending">
+                        Pending
+                    </option>
+
+                    <option value="active">
+                        Active
+                    </option>
+
+                    <option value="suspended">
+                        Suspended
+                    </option>
+
+                    <option value="rejected">
+                        Archived
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Campus
+                </label>
+
+                <input
+                    id="editCampus"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Department
+                </label>
+
+                <input
+                    id="editDepartment"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label for="editCourse">
+                    Course
+                </label>
+
+                <select
+                    id="editCourse"
+                    name="course"
+                >
+
+                    <option value="">
+                        Loading courses...
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Year Level
+                </label>
+
+                <select id="editYear">
+
+                    <option value="">
+                        Select Year
+                    </option>
+
+                    <option value="1st Year">
+                        1st Year
+                    </option>
+
+                    <option value="2nd Year">
+                        2nd Year
+                    </option>
+
+                    <option value="3rd Year">
+                        3rd Year
+                    </option>
+
+                    <option value="4th Year">
+                        4th Year
+                    </option>
+
+                    <option value="5th Year">
+                        5th Year
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Section
+                </label>
+
+                <input
+                    id="editSection"
+                    type="text"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Student / Faculty ID
+                </label>
+
+                <input
+                    id="editStudentId"
+                    type="text"
+                >
+
+            </div>
+
+        </div>
+
+
+        <div class="checkbox-row">
+
+            <input
+                id="editEmailVerified"
+                type="checkbox"
+            >
+
+            <label for="editEmailVerified">
+                Email verified
+            </label>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeEditUserModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveUserEdit()"
+            >
+                Save Changes
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     GUEST MODAL
+===================================================== -->
+
+<div
+    id="guestModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    Create Guest Access
+                </h2>
+
+                <p>
+                    Generate temporary guest credentials.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeGuestModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Guest Name
+            </label>
+
+            <input
+                id="guestName"
+                type="text"
+                placeholder="Guest name"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Guest Email
+            </label>
+
+            <input
+                id="guestEmail"
+                type="email"
+                placeholder="guest@example.com"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Purpose
+            </label>
+
+            <input
+                id="guestPurpose"
+                type="text"
+                placeholder="Guest Speaker / Interviewer"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Expires
+            </label>
+
+            <input
+                id="guestExpiresAt"
+                type="datetime-local"
+            >
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeGuestModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="createGuest()"
+            >
+                Generate Guest
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     ANNOUNCEMENT MODAL
+===================================================== -->
+
+<div
+    id="announcementModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    New Announcement
+                </h2>
+
+                <p>
+                    Publish an official announcement.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeAnnouncementModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Title
+            </label>
+
+            <input
+                id="announcementTitle"
+                type="text"
+                placeholder="Announcement title"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Content
+            </label>
+
+            <textarea
+                id="announcementContent"
+                rows="7"
+                placeholder="Write your announcement..."
+            ></textarea>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Priority
+            </label>
+
+            <select id="announcementPriority">
+
+                <option value="normal">
+                    Normal
+                </option>
+
+                <option value="important">
+                    Important
+                </option>
+
+                <option value="urgent">
+                    Urgent
+                </option>
+
+            </select>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeAnnouncementModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="createAnnouncement()"
+            >
+                Publish Announcement
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     VIEW ANNOUNCEMENT
+===================================================== -->
+
+<div
+    id="viewAnnouncementModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <h2 id="viewAnnouncementTitle">
+                Announcement
+            </h2>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeViewAnnouncementModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="panel">
+
+            <p id="viewAnnouncementContent"></p>
+
+        </div>
+
+
+        <p>
+            Author:
+            <strong id="viewAnnouncementAuthor">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            Date:
+            <strong id="viewAnnouncementDate">
+                -
+            </strong>
+        </p>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeViewAnnouncementModal()"
+            >
+                Close
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     CREATE MEETING MODAL
+===================================================== -->
+
+<div
+    id="createMeetingModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    Create Meeting
+                </h2>
+
+                <p>
+                    Schedule a CAPSU Connect video meeting.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeCreateMeeting()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="form-grid">
+
+
+            <div class="form-group">
+
+                <label>
+                    Meeting Title
+                </label>
+
+                <input
+                    id="meetingTitleInput"
+                    type="text"
+                    placeholder="e.g. BSIT Programming Class"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Meeting Type
+                </label>
+
+                <select id="meetingTypeInput">
+
+                    <option value="class">
+                        Class
+                    </option>
+
+                    <option value="faculty">
+                        Faculty
+                    </option>
+
+                    <option value="interview">
+                        Interview
+                    </option>
+
+                    <option value="group">
+                        Group
+                    </option>
+
+                    <option value="other">
+                        Other
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div
+                class="form-group"
+                style="grid-column:1 / -1;"
+            >
+
+                <label>
+                    Description
+                </label>
+
+                <textarea
+                    id="meetingDescriptionInput"
+                    rows="5"
+                    placeholder="Meeting description..."
+                ></textarea>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Start Time
+                </label>
+
+                <input
+                    id="meetingStartInput"
+                    type="datetime-local"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    End Time
+                </label>
+
+                <input
+                    id="meetingEndInput"
+                    type="datetime-local"
+                >
+
+            </div>
+
+        </div>
+
+
+        <div
+            id="createMeetingError"
+            class="form-error"
+        ></div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeCreateMeeting()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                id="createMeetingSubmit"
+                type="button"
+                class="btn primary"
+                onclick="createMeeting()"
+            >
+                Create Meeting
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     VIEW MEETING
+===================================================== -->
+
+<div
+    id="viewMeetingModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <h2 id="viewMeetingTitle">
+                Meeting
+            </h2>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeViewMeetingModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <p>
+            <strong>
+                Description
+            </strong>
+        </p>
+
+
+        <p id="viewMeetingDescription">
+            -
+        </p>
+
+
+        <p>
+            Host:
+            <strong id="viewMeetingHost">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            Type:
+            <strong id="viewMeetingType">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            Status:
+            <strong id="viewMeetingStatus">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            Room:
+            <strong id="viewMeetingRoom">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            Start:
+            <strong id="viewMeetingStart">
+                -
+            </strong>
+        </p>
+
+
+        <p>
+            End:
+            <strong id="viewMeetingEnd">
+                -
+            </strong>
+        </p>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeViewMeetingModal()"
+            >
+                Close
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     EDIT MEETING
+===================================================== -->
+
+<div
+    id="editMeetingModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    Edit Meeting
+                </h2>
+
+                <p>
+                    Update meeting information.
+                </p>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeEditMeetingModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <input
+            id="editMeetingId"
+            type="hidden"
+        >
+
+
+        <div class="form-group">
+
+            <label>
+                Title
+            </label>
+
+            <input
+                id="editMeetingTitle"
+                type="text"
+            >
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Description
+            </label>
+
+            <textarea
+                id="editMeetingDescription"
+                rows="5"
+            ></textarea>
+
+        </div>
+
+
+        <div class="form-grid">
+
+
+            <div class="form-group">
+
+                <label>
+                    Meeting Type
+                </label>
+
+                <select id="editMeetingType">
+
+                    <option value="interview">
+                        Interview
+                    </option>
+
+                    <option value="class">
+                        Class
+                    </option>
+
+                    <option value="faculty">
+                        Faculty
+                    </option>
+
+                    <option value="group">
+                        Group
+                    </option>
+
+                    <option value="other">
+                        Other
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Status
+                </label>
+
+                <select id="editMeetingStatus">
+
+                    <option value="pending">
+                        Pending
+                    </option>
+
+                    <option value="approved">
+                        Approved
+                    </option>
+
+                    <option value="ongoing">
+                        Ongoing
+                    </option>
+
+                    <option value="completed">
+                        Completed
+                    </option>
+
+                    <option value="cancelled">
+                        Cancelled
+                    </option>
+
+                </select>
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Start
+                </label>
+
+                <input
+                    id="editMeetingStart"
+                    type="datetime-local"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    End
+                </label>
+
+                <input
+                    id="editMeetingEnd"
+                    type="datetime-local"
+                >
+
+            </div>
+
+
+            <div class="form-group">
+
+                <label>
+                    Room ID
+                </label>
+
+                <input
+                    id="editMeetingRoom"
+                    type="text"
+                >
+
+            </div>
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeEditMeetingModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveMeetingEdit()"
+            >
+                Save Changes
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     EMAIL DOMAIN MODAL
+===================================================== -->
+
+<div
+    id="emailDomainModal"
+    class="modal-overlay"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-header">
+
+            <h2>
+                Add Allowed Email Domain
+            </h2>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeEmailDomainModal()"
+            >
+                ×
+            </button>
+
+        </div>
+
+
+        <div class="form-group">
+
+            <label>
+                Domain
+            </label>
+
+            <input
+                id="emailDomain"
+                type="text"
+                placeholder="@capsu.edu.ph"
+            >
+
+        </div>
+
+
+        <div class="modal-actions">
+
+            <button
+                type="button"
+                class="btn light"
+                onclick="closeEmailDomainModal()"
+            >
+                Cancel
+            </button>
+
+
+            <button
+                type="button"
+                class="btn primary"
+                onclick="saveEmailDomain()"
+            >
+                Add Domain
+            </button>
+
+        </div>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     NOTIFICATIONS
+===================================================== -->
+
+<div
+    id="notificationPanel"
+    class="notification-panel"
+>
+
+    <div class="panel-title">
+
+        <h3>
+            Notifications
+        </h3>
+
+
+        <button
+            type="button"
+            class="btn light"
+            onclick="closeNotifications()"
+        >
+            ×
+        </button>
+
+    </div>
+
+
+    <div id="notificationList">
+
+        <p class="muted">
+            No notifications.
+        </p>
+
+    </div>
+
+</div>
+
+
+
+<!-- =====================================================
+     GLOBAL ADMIN NAVIGATION
+===================================================== -->
+
+<script>
+
+(function(){
+
+    "use strict";
+
+
+    /*
+    =====================================================
+    SHOW SECTION
+    =====================================================
+    */
+
+    window.showSection = function(sectionId){
+
+        if(!sectionId){
+
+            return;
+
+        }
+
+
+        console.log(
+            "CAPSU ADMIN SECTION:",
+            sectionId
+        );
+
+
+        /*
+        -------------------------------------------------
+        HIDE SECTIONS
+        -------------------------------------------------
+        */
+
+        document
+            .querySelectorAll(
+                ".page-section"
+            )
+            .forEach(
+                section => {
+
+                    section.classList.remove(
+                        "active"
+                    );
+
+                }
+            );
+
+
+        /*
+        -------------------------------------------------
+        TARGET
+        -------------------------------------------------
+        */
+
+        const target =
+            document.getElementById(
+                sectionId
+            );
+
+
+        if(!target){
+
+            console.error(
+                "Admin section not found:",
+                sectionId
+            );
+
+            return;
+
+        }
+
+
+        target.classList.add(
+            "active"
+        );
+
+
+        /*
+        -------------------------------------------------
+        NAVIGATION
+        -------------------------------------------------
+        */
+
+        document
+            .querySelectorAll(
+                ".nav-item"
+            )
+            .forEach(
+                item => {
+
+                    item.classList.toggle(
+                        "active",
+                        item.dataset.section ===
+                        sectionId
+                    );
+
+                }
+            );
+
+
+        /*
+        -------------------------------------------------
+        MOBILE SIDEBAR
+        -------------------------------------------------
+        */
+
+        const sidebar =
+            document.getElementById(
+                "sidebar"
+            );
+
+
+        if(sidebar){
+
+            sidebar.classList.remove(
+                "open"
+            );
+
+        }
+
+
+        /*
+        -------------------------------------------------
+        LOAD DATA
+        -------------------------------------------------
+        */
+
+        try{
+
+            switch(sectionId){
+
+                case "dashboard":
+
+                    if(
+                        typeof window.refreshDashboard ===
+                        "function"
+                    ){
+
+                        window.refreshDashboard();
+
+                    }
+
+                    break;
+
+
+                case "students":
+
+                    if(
+                        typeof window.loadStudents ===
+                        "function"
+                    ){
+
+                        window.loadStudents();
+
+                    }
+
+                    break;
+
+
+                case "faculty":
+
+                    if(
+                        typeof window.loadFaculty ===
+                        "function"
+                    ){
+
+                        window.loadFaculty();
+
+                    }
+
+                    break;
+
+
+                case "meetings":
+
+                    if(
+                        typeof window.refreshMeetingData ===
+                        "function"
+                    ){
+
+                        window.refreshMeetingData();
+
+                    }
+                    else if(
+                        typeof window.loadMeetings ===
+                        "function"
+                    ){
+
+                        window.loadMeetings();
+
+                    }
+
+                    break;
+
+
+                case "announcements":
+
+                    if(
+                        typeof window.loadAnnouncements ===
+                        "function"
+                    ){
+
+                        window.loadAnnouncements();
+
+                    }
+
+                    break;
+
+
+                case "approvals":
+
+                    if(
+                        typeof window.loadApprovals ===
+                        "function"
+                    ){
+
+                        window.loadApprovals();
+
+                    }
+
+                    break;
+
+
+                case "accounts":
+
+                    if(
+                        typeof window.loadAccounts ===
+                        "function"
+                    ){
+
+                        window.loadAccounts();
+
+                    }
+
+                    break;
+
+
+                case "guests":
+
+                    if(
+                        typeof window.loadGuests ===
+                        "function"
+                    ){
+
+                        window.loadGuests();
+
+                    }
+
+                    break;
+
+
+                case "archived":
+
+                    if(
+                        typeof window.loadArchived ===
+                        "function"
+                    ){
+
+                        window.loadArchived();
+
+                    }
+
+                    break;
+
+
+                case "email-lists":
+
+                    if(
+                        typeof window.loadEmailLists ===
+                        "function"
+                    ){
+
+                        window.loadEmailLists();
+
+                    }
+
+                    break;
+
+
+                case "settings":
+
+                    if(
+                        typeof window.loadSettings ===
+                        "function"
+                    ){
+
+                        window.loadSettings();
+
+                    }
+
+                    break;
+
+            }
+
+        }
+        catch(error){
+
+            console.error(
+                "Admin section error:",
+                error
+            );
+
+        }
+
+    };
+
+
+    /*
+    =====================================================
+    SIDEBAR
+    =====================================================
+    */
+
+    window.toggleSidebar = function(){
+
+        const sidebar =
+            document.getElementById(
+                "sidebar"
+            );
+
+
+        if(!sidebar){
+
+            return;
+
+        }
+
+
+        sidebar.classList.toggle(
+            "open"
+        );
+
+    };
+
+
+    /*
+    =====================================================
+    NOTIFICATIONS
+    =====================================================
+    */
+
+    window.showNotifications = function(){
+
+        const panel =
+            document.getElementById(
+                "notificationPanel"
+            );
+
+
+        if(panel){
+
+            panel.classList.add(
+                "active"
+            );
+
+        }
+
+    };
+
+
+    window.closeNotifications = function(){
+
+        const panel =
+            document.getElementById(
+                "notificationPanel"
+            );
+
+
+        if(panel){
+
+            panel.classList.remove(
+                "active"
+            );
+
+        }
+
+    };
+
+
+})();
+
+</script>
+
+
+
+<!-- =====================================================
+     ADMIN JAVASCRIPT
+===================================================== -->
+
+<script
+    src="/admin/js/admin.js"
+></script>
+
+
+
+<!-- =====================================================
+     INITIALIZATION FALLBACK
+===================================================== -->
+
+<script>
+
+document.addEventListener(
+    "DOMContentLoaded",
+    function(){
+
+        /*
+        -------------------------------------------------
+        Ensure dashboard exists
+        -------------------------------------------------
+        */
+
+        const dashboard =
+            document.getElementById(
+                "dashboard"
+            );
+
+
+        if(
+            dashboard &&
+            !document.querySelector(
+                ".page-section.active"
+            )
+        ){
+
+            window.showSection(
+                "dashboard"
+            );
+
+        }
+
+
+        /*
+        -------------------------------------------------
+        Escape key closes modals
+        -------------------------------------------------
+        */
+
+        document.addEventListener(
+            "keydown",
+            function(event){
+
+                if(
+                    event.key !==
+                    "Escape"
+                ){
+
+                    return;
+
+                }
+
+
+                document
+                    .querySelectorAll(
+                        ".modal-overlay.active"
+                    )
+                    .forEach(
+                        modal => {
+
+                            modal.classList.remove(
+                                "active"
+                            );
+
+                        }
+                    );
+
+
+                const notificationPanel =
+                    document.getElementById(
+                        "notificationPanel"
+                    );
+
+
+                if(notificationPanel){
+
+                    notificationPanel.classList.remove(
+                        "active"
+                    );
+
+                }
+
+            }
+        );
+
+    }
+);
+
+</script>
+
+
+</body>
+
+</html>

@@ -1,0 +1,382 @@
+* {
+    box-sizing: border-box;
+}
+
+body {
+
+    margin: 0;
+
+    min-height: 100vh;
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background:
+        linear-gradient(
+            135deg,
+            #edf8ff,
+            #dceeff
+        );
+
+    color: #173b61;
+}
+
+.login-page {
+
+    min-height: 100vh;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    padding: 20px;
+}
+
+.login-card {
+
+    width: 100%;
+
+    max-width: 420px;
+
+    background: white;
+
+    border-radius: 25px;
+
+    padding: 35px;
+
+    box-shadow:
+        0 20px 60px
+        rgba(
+            20,
+            70,
+            120,
+            .15
+        );
+}
+
+.logo {
+
+    width: 70px;
+
+    height: 70px;
+
+    margin: 0 auto 10px;
+
+    border-radius: 50%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    background: #073b82;
+
+    border:
+        5px solid
+        #f4c400;
+
+    color: white;
+
+    font-size: 40px;
+
+    font-weight: 800;
+}
+
+.university {
+
+    text-align: center;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    letter-spacing: .7px;
+}
+
+.login-card h1 {
+
+    margin:
+        10px 0 4px;
+
+    text-align: center;
+
+    font-size: 28px;
+}
+
+.login-card > p {
+
+    margin:
+        0 0 25px;
+
+    text-align: center;
+
+    color: #718096;
+}
+
+.form-group {
+
+    margin-bottom: 17px;
+}
+
+.form-group label {
+
+    display: block;
+
+    margin-bottom: 7px;
+
+    font-size: 13px;
+
+    font-weight: 700;
+}
+
+.form-group input {
+
+    width: 100%;
+
+    height: 48px;
+
+    padding: 0 14px;
+
+    border:
+        1px solid
+        #cbd5e1;
+
+    border-radius: 11px;
+
+    outline: none;
+
+    font-size: 14px;
+}
+
+.form-group input:focus {
+
+    border-color: #1677dc;
+
+    box-shadow:
+        0 0 0 3px
+        rgba(
+            22,
+            119,
+            220,
+            .1
+        );
+}
+
+.error-message {
+
+    min-height: 20px;
+
+    margin-bottom: 10px;
+
+    color: #c53030;
+
+    font-size: 13px;
+}
+
+#loginButton {
+
+    width: 100%;
+
+    height: 50px;
+
+    border: none;
+
+    border-radius: 25px;
+
+    background: #1677dc;
+
+    color: white;
+
+    font-size: 15px;
+
+    font-weight: 800;
+
+    cursor: pointer;
+}
+
+#loginButton:disabled {
+
+    opacity: .6;
+
+    cursor: not-allowed;
+}
+
+.links {
+
+    margin-top: 22px;
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 10px;
+
+    text-align: center;
+}
+
+.links a {
+
+    color: #1677dc;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+    text-decoration: none;
+}
+/* =========================================================
+   LOGIN INFO
+========================================================= */
+
+.login-info {
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 12px;
+
+    margin-top: 20px;
+
+    padding: 14px;
+
+    border-radius: 10px;
+
+    background: #f1f8f3;
+
+    border: 1px solid #d7eadc;
+
+    text-align: left;
+
+}
+
+
+.info-icon {
+
+    width: 30px;
+
+    height: 30px;
+
+    flex: 0 0 30px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background: #176b3a;
+
+    color: white;
+
+    font-size: 13px;
+
+    font-weight: 700;
+
+}
+
+
+.login-info strong {
+
+    display: block;
+
+    margin-bottom: 3px;
+
+    color: #173522;
+
+    font-size: 12px;
+
+}
+
+
+.login-info span {
+
+    display: block;
+
+    color: #718078;
+
+    font-size: 11px;
+
+    line-height: 1.4;
+
+}
+
+
+/* =========================================================
+   SUCCESS
+========================================================= */
+
+.success-message {
+
+    display: none;
+
+    margin-bottom: 15px;
+
+    padding: 10px 12px;
+
+    border-radius: 8px;
+
+    background: #edf8f1;
+
+    border: 1px solid #c9e7d2;
+
+    color: #247544;
+
+    font-size: 13px;
+
+    text-align: left;
+
+}
+
+
+.success-message:not(:empty) {
+
+    display: block;
+
+}
+
+
+/* =========================================================
+   LOADING SPINNER
+========================================================= */
+
+.login-spinner {
+
+    display: inline-block;
+
+    width: 16px;
+
+    height: 16px;
+
+    border: 2px solid
+        rgba(255, 255, 255, 0.4);
+
+    border-top-color: white;
+
+    border-radius: 50%;
+
+    animation:
+        loginSpin 0.7s linear infinite;
+
+    vertical-align: middle;
+
+}
+
+
+@keyframes loginSpin {
+
+    to {
+
+        transform:
+            rotate(360deg);
+
+    }
+
+}

@@ -1,0 +1,4515 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>CAPSU Connect — Student</title>
+
+    <style>
+        :root {
+            --blue-950: #0b315f;
+            --blue-900: #0f3f78;
+            --blue-800: #14549a;
+            --blue-700: #1769c2;
+            --blue-600: #2580dc;
+            --blue-100: #eaf4ff;
+            --blue-50: #f5faff;
+            --white: #ffffff;
+            --text: #17324d;
+            --muted: #718096;
+            --border: #e2ebf3;
+            --success: #16845b;
+            --warning: #b7791f;
+            --danger: #c53030;
+            --shadow: 0 8px 28px rgba(19, 67, 110, .08);
+            --radius: 16px;
+            --sidebar: 250px;
+        }
+
+        * {
+            box-sizing: border-box;
+        }
+
+        html,
+        body {
+            margin: 0;
+            min-height: 100%;
+            font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
+            color: var(--text);
+            background: #f6f9fc;
+        }
+
+        button,
+        input,
+        textarea,
+        select {
+            font: inherit;
+        }
+
+        button {
+            cursor: pointer;
+        }
+
+        a {
+            color: inherit;
+            text-decoration: none;
+        }
+
+        .app {
+            min-height: 100vh;
+        }
+
+        /* SIDEBAR */
+        .sidebar {
+            position: fixed;
+            inset: 0 auto 0 0;
+            width: var(--sidebar);
+            background: var(--white);
+            border-right: 1px solid var(--border);
+            z-index: 1000;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .brand {
+            height: 76px;
+            padding: 0 22px;
+            display: flex;
+            align-items: center;
+            gap: 12px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .brand-mark {
+            width: 40px;
+            height: 40px;
+            border-radius: 12px;
+            background: linear-gradient(145deg, var(--blue-700), var(--blue-900));
+            color: white;
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            box-shadow: 0 5px 16px rgba(23, 105, 194, .22);
+        }
+
+        .brand strong {
+            display: block;
+            font-size: 15px;
+            color: var(--blue-950);
+        }
+
+        .brand span {
+            display: block;
+            font-size: 11px;
+            color: var(--muted);
+            margin-top: 2px;
+        }
+
+        .side-profile {
+            padding: 20px 18px;
+            margin: 16px 14px 8px;
+            background: var(--blue-50);
+            border: 1px solid #dceeff;
+            border-radius: 16px;
+        }
+
+        .side-profile-row {
+            display: flex;
+            align-items: center;
+            gap: 11px;
+        }
+
+        .avatar {
+            flex: 0 0 auto;
+            width: 42px;
+            height: 42px;
+            border-radius: 13px;
+            background: var(--blue-100);
+            color: var(--blue-800);
+            display: grid;
+            place-items: center;
+            font-weight: 800;
+            border: 1px solid #d8eafa;
+        }
+
+        .side-profile .name {
+            font-weight: 700;
+            font-size: 13px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .side-profile .role {
+            color: var(--muted);
+            font-size: 11px;
+            margin-top: 3px;
+        }
+
+        .nav {
+            padding: 12px 14px;
+            overflow-y: auto;
+            flex: 1;
+        }
+
+        .nav-label {
+            padding: 10px 10px 8px;
+            font-size: 10px;
+            font-weight: 800;
+            letter-spacing: .09em;
+            text-transform: uppercase;
+            color: #94a7ba;
+        }
+
+        .nav-item {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            color: #5f7183;
+            min-height: 44px;
+            padding: 0 12px;
+            border-radius: 11px;
+            display: flex;
+            align-items: center;
+            gap: 11px;
+            margin-bottom: 4px;
+            text-align: left;
+            transition: .18s ease;
+        }
+
+        .nav-item:hover {
+            background: var(--blue-50);
+            color: var(--blue-800);
+        }
+
+        .nav-item.active {
+            background: var(--blue-100);
+            color: var(--blue-800);
+            font-weight: 700;
+        }
+
+        .nav-icon {
+            width: 26px;
+            text-align: center;
+            font-size: 17px;
+        }
+
+        .nav-text {
+            flex: 1;
+        }
+
+        .nav-badge {
+            min-width: 20px;
+            height: 20px;
+            padding: 0 6px;
+            border-radius: 20px;
+            display: grid;
+            place-items: center;
+            font-size: 10px;
+            background: #dbeeff;
+            color: var(--blue-800);
+        }
+
+        .side-bottom {
+            padding: 14px;
+            border-top: 1px solid var(--border);
+        }
+
+        .logout {
+            width: 100%;
+            height: 42px;
+            border: 1px solid #e5edf4;
+            background: white;
+            border-radius: 11px;
+            color: #65788a;
+            font-weight: 650;
+        }
+
+        .logout:hover {
+            color: var(--danger);
+            border-color: #f2d4d4;
+            background: #fff8f8;
+        }
+
+        /* MAIN */
+        .main {
+            margin-left: var(--sidebar);
+            min-height: 100vh;
+        }
+
+        .topbar {
+            height: 76px;
+            background: rgba(255,255,255,.94);
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            padding: 0 28px;
+            position: sticky;
+            top: 0;
+            z-index: 900;
+            backdrop-filter: blur(12px);
+        }
+
+        .topbar-left {
+            display: flex;
+            align-items: center;
+            gap: 13px;
+        }
+
+        .mobile-menu {
+            display: none;
+            width: 40px;
+            height: 40px;
+            border: 1px solid var(--border);
+            background: white;
+            border-radius: 10px;
+        }
+
+        .page-title {
+            margin: 0;
+            font-size: 18px;
+            font-weight: 750;
+            color: var(--blue-950);
+        }
+
+        .page-subtitle {
+            font-size: 12px;
+            color: var(--muted);
+            margin-top: 3px;
+        }
+
+        .topbar-actions {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .icon-button {
+            width: 40px;
+            height: 40px;
+            border-radius: 11px;
+            border: 1px solid var(--border);
+            background: white;
+            color: #5e7285;
+            position: relative;
+        }
+
+        .icon-button:hover {
+            background: var(--blue-50);
+            color: var(--blue-800);
+        }
+
+        .online-dot {
+            position: absolute;
+            right: 5px;
+            top: 5px;
+            width: 7px;
+            height: 7px;
+            border-radius: 50%;
+            background: #25a66a;
+            border: 2px solid white;
+        }
+
+        .content {
+            max-width: 1500px;
+            padding: 28px;
+            margin: 0 auto;
+        }
+
+        .page-section {
+            display: none;
+        }
+
+        .page-section.active {
+            display: block;
+            animation: fade .18s ease;
+        }
+
+        @keyframes fade {
+            from { opacity: .3; transform: translateY(3px); }
+            to { opacity: 1; transform: none; }
+        }
+
+        /* COMMON */
+        .section-head {
+            display: flex;
+            justify-content: space-between;
+            align-items: flex-end;
+            gap: 15px;
+            margin-bottom: 18px;
+        }
+
+        .section-head h2 {
+            margin: 0;
+            color: var(--blue-950);
+            font-size: 22px;
+        }
+
+        .section-head p {
+            margin: 5px 0 0;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: var(--radius);
+            box-shadow: var(--shadow);
+        }
+
+        .card-head {
+            min-height: 62px;
+            padding: 17px 20px;
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            gap: 15px;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .card-head h3 {
+            margin: 0;
+            font-size: 15px;
+            color: var(--blue-950);
+        }
+
+        .card-head p {
+            margin: 3px 0 0;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        .card-body {
+            padding: 20px;
+        }
+
+        .btn {
+            min-height: 39px;
+            padding: 0 14px;
+            border-radius: 10px;
+            border: 1px solid var(--border);
+            background: white;
+            color: #526b80;
+            font-weight: 650;
+        }
+
+        .btn:hover {
+            border-color: #c8deef;
+            background: var(--blue-50);
+        }
+
+        .btn.primary {
+            background: var(--blue-700);
+            border-color: var(--blue-700);
+            color: white;
+            box-shadow: 0 5px 14px rgba(23, 105, 194, .18);
+        }
+
+        .btn.primary:hover {
+            background: var(--blue-800);
+        }
+
+        .btn.small {
+            min-height: 34px;
+            padding: 0 11px;
+            font-size: 12px;
+        }
+
+        .empty,
+        .loading {
+            padding: 36px 20px;
+            text-align: center;
+            color: var(--muted);
+            font-size: 13px;
+        }
+
+        .search {
+            height: 39px;
+            min-width: 220px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0 12px;
+            outline: none;
+            background: white;
+        }
+
+        .search:focus,
+        input:focus,
+        textarea:focus,
+        select:focus {
+            border-color: #91c6ee;
+            box-shadow: 0 0 0 3px rgba(37, 128, 220, .08);
+            outline: none;
+        }
+
+        /* DASHBOARD */
+        .welcome {
+            position: relative;
+            overflow: hidden;
+            padding: 25px 27px;
+            min-height: 148px;
+            border-radius: 19px;
+            background: linear-gradient(135deg, #0f4d8f 0%, #1769c2 62%, #2580dc 100%);
+            color: white;
+            box-shadow: 0 13px 30px rgba(20, 84, 154, .18);
+            margin-bottom: 20px;
+        }
+
+        .welcome h1 {
+            margin: 0;
+            font-size: 25px;
+        }
+
+        .welcome p {
+            margin: 8px 0 0;
+            color: rgba(255,255,255,.82);
+            font-size: 13px;
+        }
+
+        .welcome-decoration {
+            position: absolute;
+            right: 30px;
+            top: 24px;
+            width: 135px;
+            height: 100px;
+            border: 1px solid rgba(255,255,255,.18);
+            border-radius: 28px;
+            transform: rotate(-7deg);
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            color: rgba(255,255,255,.28);
+        }
+
+        .welcome-decoration span {
+            font-size: 45px;
+        }
+
+        .welcome-decoration small {
+            font-size: 8px;
+            letter-spacing: .18em;
+            font-weight: 800;
+        }
+
+        .stats {
+            display: grid;
+            grid-template-columns: repeat(4, 1fr);
+            gap: 14px;
+            margin-bottom: 20px;
+        }
+
+        .stat {
+            padding: 17px;
+            min-height: 108px;
+        }
+
+        .stat-top {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+        }
+
+        .stat-label {
+            font-size: 11px;
+            color: var(--muted);
+            font-weight: 650;
+        }
+
+        .stat-icon {
+            width: 34px;
+            height: 34px;
+            border-radius: 10px;
+            background: var(--blue-50);
+            color: var(--blue-700);
+            display: grid;
+            place-items: center;
+        }
+
+        .stat-value {
+            margin-top: 12px;
+            font-size: 25px;
+            font-weight: 800;
+            color: var(--blue-950);
+        }
+
+        .dashboard-grid {
+            display: grid;
+            grid-template-columns: 1.2fr .8fr;
+            gap: 18px;
+        }
+
+        .list {
+            padding: 6px 20px;
+        }
+
+        .list-item {
+            padding: 15px 0;
+            border-bottom: 1px solid #edf2f6;
+        }
+
+        .list-item:last-child {
+            border-bottom: 0;
+        }
+
+        .list-item strong {
+            font-size: 13px;
+            color: var(--blue-950);
+        }
+
+        .list-item p {
+            margin: 5px 0;
+            font-size: 12px;
+            line-height: 1.55;
+            color: #61768a;
+        }
+
+        .list-item small {
+            font-size: 10px;
+            color: #98a8b7;
+        }
+
+        /* GRIDS */
+        .announcement-grid,
+        .meeting-grid,
+        .faculty-grid {
+            display: grid;
+            grid-template-columns: repeat(2, minmax(0, 1fr));
+            gap: 15px;
+        }
+
+        .announcement-card,
+        .meeting-card,
+        .faculty-card {
+            background: white;
+            border: 1px solid var(--border);
+            border-radius: 15px;
+            padding: 19px;
+            box-shadow: 0 5px 18px rgba(25, 67, 103, .05);
+        }
+
+        .announcement-card h3,
+        .meeting-card h3 {
+            margin: 0;
+            color: var(--blue-950);
+            font-size: 15px;
+        }
+
+        .announcement-card p,
+        .meeting-card p {
+            color: #61768a;
+            line-height: 1.6;
+            font-size: 12px;
+            margin: 10px 0;
+        }
+
+        .meta {
+            color: #8b9baa;
+            font-size: 10px;
+            line-height: 1.7;
+        }
+
+        .card-actions {
+            margin-top: 14px;
+            display: flex;
+            gap: 8px;
+        }
+
+        .faculty-card {
+            display: flex;
+            align-items: flex-start;
+            gap: 13px;
+        }
+
+        .faculty-card .avatar {
+            width: 46px;
+            height: 46px;
+        }
+
+        .faculty-card h3 {
+            margin: 0;
+            font-size: 14px;
+            color: var(--blue-950);
+        }
+
+        .faculty-card p {
+            margin: 4px 0;
+            font-size: 11px;
+            color: var(--muted);
+        }
+
+        /* MESSAGES */
+        .messages-layout {
+            display: grid;
+            grid-template-columns: 300px 1fr;
+            min-height: 590px;
+            overflow: hidden;
+        }
+
+        .conversation-panel {
+            border-right: 1px solid var(--border);
+            background: #fbfdff;
+        }
+
+        .conversation-header {
+            min-height: 64px;
+            padding: 15px;
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+            border-bottom: 1px solid var(--border);
+        }
+
+        .conversation-header strong {
+            display: block;
+            font-size: 13px;
+            color: var(--blue-950);
+        }
+
+        .conversation-header small {
+            display: block;
+            color: var(--muted);
+            font-size: 10px;
+            margin-top: 2px;
+        }
+
+        .small-primary {
+            width: 34px;
+            height: 34px;
+            border: 0;
+            border-radius: 9px;
+            background: var(--blue-700);
+            color: white;
+            font-size: 20px;
+        }
+
+        .conversation-search {
+            padding: 10px;
+            display: flex;
+            align-items: center;
+            gap: 6px;
+            border-bottom: 1px solid var(--border);
+            color: #8fa0af;
+        }
+
+        .conversation-search input {
+            width: 100%;
+            border: 0;
+            outline: 0;
+            background: transparent;
+            font-size: 12px;
+        }
+
+        .conversation-list {
+            max-height: 510px;
+            overflow-y: auto;
+            padding: 7px;
+        }
+
+        .conversation {
+            width: 100%;
+            border: 0;
+            background: transparent;
+            padding: 12px;
+            border-radius: 11px;
+            text-align: left;
+            margin-bottom: 3px;
+        }
+
+        .conversation:hover,
+        .conversation.active {
+            background: var(--blue-100);
+        }
+
+        .conversation strong {
+            display: block;
+            font-size: 12px;
+            color: var(--blue-950);
+        }
+
+        .conversation small {
+            display: block;
+            margin-top: 4px;
+            color: var(--muted);
+            font-size: 10px;
+            white-space: nowrap;
+            overflow: hidden;
+            text-overflow: ellipsis;
+        }
+
+        .chat-panel {
+            display: flex;
+            flex-direction: column;
+            min-width: 0;
+        }
+
+        .chat-header {
+            min-height: 64px;
+            border-bottom: 1px solid var(--border);
+            padding: 12px 18px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .chat-header strong {
+            color: var(--blue-950);
+            font-size: 13px;
+        }
+
+        .chat-messages {
+            flex: 1;
+            min-height: 430px;
+            max-height: 475px;
+            overflow-y: auto;
+            padding: 18px;
+        }
+
+        .chat-placeholder {
+            height: 100%;
+            min-height: 400px;
+            display: grid;
+            place-items: center;
+            align-content: center;
+            color: var(--muted);
+            text-align: center;
+        }
+
+        .placeholder-icon {
+            width: 55px;
+            height: 55px;
+            display: grid;
+            place-items: center;
+            border-radius: 17px;
+            background: var(--blue-50);
+            font-size: 24px;
+            margin-bottom: 10px;
+        }
+
+        .chat-placeholder h3 {
+            margin: 0;
+            color: var(--blue-950);
+            font-size: 15px;
+        }
+
+        .chat-placeholder p {
+            margin: 5px 0;
+            font-size: 12px;
+        }
+
+        .message-list {
+            display: flex;
+            flex-direction: column;
+            gap: 10px;
+        }
+
+        .message-row {
+            display: flex;
+            justify-content: flex-start;
+        }
+
+        .message-row.mine {
+            justify-content: flex-end;
+        }
+
+        .message-bubble {
+            max-width: 70%;
+            padding: 9px 12px;
+            background: #f0f5f9;
+            border-radius: 13px;
+            font-size: 12px;
+        }
+
+        .message-row.mine .message-bubble {
+            background: var(--blue-700);
+            color: white;
+        }
+
+        .message-bubble small {
+            display: block;
+            font-size: 9px;
+            opacity: .72;
+            margin-bottom: 3px;
+        }
+
+        .message-form {
+            padding: 12px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            gap: 8px;
+        }
+
+        .message-form input {
+            flex: 1;
+            height: 40px;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 0 12px;
+        }
+
+        /* PROFILE */
+        .profile-grid {
+            display: grid;
+            grid-template-columns: 270px 1fr;
+            gap: 18px;
+        }
+
+        .profile-summary {
+            padding: 25px;
+            text-align: center;
+        }
+
+        .profile-big-avatar {
+            width: 82px;
+            height: 82px;
+            margin: 0 auto 13px;
+            border-radius: 24px;
+            background: var(--blue-100);
+            color: var(--blue-800);
+            display: grid;
+            place-items: center;
+            font-size: 25px;
+            font-weight: 800;
+        }
+
+        .profile-summary h2 {
+            margin: 0;
+            font-size: 17px;
+            color: var(--blue-950);
+        }
+
+        .profile-summary p {
+            color: var(--muted);
+            font-size: 11px;
+            margin: 5px 0;
+        }
+
+        .profile-form {
+            padding: 22px;
+        }
+
+        .form-grid {
+            display: grid;
+            grid-template-columns: repeat(2, 1fr);
+            gap: 15px;
+        }
+
+        .form-group {
+            display: flex;
+            flex-direction: column;
+            gap: 6px;
+        }
+
+        .form-group.full {
+            grid-column: 1 / -1;
+        }
+
+        .form-group label {
+            font-size: 11px;
+            color: #61768a;
+            font-weight: 700;
+        }
+
+        .form-group input,
+        .form-group select,
+        .form-group textarea {
+            min-height: 40px;
+            width: 100%;
+            border: 1px solid var(--border);
+            border-radius: 10px;
+            padding: 8px 11px;
+            background: white;
+            color: var(--text);
+        }
+
+        .form-group input[readonly] {
+            background: #f7fafc;
+            color: #8293a3;
+        }
+
+        .profile-actions {
+            display: flex;
+            justify-content: flex-end;
+            margin-top: 20px;
+        }
+
+        /* MODAL */
+        .modal {
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 39, 67, .42);
+            display: none;
+            align-items: center;
+            justify-content: center;
+            padding: 20px;
+            z-index: 3000;
+            backdrop-filter: blur(3px);
+        }
+
+        .modal.active,
+        .modal:not(.hidden) {
+            display: flex;
+        }
+
+        .modal.hidden {
+            display: none;
+        }
+
+        .modal-card {
+            width: min(500px, 100%);
+            background: white;
+            border-radius: 18px;
+            box-shadow: 0 25px 70px rgba(14, 52, 84, .22);
+            overflow: hidden;
+        }
+
+        .modal-head {
+            padding: 17px 20px;
+            border-bottom: 1px solid var(--border);
+            display: flex;
+            align-items: center;
+            justify-content: space-between;
+        }
+
+        .modal-head h3 {
+            margin: 0;
+            font-size: 16px;
+            color: var(--blue-950);
+        }
+
+        .modal-close {
+            border: 0;
+            background: transparent;
+            font-size: 22px;
+            color: #8798a7;
+        }
+
+        .modal-body {
+            padding: 20px;
+        }
+
+        .modal-footer {
+            padding: 13px 20px;
+            border-top: 1px solid var(--border);
+            display: flex;
+            justify-content: flex-end;
+            gap: 8px;
+        }
+
+        .toast {
+            position: fixed;
+            right: 22px;
+            bottom: 22px;
+            z-index: 5000;
+            padding: 12px 16px;
+            border-radius: 11px;
+            color: white;
+            background: var(--blue-800);
+            box-shadow: 0 10px 30px rgba(20, 55, 90, .18);
+            font-size: 12px;
+        }
+
+        .toast.error {
+            background: var(--danger);
+        }
+
+        .toast.success {
+            background: var(--success);
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* MOBILE */
+        .sidebar-overlay {
+            display: none;
+            position: fixed;
+            inset: 0;
+            background: rgba(11, 39, 67, .35);
+            z-index: 950;
+        }
+
+        @media (max-width: 1050px) {
+            :root {
+                --sidebar: 230px;
+            }
+
+            .stats {
+                grid-template-columns: repeat(2, 1fr);
+            }
+
+            .dashboard-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .profile-grid {
+                grid-template-columns: 1fr;
+            }
+        }
+
+        @media (max-width: 800px) {
+            .sidebar {
+                transform: translateX(-100%);
+                transition: transform .22s ease;
+            }
+
+            .sidebar.open {
+                transform: translateX(0);
+            }
+
+            .sidebar-overlay.show {
+                display: block;
+            }
+
+            .main {
+                margin-left: 0;
+            }
+
+            .mobile-menu {
+                display: block;
+            }
+
+            .content {
+                padding: 20px 15px;
+            }
+
+            .topbar {
+                padding: 0 15px;
+            }
+
+            .announcement-grid,
+            .meeting-grid,
+            .faculty-grid,
+            .messages-layout {
+                grid-template-columns: 1fr;
+            }
+
+            .conversation-panel {
+                border-right: 0;
+                border-bottom: 1px solid var(--border);
+            }
+
+            .conversation-list {
+                max-height: 220px;
+            }
+
+            .chat-messages {
+                min-height: 350px;
+            }
+        }
+
+        @media (max-width: 560px) {
+            .stats {
+                grid-template-columns: 1fr;
+            }
+
+            .welcome {
+                padding: 21px;
+            }
+
+            .welcome-decoration {
+                display: none;
+            }
+
+            .section-head {
+                align-items: flex-start;
+                flex-direction: column;
+            }
+
+            .search {
+                width: 100%;
+                min-width: 0;
+            }
+
+            .form-grid {
+                grid-template-columns: 1fr;
+            }
+
+            .form-group.full {
+                grid-column: auto;
+            }
+
+            .topbar .page-subtitle {
+                display: none;
+            }
+
+            .topbar-actions .user-top-name {
+                display: none;
+            }
+        }
+        /* =========================================================
+   CAPSU CONNECT STUDENT
+   MESSAGES - SAME DESIGN AS FACULTY
+   DESIGN ONLY
+   DO NOT MODIFY student.js
+========================================================= */
+
+
+/* =========================================================
+   CONVERSATION LIST
+========================================================= */
+
+.conversation-list {
+
+    flex: 1;
+
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding: 0;
+
+    background: #ffffff;
+
+}
+
+
+/* =========================================================
+   CONVERSATION ITEM
+========================================================= */
+
+.conversation {
+
+    width: 100%;
+
+    min-height: 78px;
+
+    padding: 12px 14px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 11px;
+
+    /*
+        Important for <button>.
+    */
+
+    margin: 0;
+
+    border: 0;
+
+    border-bottom:
+        1px solid #edf1f5;
+
+    border-radius: 0;
+
+    outline: none;
+
+    background: #ffffff;
+
+    color: #111827;
+
+    font-family: inherit;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+    transition:
+        background .15s ease;
+
+}
+
+
+/* =========================================================
+   HOVER
+========================================================= */
+
+.conversation:hover {
+
+    background:
+        #f5f9fd;
+
+}
+
+
+/* =========================================================
+   ACTIVE CONVERSATION
+========================================================= */
+
+.conversation.active {
+
+    background:
+        #edf6ff;
+
+    border-left:
+        3px solid #1769c2;
+
+    padding-left:
+        11px;
+
+}
+
+
+/* =========================================================
+   SENDER PROFILE AVATAR
+========================================================= */
+
+.conversation-avatar {
+
+    width: 44px;
+
+    height: 44px;
+
+    min-width: 44px;
+
+    flex: 0 0 44px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background:
+        #eaf4fd;
+
+    border:
+        1px solid #cfe4f7;
+
+    color:
+        #1769c2;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+    line-height: 1;
+
+}
+
+
+/* =========================================================
+   CONVERSATION CONTENT
+========================================================= */
+
+.conversation-content {
+
+    flex: 1;
+
+    min-width: 0;
+
+    width: 0;
+
+}
+
+
+/* =========================================================
+   TOP ROW
+========================================================= */
+
+.conversation-top {
+
+    width: 100%;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: space-between;
+
+    gap: 8px;
+
+}
+
+
+/* =========================================================
+   SENDER NAME
+========================================================= */
+
+.conversation-name {
+
+    min-width: 0;
+
+    flex: 1;
+
+    display: block;
+
+    overflow: hidden;
+
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+
+    color:
+        #111827;
+
+    font-size: 12px;
+
+    line-height: 1.3;
+
+    font-weight: 750;
+
+}
+
+
+/* =========================================================
+   DATE
+========================================================= */
+
+.conversation-time {
+
+    flex: 0 0 auto;
+
+    color:
+        #94a3b8;
+
+    font-size: 8px;
+
+    line-height: 1;
+
+    white-space: nowrap;
+
+}
+
+
+/* =========================================================
+   MESSAGE PREVIEW
+========================================================= */
+
+.conversation-preview {
+
+    width: 100%;
+
+    min-width: 0;
+
+    margin-top: 4px;
+
+    overflow: hidden;
+
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+
+    color:
+        #64748b;
+
+    font-size: 10px;
+
+    line-height: 1.3;
+
+}
+
+
+/* =========================================================
+   ROLE
+========================================================= */
+
+.conversation-role {
+
+    display: inline-block;
+
+    margin-top: 3px;
+
+    color:
+        #1769c2;
+
+    font-size: 7px;
+
+    line-height: 1;
+
+    font-weight: 800;
+
+    text-transform: uppercase;
+
+    letter-spacing: .03em;
+
+}
+
+
+/* =========================================================
+   UNREAD CONVERSATION
+========================================================= */
+
+.conversation.unread {
+
+    background:
+        #f8fbff;
+
+}
+
+
+.conversation.unread
+.conversation-name {
+
+    color:
+        #0f3f78;
+
+    font-weight: 850;
+
+}
+
+
+.conversation.unread
+.conversation-preview {
+
+    color:
+        #526b80;
+
+    font-weight: 600;
+
+}
+
+
+/* =========================================================
+   UNREAD COUNT
+========================================================= */
+
+.conversation-unread {
+
+    min-width: 18px;
+
+    height: 18px;
+
+    padding:
+        0 5px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    border-radius: 20px;
+
+    background:
+        #1769c2;
+
+    color:
+        #ffffff;
+
+    font-size: 8px;
+
+    font-weight: 800;
+
+}
+
+
+/* =========================================================
+   CHAT HEADER
+========================================================= */
+
+.chat-header {
+
+    min-height: 70px;
+
+    padding:
+        0 18px;
+
+    display: flex;
+
+    align-items: center;
+
+    gap: 11px;
+
+    border-bottom:
+        1px solid #e1e8ef;
+
+    background:
+        #ffffff;
+
+}
+
+
+/* =========================================================
+   CHAT HEADER AVATAR
+========================================================= */
+
+.chat-avatar {
+
+    width: 42px;
+
+    height: 42px;
+
+    min-width: 42px;
+
+    flex: 0 0 42px;
+
+    display: flex;
+
+    align-items: center;
+
+    justify-content: center;
+
+    border-radius: 50%;
+
+    background:
+        #eaf4fd;
+
+    border:
+        1px solid #cfe4f7;
+
+    color:
+        #1769c2;
+
+    font-size: 12px;
+
+    font-weight: 800;
+
+}
+
+
+/* =========================================================
+   CHAT NAME
+========================================================= */
+
+#chatName {
+
+    min-width: 0;
+
+    overflow: hidden;
+
+    white-space: nowrap;
+
+    text-overflow: ellipsis;
+
+    color:
+        #111827;
+
+    font-size: 14px;
+
+    font-weight: 750;
+
+}
+
+
+/* =========================================================
+   CHAT MESSAGE AREA
+========================================================= */
+
+.chat-messages {
+
+    flex: 1;
+
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding:
+        18px;
+
+    background:
+        #ffffff;
+
+}
+
+
+/* =========================================================
+   MESSAGE LIST
+========================================================= */
+
+.message-list {
+
+    display: flex;
+
+    flex-direction: column;
+
+    gap: 9px;
+
+}
+
+
+/* =========================================================
+   MESSAGE ROW
+========================================================= */
+
+.message-row {
+
+    display: flex;
+
+    justify-content: flex-start;
+
+    width: 100%;
+
+}
+
+
+.message-row.mine {
+
+    justify-content: flex-end;
+
+}
+
+
+/* =========================================================
+   FLEXIBLE CHAT BUBBLE
+========================================================= */
+
+.message-bubble {
+
+    width: fit-content;
+
+    min-width: 0;
+
+    max-width:
+        min(520px, 70%);
+
+    padding:
+        8px 11px;
+
+    border-radius:
+        5px 13px 13px 13px;
+
+    background:
+        #eef7fc;
+
+    color:
+        #263238;
+
+    font-size:
+        12px;
+
+    line-height:
+        1.45;
+
+    overflow-wrap:
+        anywhere;
+
+    word-break:
+        break-word;
+
+}
+
+
+/* =========================================================
+   MY CHAT BUBBLE
+========================================================= */
+
+.message-row.mine
+.message-bubble {
+
+    background:
+        #1769c2;
+
+    color:
+        #ffffff;
+
+    border-radius:
+        13px 5px 13px 13px;
+
+}
+
+
+/* =========================================================
+   MESSAGE SENDER NAME
+========================================================= */
+
+.message-bubble
+.message-sender {
+
+    display:
+        block;
+
+    margin-bottom:
+        3px;
+
+    color:
+        #1769c2;
+
+    font-size:
+        9px;
+
+    font-weight:
+        800;
+
+}
+
+
+.message-row.mine
+.message-bubble
+.message-sender {
+
+    color:
+        #dbeafe;
+
+}
+
+
+/* =========================================================
+   MESSAGE TEXT
+========================================================= */
+
+.message-text {
+
+    display:
+        block;
+
+    white-space:
+        pre-wrap;
+
+    overflow-wrap:
+        anywhere;
+
+    word-break:
+        break-word;
+
+    color:
+        inherit;
+
+}
+
+
+/* =========================================================
+   MESSAGE TIME
+========================================================= */
+
+.message-time {
+
+    display:
+        block;
+
+    margin-top:
+        4px;
+
+    text-align:
+        right;
+
+    color:
+        #718096;
+
+    font-size:
+        8px;
+
+}
+
+
+.message-row.mine
+.message-time {
+
+    color:
+        #dbeafe;
+
+}
+
+
+/* =========================================================
+   CHAT SCROLLBAR
+========================================================= */
+
+.chat-messages::-webkit-scrollbar,
+.conversation-list::-webkit-scrollbar {
+
+    width:
+        6px;
+
+}
+
+
+.chat-messages::-webkit-scrollbar-thumb,
+.conversation-list::-webkit-scrollbar-thumb {
+
+    background:
+        #cbd5e1;
+
+    border-radius:
+        10px;
+
+}
+
+
+.chat-messages::-webkit-scrollbar-track,
+.conversation-list::-webkit-scrollbar-track {
+
+    background:
+        transparent;
+
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 800px) {
+
+    .conversation {
+
+        min-height:
+            68px;
+
+        padding:
+            10px 11px;
+
+    }
+
+
+    .conversation-avatar {
+
+        width:
+            40px;
+
+        height:
+            40px;
+
+        min-width:
+            40px;
+
+        flex-basis:
+            40px;
+
+    }
+
+
+    .conversation-name {
+
+        font-size:
+            11px;
+
+    }
+
+
+    .conversation-preview {
+
+        font-size:
+            9px;
+
+    }
+
+
+    .conversation-role {
+
+        font-size:
+            6px;
+
+    }
+
+
+    .conversation-time {
+
+        font-size:
+            7px;
+
+    }
+
+
+    .message-bubble {
+
+        max-width:
+            82%;
+
+    }
+
+
+}/* =========================================================
+   STUDENT MESSAGES
+   FIX SENDER PROFILE ALIGNMENT
+   CSS ONLY
+========================================================= */
+
+
+/* =========================================================
+   CONVERSATION LIST
+========================================================= */
+
+.conversation-list {
+
+    width: 100%;
+
+    flex: 1;
+
+    min-height: 0;
+
+    overflow-y: auto;
+
+    padding: 0;
+
+    background: #ffffff;
+
+}
+
+
+/* =========================================================
+   CONVERSATION ITEM
+========================================================= */
+
+/*
+   IMPORTANT:
+   Force horizontal layout.
+
+   This fixes the problem where:
+
+   Avatar
+   Name
+   Message
+
+   were appearing vertically.
+*/
+
+.conversation {
+
+    width: 100% !important;
+
+    min-height: 76px;
+
+    display: flex !important;
+
+    flex-direction: row !important;
+
+    align-items: center !important;
+
+    justify-content: flex-start !important;
+
+    gap: 10px;
+
+    padding: 10px 12px !important;
+
+    margin: 0 !important;
+
+    border: 0 !important;
+
+    border-bottom:
+        1px solid #edf1f5 !important;
+
+    border-radius: 0 !important;
+
+    background: #ffffff;
+
+    color: #111827;
+
+    text-align: left;
+
+    cursor: pointer;
+
+    box-sizing: border-box;
+
+    appearance: none;
+
+    -webkit-appearance: none;
+
+}
+
+
+/* =========================================================
+   HOVER
+========================================================= */
+
+.conversation:hover {
+
+    background:
+        #f6faff !important;
+
+}
+
+
+/* =========================================================
+   ACTIVE
+========================================================= */
+
+.conversation.active {
+
+    background:
+        #edf6ff !important;
+
+    border-left:
+        3px solid #1769c2 !important;
+
+    padding-left:
+        9px !important;
+
+}
+
+
+/* =========================================================
+   AVATAR
+========================================================= */
+
+.conversation-avatar {
+
+    width: 38px !important;
+
+    height: 38px !important;
+
+    min-width: 38px !important;
+
+    max-width: 38px !important;
+
+    flex: 0 0 38px !important;
+
+    display: flex !important;
+
+    align-items: center !important;
+
+    justify-content: center !important;
+
+    border-radius: 50% !important;
+
+    background: #eaf4ff !important;
+
+    border:
+        1px solid #d2e6f7 !important;
+
+    color: #1769c2 !important;
+
+    font-size: 10px !important;
+
+    font-weight: 800 !important;
+
+    line-height: 1 !important;
+
+    padding: 0 !important;
+
+    margin: 0 !important;
+
+}
+
+
+/* =========================================================
+   CONTENT
+
+   Supports both possible structures:
+
+   .conversation-content
+   .conversation-details
+========================================================= */
+
+.conversation-content,
+.conversation-details {
+
+    flex: 1 !important;
+
+    min-width: 0 !important;
+
+    width: auto !important;
+
+    display: flex !important;
+
+    flex-direction: column !important;
+
+    justify-content: center !important;
+
+    overflow: hidden;
+
+}
+
+
+/* =========================================================
+   TOP ROW
+========================================================= */
+
+.conversation-top {
+
+    width: 100% !important;
+
+    min-width: 0;
+
+    display: flex !important;
+
+    flex-direction: row !important;
+
+    align-items: center !important;
+
+    justify-content: space-between !important;
+
+    gap: 7px;
+
+}
+
+
+/* =========================================================
+   NAME
+========================================================= */
+
+.conversation-name {
+
+    min-width: 0 !important;
+
+    flex: 1 !important;
+
+    display: block !important;
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+    color: #111827 !important;
+
+    font-size: 11px !important;
+
+    font-weight: 750 !important;
+
+    line-height: 1.25 !important;
+
+    white-space: nowrap !important;
+
+    overflow: hidden !important;
+
+    text-overflow: ellipsis !important;
+
+}
+
+
+/* =========================================================
+   DATE / TIME
+========================================================= */
+
+.conversation-time {
+
+    flex: 0 0 auto !important;
+
+    margin: 0 !important;
+
+    padding: 0 !important;
+
+    color: #94a3b8 !important;
+
+    font-size: 7px !important;
+
+    line-height: 1 !important;
+
+    white-space: nowrap !important;
+
+}
+
+
+/* =========================================================
+   MESSAGE PREVIEW
+========================================================= */
+
+.conversation-preview {
+
+    display: block !important;
+
+    width: 100% !important;
+
+    min-width: 0 !important;
+
+    margin:
+        3px 0 0 !important;
+
+    padding: 0 !important;
+
+    color: #64748b !important;
+
+    font-size: 9px !important;
+
+    line-height: 1.3 !important;
+
+    white-space: nowrap !important;
+
+    overflow: hidden !important;
+
+    text-overflow: ellipsis !important;
+
+}
+
+
+/* =========================================================
+   ROLE
+========================================================= */
+
+.conversation-role {
+
+    display: block !important;
+
+    margin:
+        3px 0 0 !important;
+
+    padding: 0 !important;
+
+    color: #1769c2 !important;
+
+    font-size: 6px !important;
+
+    font-weight: 800 !important;
+
+    line-height: 1 !important;
+
+    text-transform: uppercase !important;
+
+    letter-spacing: .04em;
+
+}
+
+
+/* =========================================================
+   UNREAD
+========================================================= */
+
+.conversation-unread {
+
+    flex: 0 0 auto !important;
+
+    min-width: 16px !important;
+
+    width: 16px !important;
+
+    height: 16px !important;
+
+    display: flex !important;
+
+    align-items: center !important;
+
+    justify-content: center !important;
+
+    border-radius: 50% !important;
+
+    background: #1769c2 !important;
+
+    color: white !important;
+
+    font-size: 7px !important;
+
+    font-weight: 800 !important;
+
+}
+
+
+/* =========================================================
+   UNREAD CONVERSATION
+========================================================= */
+
+.conversation.unread {
+
+    background:
+        #f7fbff !important;
+
+}
+
+
+.conversation.unread
+.conversation-name {
+
+    color:
+        #0f3f78 !important;
+
+    font-weight:
+        850 !important;
+
+}
+
+
+/* =========================================================
+   REMOVE OLD BUTTON TEXT SPACING
+========================================================= */
+
+.conversation > * {
+
+    box-sizing:
+        border-box;
+
+}
+
+
+/* =========================================================
+   MOBILE
+========================================================= */
+
+@media (max-width: 800px) {
+
+    .conversation {
+
+        min-height:
+            64px;
+
+        padding:
+            9px 10px !important;
+
+        gap:
+            9px;
+
+    }
+
+
+    .conversation-avatar {
+
+        width:
+            36px !important;
+
+        height:
+            36px !important;
+
+        min-width:
+            36px !important;
+
+        max-width:
+            36px !important;
+
+        flex-basis:
+            36px !important;
+
+    }
+
+
+    .conversation-name {
+
+        font-size:
+            10px !important;
+
+    }
+
+
+    .conversation-preview {
+
+        font-size:
+            8px !important;
+
+    }
+
+
+    .conversation-role {
+
+        font-size:
+            5.5px !important;
+
+    }
+
+
+    .conversation-time {
+
+        font-size:
+            6px !important;
+
+    }
+
+}
+    
+
+/* =========================================================
+   FINAL STUDENT MESSAGES REDESIGN
+   DESIGN ONLY — student.js is intentionally untouched.
+   This overrides older conversation rules in this file.
+========================================================= */
+
+#section-messages .messages-layout {
+    display: grid !important;
+    grid-template-columns: 320px minmax(0, 1fr) !important;
+    min-height: 620px !important;
+    height: calc(100vh - 210px) !important;
+    max-height: 760px !important;
+    overflow: hidden !important;
+    background: #fff !important;
+    border: 1px solid #dfe7ee !important;
+    border-radius: 18px !important;
+    box-shadow: 0 12px 32px rgba(15, 45, 75, .07) !important;
+}
+
+#section-messages .conversation-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    background: #fff !important;
+    border-right: 1px solid #e8eef3 !important;
+}
+
+#section-messages .conversation-header {
+    min-height: 70px !important;
+    padding: 0 18px !important;
+    border-bottom: 1px solid #edf2f6 !important;
+    background: #fff !important;
+}
+
+#section-messages .conversation-header strong {
+    font-size: 15px !important;
+    font-weight: 800 !important;
+    color: #102e50 !important;
+}
+
+#section-messages .conversation-header small {
+    margin-top: 3px !important;
+    font-size: 9px !important;
+    color: #94a3b8 !important;
+}
+
+#section-messages .small-primary {
+    width: 34px !important;
+    height: 34px !important;
+    border-radius: 10px !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+    border: 0 !important;
+    box-shadow: 0 5px 12px rgba(23, 105, 194, .16) !important;
+}
+
+#section-messages .conversation-search {
+    margin: 12px !important;
+    padding: 0 !important;
+    height: 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 6px !important;
+    border: 1px solid #e0e8ef !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+}
+
+#section-messages .conversation-search span {
+    margin-left: 11px !important;
+    color: #94a3b8 !important;
+}
+
+#section-messages .conversation-search input {
+    height: 100% !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+}
+
+#section-messages #conversationList {
+    flex: 1 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    padding: 4px 0 !important;
+    background: #fff !important;
+}
+
+#section-messages #conversationList::-webkit-scrollbar {
+    width: 5px;
+}
+
+#section-messages #conversationList::-webkit-scrollbar-thumb {
+    background: #d3dee8;
+    border-radius: 20px;
+}
+
+/* Supports the current generated conversation markup. */
+#section-messages #conversationList .conversation,
+#section-messages #conversationList .conversation-item {
+    width: 100% !important;
+    min-height: 72px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 9px 13px !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    gap: 10px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eef2f6 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #172033 !important;
+    text-align: left !important;
+    box-shadow: none !important;
+    appearance: none !important;
+    -webkit-appearance: none !important;
+}
+
+#section-messages #conversationList .conversation:hover,
+#section-messages #conversationList .conversation-item:hover {
+    background: #f7fbff !important;
+}
+
+#section-messages #conversationList .conversation.active,
+#section-messages #conversationList .conversation-item.active {
+    background: #eef6ff !important;
+    border-left: 3px solid #1769c2 !important;
+    padding-left: 10px !important;
+}
+
+/* Sender profile / initials */
+#section-messages #conversationList .conversation-avatar {
+    width: 38px !important;
+    height: 38px !important;
+    min-width: 38px !important;
+    max-width: 38px !important;
+    flex: 0 0 38px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    background: #eaf4ff !important;
+    border: 1px solid #cfe3f4 !important;
+    color: #1769c2 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+#section-messages #conversationList .conversation-content,
+#section-messages #conversationList .conversation-details {
+    flex: 1 !important;
+    min-width: 0 !important;
+    width: auto !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    overflow: hidden !important;
+}
+
+#section-messages #conversationList .conversation-top {
+    width: 100% !important;
+    min-width: 0 !important;
+    display: flex !important;
+    flex-direction: row !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    gap: 6px !important;
+    margin: 0 !important;
+    padding: 0 !important;
+}
+
+#section-messages #conversationList .conversation-name {
+    min-width: 0 !important;
+    flex: 1 !important;
+    display: block !important;
+    margin: 0 !important;
+    padding: 0 !important;
+    color: #17324d !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+    line-height: 1.25 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+#section-messages #conversationList .conversation-time {
+    flex: 0 0 auto !important;
+    margin: 0 !important;
+    color: #9aa8b6 !important;
+    font-size: 7px !important;
+    line-height: 1 !important;
+    white-space: nowrap !important;
+}
+
+#section-messages #conversationList .conversation-preview {
+    width: 100% !important;
+    min-width: 0 !important;
+    margin: 3px 0 0 !important;
+    padding: 0 !important;
+    color: #718096 !important;
+    font-size: 9px !important;
+    line-height: 1.3 !important;
+    white-space: nowrap !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+}
+
+#section-messages #conversationList .conversation-role {
+    display: block !important;
+    margin: 3px 0 0 !important;
+    padding: 0 !important;
+    color: #1769c2 !important;
+    font-size: 6px !important;
+    font-weight: 800 !important;
+    line-height: 1 !important;
+    letter-spacing: .04em !important;
+    text-transform: uppercase !important;
+}
+
+#section-messages #conversationList .conversation-unread {
+    flex: 0 0 auto !important;
+    min-width: 17px !important;
+    width: 17px !important;
+    height: 17px !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    border-radius: 50% !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+    font-size: 7px !important;
+    font-weight: 800 !important;
+}
+
+/* Right panel */
+#section-messages .chat-panel {
+    min-width: 0 !important;
+    min-height: 0 !important;
+    display: flex !important;
+    flex-direction: column !important;
+    background: #fff !important;
+}
+
+#section-messages .chat-header {
+    min-height: 70px !important;
+    padding: 0 18px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 11px !important;
+    border-bottom: 1px solid #e5ebf1 !important;
+    background: #fff !important;
+}
+
+#section-messages .chat-avatar {
+    width: 40px !important;
+    height: 40px !important;
+    min-width: 40px !important;
+    flex: 0 0 40px !important;
+    border-radius: 50% !important;
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    background: #eaf4ff !important;
+    border: 1px solid #cfe3f4 !important;
+    color: #1769c2 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+}
+
+#section-messages .chat-header strong,
+#section-messages #chatName {
+    color: #102e50 !important;
+    font-size: 14px !important;
+    font-weight: 800 !important;
+}
+
+#section-messages .chat-messages {
+    flex: 1 !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    padding: 20px 24px !important;
+    background: #f8fafc !important;
+}
+
+#section-messages .message-row {
+    display: flex !important;
+    width: 100% !important;
+    justify-content: flex-start !important;
+    margin: 3px 0 !important;
+}
+
+#section-messages .message-row.mine {
+    justify-content: flex-end !important;
+}
+
+#section-messages .message-bubble {
+    width: fit-content !important;
+    min-width: 0 !important;
+    max-width: min(560px, 72%) !important;
+    padding: 8px 11px !important;
+    border-radius: 5px 14px 14px 14px !important;
+    background: #fff !important;
+    border: 1px solid #e1e8ef !important;
+    color: #263238 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    box-shadow: 0 2px 5px rgba(15,23,42,.035) !important;
+}
+
+#section-messages .message-row.mine .message-bubble {
+    background: #1769c2 !important;
+    border-color: #1769c2 !important;
+    color: #fff !important;
+    border-radius: 14px 5px 14px 14px !important;
+}
+
+#section-messages .message-sender {
+    display: block !important;
+    margin-bottom: 3px !important;
+    color: #1769c2 !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+}
+
+#section-messages .message-row.mine .message-sender {
+    color: #dbeafe !important;
+}
+
+#section-messages .message-text {
+    display: block !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+    word-break: break-word !important;
+    color: inherit !important;
+}
+
+#section-messages .message-time {
+    display: block !important;
+    margin-top: 4px !important;
+    text-align: right !important;
+    color: #94a3b8 !important;
+    font-size: 8px !important;
+}
+
+#section-messages .message-row.mine .message-time {
+    color: #dbeafe !important;
+}
+
+#section-messages .message-form {
+    min-height: 64px !important;
+    padding: 9px 12px !important;
+    display: flex !important;
+    align-items: center !important;
+    gap: 8px !important;
+    border-top: 1px solid #e3eaf1 !important;
+    background: #fff !important;
+}
+
+#section-messages .message-form input {
+    flex: 1 !important;
+    min-width: 0 !important;
+    height: 42px !important;
+    padding: 0 13px !important;
+    border: 1px solid #d9e3ec !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+    font-size: 12px !important;
+}
+
+#section-messages .message-form .btn.primary {
+    height: 42px !important;
+    min-width: 70px !important;
+    border-radius: 10px !important;
+    background: #1769c2 !important;
+}
+
+@media (max-width: 800px) {
+
+    #section-messages .messages-layout {
+        grid-template-columns: 1fr !important;
+        height: calc(100vh - 155px) !important;
+        min-height: 500px !important;
+    }
+
+    #section-messages .conversation-panel {
+        display: none !important;
+    }
+
+    #section-messages .chat-messages {
+        padding: 15px 11px !important;
+    }
+
+    #section-messages .message-bubble {
+        max-width: 84% !important;
+    }
+}
+
+</style>
+</head>
+
+<body>
+
+<div class="app">
+
+    <aside
+        id="sidebar"
+        class="sidebar"
+    >
+
+        <div class="brand">
+            <div class="brand-mark">C</div>
+
+            <div>
+                <strong>CAPSU Connect</strong>
+                <span>Student Portal</span>
+            </div>
+        </div>
+
+        <div class="side-profile">
+
+            <div class="side-profile-row">
+
+                <div
+                    id="sideAvatar"
+                    class="avatar"
+                >
+                    ST
+                </div>
+
+                <div style="min-width:0">
+                    <div
+                        id="sideName"
+                        class="name"
+                    >
+                        Student
+                    </div>
+
+                    <div
+                        id="sideDepartment"
+                        class="role"
+                    >
+                        Student
+                    </div>
+                </div>
+
+            </div>
+
+        </div>
+
+        <nav class="nav">
+
+            <div class="nav-label">Workspace</div>
+
+            <button
+                type="button"
+                class="nav-item active"
+                data-section="dashboard"
+            >
+                <span class="nav-icon">⌂</span>
+                <span class="nav-text">Dashboard</span>
+            </button>
+
+            <button
+                type="button"
+                class="nav-item"
+                data-section="announcements"
+            >
+                <span class="nav-icon">◫</span>
+                <span class="nav-text">Announcements</span>
+            </button>
+
+            <button
+                type="button"
+                class="nav-item"
+                data-section="meetings"
+            >
+                <span class="nav-icon">◉</span>
+                <span class="nav-text">Meetings</span>
+                <span
+                    id="meetingBadge"
+                    class="nav-badge"
+                >
+                    0
+                </span>
+            </button>
+
+            <button
+                type="button"
+                class="nav-item"
+                data-section="faculty"
+            >
+                <span class="nav-icon">♙</span>
+                <span class="nav-text">Faculty</span>
+            </button>
+
+            <button
+                type="button"
+                class="nav-item"
+                data-section="messages"
+            >
+                <span class="nav-icon">✉</span>
+                <span class="nav-text">Messages</span>
+            </button>
+
+            <div class="nav-label">Account</div>
+
+            <button
+                type="button"
+                class="nav-item"
+                data-section="profile"
+            >
+                <span class="nav-icon">◎</span>
+                <span class="nav-text">My Profile</span>
+            </button>
+
+        </nav>
+
+        <div class="side-bottom">
+
+            <button
+                id="logoutButton"
+                class="logout"
+                type="button"
+            >
+                Sign out
+            </button>
+
+        </div>
+
+    </aside>
+
+    <div
+        id="sidebarOverlay"
+        class="sidebar-overlay"
+    ></div>
+
+    <main class="main">
+
+        <header class="topbar">
+
+            <div class="topbar-left">
+
+                <button
+                    id="mobileMenu"
+                    class="mobile-menu"
+                    type="button"
+                    aria-label="Open navigation"
+                >
+                    ☰
+                </button>
+
+                <div>
+                    <h1
+                        id="pageTitle"
+                        class="page-title"
+                    >
+                        Dashboard
+                    </h1>
+
+                    <div class="page-subtitle">
+                        CAPSU Connect Student Portal
+                    </div>
+                </div>
+
+            </div>
+
+            <div class="topbar-actions">
+
+                <button
+                    id="notificationButton"
+                    class="icon-button"
+                    type="button"
+                    title="Announcements"
+                    aria-label="Announcements"
+                >
+                    ♢
+                </button>
+
+                <div
+                    id="headerInitials"
+                    class="avatar"
+                >
+                    ST
+                </div>
+
+            </div>
+
+        </header>
+
+        <div class="content">
+
+            <!-- DASHBOARD -->
+
+            <section
+                id="section-dashboard"
+                class="page-section active"
+            >
+
+                <div class="welcome">
+
+                    <h1>
+                        Welcome back,
+                        <span id="dashboardName">
+                            Student
+                        </span>
+                    </h1>
+
+                    <p>
+                        Stay connected with announcements,
+                        faculty, meetings and your academic community.
+                    </p>
+
+                    <div
+                        class="welcome-decoration"
+                        aria-hidden="true"
+                    >
+                        <span>✦</span>
+                        <small>STUDENT HUB</small>
+                    </div>
+
+                </div>
+
+                <div class="stats">
+
+                    <div class="card stat">
+
+                        <div class="stat-top">
+                            <span class="stat-label">
+                                Announcements
+                            </span>
+
+                            <span class="stat-icon">
+                                ◫
+                            </span>
+                        </div>
+
+                        <div
+                            id="statAnnouncements"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="card stat">
+
+                        <div class="stat-top">
+                            <span class="stat-label">
+                                Meetings
+                            </span>
+
+                            <span class="stat-icon">
+                                ◉
+                            </span>
+                        </div>
+
+                        <div
+                            id="statMeetings"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="card stat">
+
+                        <div class="stat-top">
+                            <span class="stat-label">
+                                Messages
+                            </span>
+
+                            <span class="stat-icon">
+                                ✉
+                            </span>
+                        </div>
+
+                        <div
+                            id="statMessages"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                    <div class="card stat">
+
+                        <div class="stat-top">
+                            <span class="stat-label">
+                                Faculty
+                            </span>
+
+                            <span class="stat-icon">
+                                ♙
+                            </span>
+                        </div>
+
+                        <div
+                            id="statFaculty"
+                            class="stat-value"
+                        >
+                            0
+                        </div>
+
+                    </div>
+
+                </div>
+
+                <div class="dashboard-grid">
+
+                    <div class="card">
+
+                        <div class="card-head">
+
+                            <div>
+                                <h3>Latest announcements</h3>
+                                <p>Updates from CAPSU Connect</p>
+                            </div>
+
+                            <button
+                                id="dashboardAnnouncementRefresh"
+                                class="btn small"
+                                type="button"
+                            >
+                                Refresh
+                            </button>
+
+                        </div>
+
+                        <div
+                            id="dashboardAnnouncements"
+                            class="list"
+                        >
+                            <div class="loading">
+                                Loading announcements...
+                            </div>
+                        </div>
+
+                    </div>
+
+                    <div class="card">
+
+                        <div class="card-head">
+
+                            <div>
+                                <h3>Upcoming meetings</h3>
+                                <p>Your scheduled sessions</p>
+                            </div>
+
+                            <button
+                                id="dashboardMeetingRefresh"
+                                class="btn small"
+                                type="button"
+                            >
+                                Refresh
+                            </button>
+
+                        </div>
+
+                        <div
+                            id="dashboardMeetings"
+                            class="list"
+                        >
+                            <div class="loading">
+                                Loading meetings...
+                            </div>
+                        </div>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- ANNOUNCEMENTS -->
+
+            <section
+                id="section-announcements"
+                class="page-section"
+            >
+
+                <div class="section-head">
+
+                    <div>
+                        <h2>Announcements</h2>
+                        <p>
+                            Official updates and notices from CAPSU.
+                        </p>
+                    </div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+                        <input
+                            id="announcementSearch"
+                            class="search"
+                            type="search"
+                            placeholder="Search announcements..."
+                        >
+
+                        <button
+                            id="announcementRefresh"
+                            class="btn"
+                            type="button"
+                        >
+                            Refresh
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div
+                    id="announcementsList"
+                    class="announcement-grid"
+                >
+                    <div class="card empty">
+                        Loading announcements...
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- MEETINGS -->
+
+            <section
+                id="section-meetings"
+                class="page-section"
+            >
+
+                <div class="section-head">
+
+                    <div>
+                        <h2>Meetings</h2>
+                        <p>
+                            Join your scheduled online meetings.
+                        </p>
+                    </div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+                        <input
+                            id="meetingSearch"
+                            class="search"
+                            type="search"
+                            placeholder="Search meetings..."
+                        >
+
+                        <button
+                            id="meetingRefresh"
+                            class="btn"
+                            type="button"
+                        >
+                            Refresh
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div
+                    id="meetingList"
+                    class="meeting-grid"
+                >
+                    <div class="card empty">
+                        Loading meetings...
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- FACULTY -->
+
+            <section
+                id="section-faculty"
+                class="page-section"
+            >
+
+                <div class="section-head">
+
+                    <div>
+                        <h2>Faculty</h2>
+                        <p>
+                            Browse active faculty members and contact them.
+                        </p>
+                    </div>
+
+                    <div style="display:flex;gap:8px;flex-wrap:wrap">
+
+                        <input
+                            id="facultySearch"
+                            class="search"
+                            type="search"
+                            placeholder="Search faculty..."
+                        >
+
+                        <button
+                            id="facultyRefresh"
+                            class="btn"
+                            type="button"
+                        >
+                            Refresh
+                        </button>
+
+                    </div>
+
+                </div>
+
+                <div
+                    id="facultyList"
+                    class="faculty-grid"
+                >
+                    <div class="card empty">
+                        Loading faculty...
+                    </div>
+                </div>
+
+            </section>
+
+            <!-- MESSAGES -->
+
+            <section
+                id="section-messages"
+                class="page-section"
+            >
+
+                <div class="section-head">
+
+                    <div>
+                        <h2>Messages</h2>
+                        <p>
+                            Communicate directly with faculty.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="card messages-layout">
+
+                    <aside class="conversation-panel">
+
+                        <div class="conversation-header">
+
+                            <div>
+                                <strong>Conversations</strong>
+                                <small>Your faculty chats</small>
+                            </div>
+
+                            <button
+                                id="newMessageButton"
+                                class="small-primary"
+                                type="button"
+                                title="New message"
+                                aria-label="New message"
+                            >
+                                +
+                            </button>
+
+                        </div>
+
+                        <div class="conversation-search">
+
+                            <span>⌕</span>
+
+                            <input
+                                id="conversationSearch"
+                                type="search"
+                                placeholder="Search conversations..."
+                                autocomplete="off"
+                            >
+
+                        </div>
+
+                        <div
+                            id="conversationList"
+                            class="conversation-list"
+                        >
+                            <div class="empty">
+                                Loading conversations...
+                            </div>
+                        </div>
+
+                    </aside>
+
+                    <div class="chat-panel">
+
+                        <div class="chat-header">
+
+                            <div
+                                id="chatAvatar"
+                                class="avatar"
+                                style="width:34px;height:34px;border-radius:10px"
+                            >
+                                ?
+                            </div>
+
+                            <strong
+                                id="chatName"
+                            >
+                                Select a conversation
+                            </strong>
+
+                        </div>
+
+                        <div
+                            id="chatEmpty"
+                            class="chat-placeholder"
+                        >
+
+                            <div class="placeholder-icon">
+                                💬
+                            </div>
+
+                            <h3>
+                                Your messages
+                            </h3>
+
+                            <p>
+                                Select a conversation to start chatting.
+                            </p>
+
+                        </div>
+
+                        <div
+                            id="chatWindow"
+                            class="chat-messages hidden"
+                        >
+
+                            <div
+                                id="messageList"
+                                class="message-list"
+                            ></div>
+
+                        </div>
+
+                        <form
+                            id="messageForm"
+                            class="message-form"
+                        >
+
+                            <input
+                                id="messageInput"
+                                type="text"
+                                placeholder="Write a message..."
+                                autocomplete="off"
+                            >
+
+                            <button
+                                class="btn primary"
+                                type="submit"
+                            >
+                                Send
+                            </button>
+
+                        </form>
+
+                    </div>
+
+                </div>
+
+            </section>
+
+            <!-- PROFILE -->
+
+            <section
+                id="section-profile"
+                class="page-section"
+            >
+
+                <div class="section-head">
+
+                    <div>
+                        <h2>My Profile</h2>
+                        <p>
+                            Manage your student information.
+                        </p>
+                    </div>
+
+                </div>
+
+                <div class="profile-grid">
+
+                    <div class="card profile-summary">
+
+                        <div
+                            id="profileAvatar"
+                            class="profile-big-avatar"
+                        >
+                            ST
+                        </div>
+
+                        <h2
+                            id="profileDisplayName"
+                        >
+                            Student
+                        </h2>
+
+                        <p>
+                            Student Account
+                        </p>
+
+                        <p
+                            id="profileDisplayEmail"
+                        >
+                            —
+                        </p>
+
+                    </div>
+
+                    <form
+                        id="profileForm"
+                        class="card profile-form"
+                    >
+
+                        <div class="form-grid">
+
+                            <div class="form-group">
+
+                                <label for="profileFirstName">
+                                    First name
+                                </label>
+
+                                <input
+                                    id="profileFirstName"
+                                    type="text"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileLastName">
+                                    Last name
+                                </label>
+
+                                <input
+                                    id="profileLastName"
+                                    type="text"
+                                    required
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileEmail">
+                                    Email
+                                </label>
+
+                                <input
+                                    id="profileEmail"
+                                    type="email"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileUsername">
+                                    Username
+                                </label>
+
+                                <input
+                                    id="profileUsername"
+                                    type="text"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileCampus">
+                                    Campus
+                                </label>
+
+                                <input
+                                    id="profileCampus"
+                                    type="text"
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileDepartment">
+                                    Department
+                                </label>
+
+                                <input
+                                    id="profileDepartment"
+                                    type="text"
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileCourse">
+                                    Course
+                                </label>
+
+                                <input
+                                    id="profileCourse"
+                                    type="text"
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileYearLevel">
+                                    Year level
+                                </label>
+
+                                <input
+                                    id="profileYearLevel"
+                                    type="text"
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileSection">
+                                    Section
+                                </label>
+
+                                <input
+                                    id="profileSection"
+                                    type="text"
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileStudentId">
+                                    Student ID
+                                </label>
+
+                                <input
+                                    id="profileStudentId"
+                                    type="text"
+                                    readonly
+                                >
+
+                            </div>
+
+                            <div class="form-group">
+
+                                <label for="profileStatus">
+                                    Account status
+                                </label>
+
+                                <input
+                                    id="profileStatus"
+                                    type="text"
+                                    readonly
+                                >
+
+                            </div>
+
+                        </div>
+
+                        <div class="profile-actions">
+
+                            <button
+                                class="btn primary"
+                                type="submit"
+                            >
+                                Save changes
+                            </button>
+
+                        </div>
+
+                    </form>
+
+                </div>
+
+            </section>
+
+        </div>
+
+    </main>
+
+</div>
+
+<!-- NEW MESSAGE MODAL -->
+
+<div
+    id="conversationModal"
+    class="modal hidden"
+    role="dialog"
+    aria-modal="true"
+    aria-labelledby="messageModalTitle"
+>
+
+    <div class="modal-card">
+
+        <div class="modal-head">
+
+            <h3 id="messageModalTitle">
+                New message
+            </h3>
+
+            <button
+                class="modal-close"
+                type="button"
+                data-close-modal="conversationModal"
+                aria-label="Close"
+            >
+                ×
+            </button>
+
+        </div>
+
+        <form
+            id="newConversationForm"
+        >
+
+            <div class="modal-body">
+
+                <div class="form-group">
+
+                    <label for="facultySelect">
+                        Faculty
+                    </label>
+
+                    <select
+                        id="facultySelect"
+                        required
+                    >
+
+                        <option value="">
+                            Select faculty...
+                        </option>
+
+                    </select>
+
+                </div>
+
+                <div
+                    class="form-group"
+                    style="margin-top:15px"
+                >
+
+                    <label for="newConversationMessage">
+                        Message
+                    </label>
+
+                    <textarea
+                        id="newConversationMessage"
+                        rows="5"
+                        placeholder="Write your message..."
+                        required
+                    ></textarea>
+
+                </div>
+
+            </div>
+
+            <div class="modal-footer">
+
+                <button
+                    type="button"
+                    class="btn"
+                    data-close-modal="conversationModal"
+                >
+                    Cancel
+                </button>
+
+                <button
+                    type="submit"
+                    class="btn primary"
+                >
+                    Send message
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+<div id="toast"></div>
+
+<script src="/student/js/student.js"></script>
+
+<script>
+"use strict";
+
+/*
+ * UI compatibility layer.
+ * This only connects the rebuilt HTML to the existing student.js.
+ * It does NOT create or change any API endpoint.
+ */
+
+(function () {
+
+    window.setText =
+        window.setText ||
+        function (id, value) {
+
+            const element =
+                document.getElementById(id);
+
+            if (element) {
+                element.textContent =
+                    value ?? "";
+            }
+
+        };
+
+
+    function call(name, ...args) {
+
+        if (
+            typeof window[name] ===
+            "function"
+        ) {
+
+            return window[name](
+                ...args
+            );
+
+        }
+
+    }
+
+
+    function closeSidebar() {
+
+        document
+            .getElementById("sidebar")
+            ?.classList.remove("open");
+
+        document
+            .getElementById("sidebarOverlay")
+            ?.classList.remove("show");
+
+    }
+
+
+    function updatePageTitle(
+        section
+    ) {
+
+        const titles = {
+
+            dashboard:
+                [
+                    "Dashboard",
+                    "Your CAPSU Connect overview"
+                ],
+
+            announcements:
+                [
+                    "Announcements",
+                    "Official CAPSU updates and notices"
+                ],
+
+            meetings:
+                [
+                    "Meetings",
+                    "Your online meetings and sessions"
+                ],
+
+            faculty:
+                [
+                    "Faculty",
+                    "Connect with active faculty members"
+                ],
+
+            messages:
+                [
+                    "Messages",
+                    "Your faculty conversations"
+                ],
+
+            profile:
+                [
+                    "My Profile",
+                    "Manage your student information"
+                ]
+
+        };
+
+
+        const data =
+            titles[section] ||
+            titles.dashboard;
+
+
+        const title =
+            document.getElementById(
+                "pageTitle"
+            );
+
+
+        const subtitle =
+            document.querySelector(
+                ".page-subtitle"
+            );
+
+
+        if (title) {
+            title.textContent =
+                data[0];
+        }
+
+
+        if (subtitle) {
+            subtitle.textContent =
+                data[1];
+        }
+
+    }
+
+
+    /*
+     * Navigation
+     */
+
+    document.addEventListener(
+        "DOMContentLoaded",
+        function () {
+
+            document
+                .querySelectorAll(
+                    ".nav-item[data-section]"
+                )
+                .forEach(
+                    button => {
+
+                        button.addEventListener(
+                            "click",
+                            function () {
+
+                                const section =
+                                    button.dataset.section;
+
+                                call(
+                                    "showSection",
+                                    section
+                                );
+
+                                updatePageTitle(
+                                    section
+                                );
+
+                                closeSidebar();
+
+                            }
+                        );
+
+                    }
+                );
+
+
+            /*
+             * Mobile menu
+             */
+
+            const menu =
+                document.getElementById(
+                    "mobileMenu"
+                );
+
+            const close =
+                document.getElementById(
+                    "closeSidebar"
+                );
+
+            const overlay =
+                document.getElementById(
+                    "sidebarOverlay"
+                );
+
+
+            if (menu) {
+
+                menu.addEventListener(
+                    "click",
+                    function () {
+
+                        document
+                            .getElementById(
+                                "sidebar"
+                            )
+                            ?.classList.add(
+                                "open"
+                            );
+
+                        overlay
+                            ?.classList.add(
+                                "show"
+                            );
+
+                    }
+                );
+
+            }
+
+
+            if (close) {
+
+                close.addEventListener(
+                    "click",
+                    closeSidebar
+                );
+
+            }
+
+
+            if (overlay) {
+
+                overlay.addEventListener(
+                    "click",
+                    closeSidebar
+                );
+
+            }
+
+
+            /*
+             * Logout
+             */
+
+            const logout =
+                document.getElementById(
+                    "logoutButton"
+                );
+
+
+            if (logout) {
+
+                logout.addEventListener(
+                    "click",
+                    function () {
+
+                        call(
+                            "logout"
+                        );
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * Refresh
+             */
+
+            const refreshMap = {
+
+                dashboardAnnouncementRefresh:
+                    "loadDashboardAnnouncements",
+
+                dashboardMeetingRefresh:
+                    "loadDashboardMeetings",
+
+                announcementRefresh:
+                    "loadAnnouncements",
+
+                meetingRefresh:
+                    "loadMeetings",
+
+                facultyRefresh:
+                    "loadFaculty"
+
+            };
+
+
+            Object.entries(
+                refreshMap
+            )
+            .forEach(
+                ([id, functionName]) => {
+
+                    const element =
+                        document.getElementById(
+                            id
+                        );
+
+
+                    if (element) {
+
+                        element.addEventListener(
+                            "click",
+                            function () {
+
+                                call(
+                                    functionName
+                                );
+
+                            }
+                        );
+
+                    }
+
+                }
+            );
+
+
+            /*
+             * Search
+             */
+
+            const announcementSearch =
+                document.getElementById(
+                    "announcementSearch"
+                );
+
+
+            if (announcementSearch) {
+
+                announcementSearch.addEventListener(
+                    "input",
+                    function () {
+
+                        call(
+                            "renderAnnouncements"
+                        );
+
+                    }
+                );
+
+            }
+
+
+            const meetingSearch =
+                document.getElementById(
+                    "meetingSearch"
+                );
+
+
+            if (meetingSearch) {
+
+                meetingSearch.addEventListener(
+                    "input",
+                    function () {
+
+                        call(
+                            "renderMeetings"
+                        );
+
+                    }
+                );
+
+            }
+
+
+            const facultySearch =
+                document.getElementById(
+                    "facultySearch"
+                );
+
+
+            if (facultySearch) {
+
+                facultySearch.addEventListener(
+                    "input",
+                    function () {
+
+                        call(
+                            "renderFaculty"
+                        );
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * Notifications
+             */
+
+            const notifications =
+                document.getElementById(
+                    "notificationButton"
+                );
+
+
+            if (notifications) {
+
+                notifications.addEventListener(
+                    "click",
+                    function () {
+
+                        call(
+                            "showSection",
+                            "announcements"
+                        );
+
+                        updatePageTitle(
+                            "announcements"
+                        );
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * Profile
+             */
+
+            const profile =
+                document.getElementById(
+                    "profileForm"
+                );
+
+
+            if (profile) {
+
+                profile.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        if (
+                            typeof window.updateProfile ===
+                            "function"
+                        ) {
+
+                            window.updateProfile(
+                                event
+                            );
+
+                        }
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * New conversation
+             */
+
+            const newMessage =
+                document.getElementById(
+                    "newMessageButton"
+                );
+
+
+            if (newMessage) {
+
+                newMessage.addEventListener(
+                    "click",
+                    function () {
+
+                        if (
+                            typeof window.openNewConversation ===
+                            "function"
+                        ) {
+
+                            window.openNewConversation();
+
+                        } else {
+
+                            const modal =
+                                document.getElementById(
+                                    "conversationModal"
+                                );
+
+                            if (modal) {
+
+                                modal.classList.remove(
+                                    "hidden"
+                                );
+
+                                modal.classList.add(
+                                    "active"
+                                );
+
+                            }
+
+                        }
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * Existing conversation message
+             */
+
+            const messageForm =
+                document.getElementById(
+                    "messageForm"
+                );
+
+
+            if (messageForm) {
+
+                messageForm.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+
+                        if (
+                            typeof window.sendMessage ===
+                            "function"
+                        ) {
+
+                            window.sendMessage(
+                                event
+                            );
+
+                        } else if (
+                            typeof window.sendConversationMessage ===
+                            "function"
+                        ) {
+
+                            window.sendConversationMessage(
+                                event
+                            );
+
+                        }
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * New conversation form
+             */
+
+            const newConversationForm =
+                document.getElementById(
+                    "newConversationForm"
+                );
+
+
+            if (newConversationForm) {
+
+                newConversationForm.addEventListener(
+                    "submit",
+                    function (event) {
+
+                        event.preventDefault();
+
+
+                        if (
+                            typeof window.createConversation ===
+                            "function"
+                        ) {
+
+                            window.createConversation(
+                                event
+                            );
+
+                        } else if (
+                            typeof window.sendNewMessage ===
+                            "function"
+                        ) {
+
+                            window.sendNewMessage(
+                                event
+                            );
+
+                        }
+
+                    }
+                );
+
+            }
+
+
+            /*
+             * Modal close buttons
+             */
+
+            document
+                .querySelectorAll(
+                    "[data-close-modal]"
+                )
+                .forEach(
+                    button => {
+
+                        button.addEventListener(
+                            "click",
+                            function () {
+
+                                const id =
+                                    button.dataset
+                                        .closeModal;
+
+
+                                const modal =
+                                    document.getElementById(
+                                        id
+                                    );
+
+
+                                if (modal) {
+
+                                    modal.classList.add(
+                                        "hidden"
+                                    );
+
+                                    modal.classList.remove(
+                                        "active"
+                                    );
+
+                                }
+
+
+                                call(
+                                    "closeModal",
+                                    id
+                                );
+
+                            }
+                        );
+
+                    }
+                );
+
+
+            /*
+             * Conversation search.
+             * We filter visible conversation buttons
+             * without requiring another API call.
+             */
+
+            const conversationSearch =
+                document.getElementById(
+                    "conversationSearch"
+                );
+
+
+            if (conversationSearch) {
+
+                conversationSearch.addEventListener(
+                    "input",
+                    function () {
+
+                        const query =
+                            conversationSearch.value
+                                .trim()
+                                .toLowerCase();
+
+
+                        document
+                            .querySelectorAll(
+                                "#conversationList .conversation"
+                            )
+                            .forEach(
+                                item => {
+
+                                    item.style.display =
+                                        !query ||
+                                        item.textContent
+                                            .toLowerCase()
+                                            .includes(
+                                                query
+                                            )
+                                            ? ""
+                                            : "none";
+
+                                }
+                            );
+
+                    }
+                );
+
+            }
+
+        }
+    );
+
+
+    /*
+     * Keep page title synchronized when
+     * existing student.js calls showSection().
+     */
+
+    const originalShowSection =
+        window.showSection;
+
+
+    if (
+        typeof originalShowSection ===
+        "function"
+    ) {
+
+        window.showSection =
+            function (section) {
+
+                const result =
+                    originalShowSection(
+                        section
+                    );
+
+                updatePageTitle(
+                    section
+                );
+
+                return result;
+
+            };
+
+    }
+
+})();
+</script>
+
+</body>
+</html>

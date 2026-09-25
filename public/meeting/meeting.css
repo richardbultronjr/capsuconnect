@@ -1,0 +1,1327 @@
+* {
+    box-sizing: border-box;
+}
+
+
+html,
+body {
+
+    width: 100%;
+    height: 100%;
+
+    margin: 0;
+    padding: 0;
+
+}
+
+
+body {
+
+    font-family:
+        Inter,
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background:
+        #0b1220;
+
+    color:
+        #ffffff;
+
+    overflow:
+        hidden;
+
+}
+
+
+button {
+
+    font-family:
+        inherit;
+
+}
+
+
+.hidden {
+
+    display:
+        none !important;
+
+}
+
+
+/*
+=========================================================
+APP
+=========================================================
+*/
+
+.meeting-app {
+
+    width: 100%;
+    height: 100vh;
+
+    display: flex;
+
+    flex-direction: column;
+
+    background:
+        #0b1220;
+
+}
+
+
+/*
+=========================================================
+HEADER
+=========================================================
+*/
+
+.meeting-header {
+
+    height:
+        72px;
+
+    flex-shrink:
+        0;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        space-between;
+
+    padding:
+        0 22px;
+
+    background:
+        #111827;
+
+    border-bottom:
+        1px solid #263244;
+
+    z-index:
+        20;
+
+}
+
+
+.brand {
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    gap:
+        12px;
+
+    min-width:
+        0;
+
+}
+
+
+.brand-logo {
+
+    width:
+        42px;
+
+    height:
+        42px;
+
+    border-radius:
+        12px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    background:
+        #2563eb;
+
+    color:
+        #ffffff;
+
+    font-size:
+        22px;
+
+    font-weight:
+        800;
+
+}
+
+
+.brand-name {
+
+    font-size:
+        16px;
+
+    font-weight:
+        700;
+
+}
+
+
+.meeting-title {
+
+    margin-top:
+        3px;
+
+    color:
+        #94a3b8;
+
+    font-size:
+        13px;
+
+    max-width:
+        500px;
+
+    white-space:
+        nowrap;
+
+    overflow:
+        hidden;
+
+    text-overflow:
+        ellipsis;
+
+}
+
+
+.header-actions {
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    gap:
+        12px;
+
+}
+
+
+/*
+=========================================================
+CONNECTION
+=========================================================
+*/
+
+.connection-status {
+
+    padding:
+        7px 11px;
+
+    border-radius:
+        999px;
+
+    font-size:
+        12px;
+
+    font-weight:
+        600;
+
+}
+
+
+.connection-status.connecting {
+
+    background:
+        rgba(234,179,8,.15);
+
+    color:
+        #facc15;
+
+}
+
+
+.connection-status.connected {
+
+    background:
+        rgba(34,197,94,.15);
+
+    color:
+        #4ade80;
+
+}
+
+
+.connection-status.error {
+
+    background:
+        rgba(239,68,68,.15);
+
+    color:
+        #f87171;
+
+}
+
+
+/*
+=========================================================
+MAIN
+=========================================================
+*/
+
+.meeting-main {
+
+    flex:
+        1;
+
+    min-height:
+        0;
+
+    position:
+        relative;
+
+}
+
+
+/*
+=========================================================
+STATE SCREEN
+=========================================================
+*/
+
+.state-screen {
+
+    position:
+        absolute;
+
+    inset:
+        0;
+
+    display:
+        flex;
+
+    flex-direction:
+        column;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    text-align:
+        center;
+
+    padding:
+        30px;
+
+}
+
+
+.state-screen h2 {
+
+    margin:
+        18px 0 8px;
+
+    font-size:
+        24px;
+
+}
+
+
+.state-screen p {
+
+    margin:
+        0;
+
+    color:
+        #94a3b8;
+
+    max-width:
+        500px;
+
+    line-height:
+        1.6;
+
+}
+
+
+/*
+=========================================================
+SPINNER
+=========================================================
+*/
+
+.spinner {
+
+    width:
+        48px;
+
+    height:
+        48px;
+
+    border:
+        4px solid #334155;
+
+    border-top-color:
+        #3b82f6;
+
+    border-radius:
+        50%;
+
+    animation:
+        spin .8s linear infinite;
+
+}
+
+
+@keyframes spin {
+
+    to {
+
+        transform:
+            rotate(360deg);
+
+    }
+
+}
+
+
+/*
+=========================================================
+ERROR
+=========================================================
+*/
+
+.error-icon {
+
+    width:
+        58px;
+
+    height:
+        58px;
+
+    border-radius:
+        50%;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    background:
+        rgba(239,68,68,.15);
+
+    color:
+        #f87171;
+
+    font-size:
+        28px;
+
+    font-weight:
+        800;
+
+}
+
+
+/*
+=========================================================
+MEETING SCREEN
+=========================================================
+*/
+
+.meeting-screen {
+
+    position:
+        absolute;
+
+    inset:
+        0;
+
+    background:
+        #020617;
+
+}
+
+
+/*
+=========================================================
+VIDEO GRID
+=========================================================
+*/
+
+.video-grid {
+
+    position:
+        absolute;
+
+    inset:
+        0;
+
+    padding:
+        18px;
+
+    display:
+        grid;
+
+    grid-template-columns:
+        repeat(
+            auto-fit,
+            minmax(
+                280px,
+                1fr
+            )
+        );
+
+    grid-auto-rows:
+        minmax(
+            200px,
+            1fr
+        );
+
+    gap:
+        12px;
+
+    overflow:
+        auto;
+
+    padding-bottom:
+        110px;
+
+}
+
+
+/*
+=========================================================
+VIDEO CONTAINER
+=========================================================
+*/
+
+.video-container,
+.remote-video-container {
+
+    position:
+        relative;
+
+    min-height:
+        220px;
+
+    overflow:
+        hidden;
+
+    border-radius:
+        14px;
+
+    background:
+        #111827;
+
+    border:
+        1px solid #263244;
+
+    box-shadow:
+        0 10px 30px
+        rgba(
+            0,
+            0,
+            0,
+            .25
+        );
+
+}
+
+
+/*
+=========================================================
+VIDEO
+=========================================================
+*/
+
+.meeting-video {
+
+    width:
+        100%;
+
+    height:
+        100%;
+
+    min-height:
+        220px;
+
+    display:
+        block;
+
+    object-fit:
+        cover;
+
+    background:
+        #111827;
+
+}
+
+
+/*
+=========================================================
+LOCAL VIDEO
+=========================================================
+*/
+
+.local-video-container {
+
+    background:
+        #111827;
+
+}
+
+
+/*
+=========================================================
+VIDEO LABEL
+=========================================================
+*/
+
+.video-label {
+
+    position:
+        absolute;
+
+    left:
+        10px;
+
+    bottom:
+        10px;
+
+    padding:
+        5px 9px;
+
+    border-radius:
+        7px;
+
+    background:
+        rgba(
+            0,
+            0,
+            0,
+            .65
+        );
+
+    color:
+        #ffffff;
+
+    font-size:
+        11px;
+
+    font-weight:
+        700;
+
+}
+
+
+/*
+=========================================================
+VIDEO STATUS
+=========================================================
+*/
+
+.video-status {
+
+    position:
+        absolute;
+
+    right:
+        10px;
+
+    bottom:
+        10px;
+
+    width:
+        27px;
+
+    height:
+        27px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    border-radius:
+        50%;
+
+    background:
+        rgba(
+            0,
+            0,
+            0,
+            .65
+        );
+
+    font-size:
+        12px;
+
+}
+
+
+/*
+=========================================================
+EMPTY MEETING
+=========================================================
+*/
+
+.empty-meeting {
+
+    position:
+        absolute;
+
+    left:
+        50%;
+
+    top:
+        50%;
+
+    transform:
+        translate(
+            -50%,
+            -50%
+        );
+
+    width:
+        min(
+            400px,
+            calc(
+                100% - 40px
+            )
+        );
+
+    padding:
+        25px;
+
+    text-align:
+        center;
+
+    border-radius:
+        15px;
+
+    background:
+        rgba(
+            15,
+            23,
+            42,
+            .88
+        );
+
+    border:
+        1px solid #263244;
+
+    z-index:
+        5;
+
+}
+
+
+.empty-meeting-icon {
+
+    font-size:
+        42px;
+
+    margin-bottom:
+        10px;
+
+}
+
+
+.empty-meeting h2 {
+
+    margin:
+        0 0 8px;
+
+    font-size:
+        18px;
+
+}
+
+
+.empty-meeting p {
+
+    margin:
+        0;
+
+    color:
+        #94a3b8;
+
+    font-size:
+        12px;
+
+    line-height:
+        1.6;
+
+}
+
+
+/*
+=========================================================
+CONTROLS
+=========================================================
+*/
+
+.meeting-controls {
+
+    position:
+        absolute;
+
+    left:
+        50%;
+
+    bottom:
+        20px;
+
+    transform:
+        translateX(
+            -50%
+        );
+
+    z-index:
+        100;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    gap:
+        10px;
+
+    padding:
+        10px 12px;
+
+    border:
+        1px solid #334155;
+
+    border-radius:
+        18px;
+
+    background:
+        rgba(
+            15,
+            23,
+            42,
+            .94
+        );
+
+    box-shadow:
+        0 15px 40px
+        rgba(
+            0,
+            0,
+            0,
+            .35
+        );
+
+    backdrop-filter:
+        blur(12px);
+
+}
+
+
+/*
+=========================================================
+CONTROL BUTTON
+=========================================================
+*/
+
+.control-button {
+
+    width:
+        46px;
+
+    height:
+        46px;
+
+    border:
+        0;
+
+    border-radius:
+        50%;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    justify-content:
+        center;
+
+    background:
+        #273449;
+
+    color:
+        #ffffff;
+
+    font-size:
+        18px;
+
+    cursor:
+        pointer;
+
+    transition:
+        background .15s ease,
+        transform .15s ease;
+
+}
+
+
+.control-button:hover {
+
+    background:
+        #3b4d66;
+
+    transform:
+        translateY(-1px);
+
+}
+
+
+.control-button.off {
+
+    background:
+        #7f1d1d;
+
+}
+
+
+.control-button.leave-control {
+
+    background:
+        #dc2626;
+
+}
+
+
+.control-button.leave-control:hover {
+
+    background:
+        #b91c1c;
+
+}
+
+
+/*
+=========================================================
+PARTICIPANT COUNTER
+=========================================================
+*/
+
+.participant-counter {
+
+    position:
+        absolute;
+
+    right:
+        18px;
+
+    bottom:
+        20px;
+
+    z-index:
+        100;
+
+    height:
+        42px;
+
+    padding:
+        0 13px;
+
+    display:
+        flex;
+
+    align-items:
+        center;
+
+    gap:
+        7px;
+
+    border:
+        1px solid #334155;
+
+    border-radius:
+        11px;
+
+    background:
+        rgba(
+            15,
+            23,
+            42,
+            .94
+        );
+
+    color:
+        #cbd5e1;
+
+    font-size:
+        12px;
+
+}
+
+
+/*
+=========================================================
+HOST PANEL
+=========================================================
+*/
+
+.host-panel {
+
+    position:
+        fixed;
+
+    right:
+        20px;
+
+    top:
+        92px;
+
+    z-index:
+        300;
+
+    padding:
+        14px;
+
+    border:
+        1px solid #374151;
+
+    border-radius:
+        12px;
+
+    background:
+        rgba(
+            17,
+            24,
+            39,
+            .96
+        );
+
+    box-shadow:
+        0 15px 40px
+        rgba(
+            0,
+            0,
+            0,
+            .45
+        );
+
+}
+
+
+.host-panel-title {
+
+    margin-bottom:
+        10px;
+
+    color:
+        #cbd5e1;
+
+    font-size:
+        12px;
+
+    font-weight:
+        700;
+
+    text-transform:
+        uppercase;
+
+    letter-spacing:
+        .05em;
+
+}
+
+
+/*
+=========================================================
+BUTTONS
+=========================================================
+*/
+
+.btn {
+
+    border:
+        0;
+
+    border-radius:
+        9px;
+
+    padding:
+        10px 15px;
+
+    cursor:
+        pointer;
+
+    font-size:
+        13px;
+
+    font-weight:
+        700;
+
+}
+
+
+.btn-primary {
+
+    background:
+        #2563eb;
+
+    color:
+        #ffffff;
+
+}
+
+
+.btn-danger {
+
+    background:
+        #dc2626;
+
+    color:
+        #ffffff;
+
+}
+
+
+.btn-danger:hover {
+
+    background:
+        #b91c1c;
+
+}
+
+
+/*
+=========================================================
+MEETING INFO
+=========================================================
+*/
+
+.meeting-info {
+
+    position:
+        fixed;
+
+    left:
+        20px;
+
+    top:
+        92px;
+
+    z-index:
+        200;
+
+    display:
+        flex;
+
+    gap:
+        20px;
+
+    padding:
+        10px 14px;
+
+    border:
+        1px solid #374151;
+
+    border-radius:
+        10px;
+
+    background:
+        rgba(
+            17,
+            24,
+            39,
+            .94
+        );
+
+    color:
+        #cbd5e1;
+
+    font-size:
+        12px;
+
+}
+
+
+.meeting-info strong {
+
+    margin-right:
+        5px;
+
+    color:
+        #64748b;
+
+}
+
+
+/*
+=========================================================
+MOBILE
+=========================================================
+*/
+
+@media (max-width: 700px) {
+
+    .meeting-header {
+
+        height:
+            62px;
+
+        padding:
+            0 12px;
+
+    }
+
+
+    .brand-logo {
+
+        width:
+            36px;
+
+        height:
+            36px;
+
+        border-radius:
+            9px;
+
+        font-size:
+            18px;
+
+    }
+
+
+    .brand-name {
+
+        font-size:
+            14px;
+
+    }
+
+
+    .meeting-title {
+
+        max-width:
+            180px;
+
+    }
+
+
+    .connection-status {
+
+        display:
+            none;
+
+    }
+
+
+    .video-grid {
+
+        padding:
+            10px;
+
+        padding-bottom:
+            95px;
+
+        grid-template-columns:
+            1fr;
+
+        grid-auto-rows:
+            230px;
+
+    }
+
+
+    .video-container,
+    .remote-video-container {
+
+        min-height:
+            210px;
+
+    }
+
+
+    .meeting-video {
+
+        min-height:
+            210px;
+
+    }
+
+
+    .meeting-controls {
+
+        bottom:
+            12px;
+
+        padding:
+            8px;
+
+        gap:
+            7px;
+
+    }
+
+
+    .control-button {
+
+        width:
+            42px;
+
+        height:
+            42px;
+
+        font-size:
+            16px;
+
+    }
+
+
+    .participant-counter {
+
+        right:
+            10px;
+
+        top:
+            74px;
+
+        bottom:
+            auto;
+
+    }
+
+
+    .meeting-info {
+
+        left:
+            10px;
+
+        right:
+            10px;
+
+        top:
+            72px;
+
+        justify-content:
+            space-between;
+
+    }
+
+}

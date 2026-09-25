@@ -1,0 +1,204 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        Video Interview - CAPSU Connect
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/css/style.css"
+    >
+
+    <link
+        rel="stylesheet"
+        href="/css/video.css"
+    >
+
+</head>
+
+<body>
+
+<div class="video-page">
+
+    <header class="video-header">
+
+        <div class="video-brand">
+
+            <div class="brand-icon">
+                CC
+            </div>
+
+            <div>
+
+                <strong>
+                    CAPSU Connect
+                </strong>
+
+                <span>
+                    Video Interview
+                </span>
+
+            </div>
+
+        </div>
+
+
+        <div class="room-information">
+
+            <span>
+                Room
+            </span>
+
+            <strong id="roomIdDisplay">
+                —
+            </strong>
+
+        </div>
+
+    </header>
+
+
+    <main class="video-container">
+
+
+        <div class="video-grid">
+
+
+            <!-- REMOTE -->
+
+            <div class="video-box remote-video-box">
+
+                <video
+                    id="remoteVideo"
+                    autoplay
+                    playsinline
+                ></video>
+
+                <div class="video-label">
+                    Interview Participant
+                </div>
+
+                <div
+                    id="remotePlaceholder"
+                    class="video-placeholder"
+                >
+                    <div class="video-avatar">
+                        ?
+                    </div>
+
+                    <span>
+                        Waiting for participant...
+                    </span>
+                </div>
+
+            </div>
+
+
+            <!-- LOCAL -->
+
+            <div class="video-box local-video-box">
+
+                <video
+                    id="localVideo"
+                    autoplay
+                    muted
+                    playsinline
+                ></video>
+
+                <div class="video-label">
+                    You
+                </div>
+
+            </div>
+
+        </div>
+
+
+        <!-- ROOM JOIN -->
+
+        <div
+            id="joinPanel"
+            class="join-panel"
+        >
+
+            <h2>
+                Join Interview
+            </h2>
+
+            <p>
+                Enter the interview room code.
+            </p>
+
+            <input
+                type="text"
+                id="roomInput"
+                placeholder="INTERVIEW-001"
+            >
+
+            <button
+                id="joinRoomButton"
+                class="primary-button"
+            >
+                Join Interview
+            </button>
+
+        </div>
+
+
+        <!-- CONTROLS -->
+
+        <div class="video-controls">
+
+            <button
+                id="micButton"
+                class="video-control"
+            >
+                🎤
+            </button>
+
+            <button
+                id="cameraButton"
+                class="video-control"
+            >
+                📷
+            </button>
+
+            <button
+                id="endButton"
+                class="video-control end-call"
+            >
+                ☎
+            </button>
+
+        </div>
+
+
+        <div
+            id="videoStatus"
+            class="video-status"
+        >
+            Camera not started
+        </div>
+
+    </main>
+
+</div>
+
+
+<script src="/socket.io/socket.io.js"></script>
+
+<script src="/js/video.js"></script>
+
+</body>
+
+</html>

@@ -1,0 +1,211 @@
+* {
+    box-sizing: border-box;
+}
+
+html,
+body {
+    margin: 0;
+    min-height: 100%;
+}
+
+body {
+
+    font-family:
+        Arial,
+        Helvetica,
+        sans-serif;
+
+    background:
+        linear-gradient(
+            135deg,
+            #eef9ff,
+            #e0f2ff
+        );
+
+    color: #173b61;
+}
+
+.pending-page {
+
+    min-height: 100vh;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+
+    padding: 20px;
+}
+
+.pending-card {
+
+    width: 100%;
+
+    max-width: 440px;
+
+    min-height: 650px;
+
+    background: rgba(
+        255,
+        255,
+        255,
+        .97
+    );
+
+    border-radius: 28px;
+
+    padding:
+        38px 25px 25px;
+
+    text-align: center;
+
+    display: flex;
+
+    flex-direction: column;
+
+    align-items: center;
+
+    box-shadow:
+        0 20px 60px
+        rgba(
+            20,
+            70,
+            120,
+            .12
+        );
+}
+
+.university {
+
+    font-size: 15px;
+
+    font-weight: 500;
+
+    letter-spacing: .5px;
+}
+
+.campus {
+
+    margin-top: 4px;
+
+    font-size: 14px;
+
+    font-weight: 800;
+}
+
+.pending-card h1 {
+
+    margin-top: 38px;
+
+    font-size: 28px;
+
+    line-height: 1.25;
+
+    font-weight: 500;
+
+    color: #173b61;
+}
+
+.loader {
+
+    width: 105px;
+
+    height: 105px;
+
+    margin:
+        20px 0 30px;
+
+    display: flex;
+
+    justify-content: center;
+
+    align-items: center;
+}
+
+.loader-ring {
+
+    width: 95px;
+
+    height: 95px;
+
+    border-radius: 50%;
+
+    border:
+        8px solid
+        #d5eafa;
+
+    border-top-color:
+        #1677dc;
+
+    border-right-color:
+        #1677dc;
+
+    animation:
+        spin 1.2s linear infinite;
+}
+
+@keyframes spin {
+
+    to {
+        transform:
+            rotate(360deg);
+    }
+
+}
+
+.pending-card p {
+
+    max-width: 350px;
+
+    margin: 0;
+
+    font-size: 15px;
+
+    line-height: 1.55;
+
+    color: #334e68;
+}
+
+.pending-actions {
+
+    margin-top: 25px;
+}
+
+.login-button {
+
+    display: inline-block;
+
+    padding:
+        12px 20px;
+
+    border-radius: 22px;
+
+    background: #1677dc;
+
+    color: white;
+
+    text-decoration: none;
+
+    font-size: 14px;
+
+    font-weight: 700;
+}
+
+.footer {
+
+    margin-top: auto;
+
+    padding-top: 30px;
+
+    font-size: 12px;
+
+    color: #333;
+}
+
+.footer a {
+
+    color: #333;
+
+    text-decoration: none;
+}

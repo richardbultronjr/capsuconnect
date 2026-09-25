@@ -1,0 +1,1798 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+
+    <meta charset="UTF-8">
+
+    <meta
+        name="viewport"
+        content="width=device-width, initial-scale=1.0"
+    >
+
+    <title>
+        CAPSU Connect - Faculty
+    </title>
+
+    <link
+        rel="stylesheet"
+        href="/faculty/faculty.css"
+    >
+
+</head>
+
+<body>
+
+
+<!-- =========================================================
+     TOP BAR
+========================================================= -->
+
+<header class="topbar">
+
+    <button
+        id="mobileMenu"
+        class="mobile-menu"
+        type="button"
+    >
+        ☰
+    </button>
+
+
+    <div class="brand">
+
+        <div class="logo">
+            CAPSU
+        </div>
+
+        <div>
+
+            <strong>
+                CAPSU Connect
+            </strong>
+
+            <small>
+                Faculty Portal
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <div class="top-actions">
+
+        <button
+            id="notificationButton"
+            class="icon-button"
+            type="button"
+        >
+
+            🔔
+
+            <span
+                id="notificationCount"
+                class="notification-count"
+            >
+                0
+            </span>
+
+        </button>
+
+
+        <div class="user-mini">
+
+            <div
+                id="headerAvatar"
+                class="avatar"
+            >
+                F
+            </div>
+
+            <div>
+
+                <strong id="headerName">
+                    Faculty
+                </strong>
+
+                <small>
+                    Faculty
+                </small>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</header>
+
+
+
+<div class="layout">
+
+
+<!-- =========================================================
+     SIDEBAR
+========================================================= -->
+
+<aside
+    id="sidebar"
+    class="sidebar"
+>
+
+    <div class="sidebar-head">
+
+        <div class="logo">
+            CAPSU
+        </div>
+
+        <div>
+
+            <strong>
+                Faculty Portal
+            </strong>
+
+            <small>
+                CAPSU Connect
+            </small>
+
+        </div>
+
+
+        <button
+            id="closeSidebar"
+            class="close-sidebar"
+            type="button"
+        >
+            ×
+        </button>
+
+    </div>
+
+
+    <div class="profile-mini">
+
+        <div
+            id="sideAvatar"
+            class="avatar large"
+        >
+            F
+        </div>
+
+        <div>
+
+            <strong id="sideName">
+                Faculty
+            </strong>
+
+            <small id="sideDepartment">
+                Faculty Member
+            </small>
+
+        </div>
+
+    </div>
+
+
+    <nav class="navigation">
+
+        <button
+            class="nav-item active"
+            data-section="dashboard"
+            type="button"
+        >
+
+            <span>
+                ⌂
+            </span>
+
+            Dashboard
+
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="announcements"
+            type="button"
+        >
+
+            <span>
+                ▣
+            </span>
+
+            Announcements
+
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="meetings"
+            type="button"
+        >
+
+            <span>
+                ◉
+            </span>
+
+            Meetings
+
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="students"
+            type="button"
+        >
+
+            <span>
+                ♙
+            </span>
+
+            Students
+
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="messages"
+            type="button"
+        >
+
+            <span>
+                ✉
+            </span>
+
+            Messages
+
+        </button>
+
+
+        <button
+            class="nav-item"
+            data-section="profile"
+            type="button"
+        >
+
+            <span>
+                ⚙
+            </span>
+
+            My Profile
+
+        </button>
+
+    </nav>
+
+
+    <button
+        id="logoutButton"
+        class="logout-button"
+        type="button"
+    >
+
+        ↪ Logout
+
+    </button>
+
+</aside>
+
+
+
+<!-- =========================================================
+     MAIN
+========================================================= -->
+
+<main class="main">
+
+
+<!-- =========================================================
+     DASHBOARD
+========================================================= -->
+
+<section
+    id="dashboardSection"
+    class="section active"
+>
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>
+                Faculty Dashboard
+            </h1>
+
+            <p>
+
+                Welcome back,
+
+                <strong id="welcomeName">
+                    Faculty
+                </strong>.
+
+            </p>
+
+        </div>
+
+
+        <button
+            id="dashboardRefresh"
+            class="button primary"
+            type="button"
+        >
+
+            ↻ Refresh
+
+        </button>
+
+    </div>
+
+
+
+    <!-- STATISTICS -->
+
+    <div class="statistics">
+
+        <div class="stat-card">
+
+            <span>
+                Announcements
+            </span>
+
+            <strong id="statAnnouncements">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                My Meetings
+            </span>
+
+            <strong id="statMeetings">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Students
+            </span>
+
+            <strong id="statStudents">
+                0
+            </strong>
+
+        </div>
+
+
+        <div class="stat-card">
+
+            <span>
+                Unread Messages
+            </span>
+
+            <strong id="statMessages">
+                0
+            </strong>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="two-column">
+
+
+        <!-- DASHBOARD ANNOUNCEMENTS -->
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <div>
+
+                    <h2>
+                        Recent Announcements
+                    </h2>
+
+                    <small>
+                        Latest announcements
+                    </small>
+
+                </div>
+
+
+                <button
+                    class="button light"
+                    type="button"
+                    onclick="showSection('announcements')"
+                >
+                    View All
+                </button>
+
+            </div>
+
+
+            <div
+                id="dashboardAnnouncements"
+                class="list"
+            >
+
+                <div class="empty">
+                    Loading announcements...
+                </div>
+
+            </div>
+
+        </div>
+
+
+
+        <!-- DASHBOARD MEETINGS -->
+
+        <div class="card">
+
+            <div class="card-header">
+
+                <div>
+
+                    <h2>
+                        Upcoming Meetings
+                    </h2>
+
+                    <small>
+                        Your scheduled meetings
+                    </small>
+
+                </div>
+
+
+                <button
+                    class="button light"
+                    type="button"
+                    onclick="showSection('meetings')"
+                >
+                    View All
+                </button>
+
+            </div>
+
+
+            <div
+                id="dashboardMeetings"
+                class="list"
+            >
+
+                <div class="empty">
+                    Loading meetings...
+                </div>
+
+            </div>
+
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     ANNOUNCEMENTS
+========================================================= -->
+
+<section
+    id="announcementsSection"
+    class="section"
+>
+
+    <div class="page-header">
+
+        <div>
+
+            <span class="eyebrow">
+                CAMPUS UPDATES
+            </span>
+
+
+            <h2>
+                Announcements
+            </h2>
+
+
+            <p>
+                Create and manage your CAPSU announcements.
+            </p>
+
+        </div>
+
+
+        <div class="page-header-actions">
+
+            <button
+                type="button"
+                class="button primary"
+                onclick="openAnnouncementModal()"
+            >
+
+                + Create Announcement
+
+            </button>
+
+
+            <button
+                id="announcementRefresh"
+                type="button"
+                class="button secondary"
+            >
+
+                ↻ Refresh
+
+            </button>
+
+        </div>
+
+    </div>
+
+
+
+    <!-- SEARCH -->
+
+    <div class="toolbar">
+
+        <div class="search-box">
+
+            <input
+                id="announcementSearch"
+                type="search"
+                placeholder="Search announcements..."
+                autocomplete="off"
+            >
+
+        </div>
+
+    </div>
+
+
+
+    <!-- LIST -->
+
+    <div
+        id="announcementsList"
+        class="announcements-list"
+    >
+
+        <div class="empty">
+            Loading announcements...
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     MEETINGS
+========================================================= -->
+
+<section
+    id="meetingsSection"
+    class="section"
+>
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>
+                Meetings
+            </h1>
+
+            <p>
+                View and manage your meetings.
+            </p>
+
+        </div>
+
+
+        <button
+            class="button primary"
+            type="button"
+            onclick="openMeetingModal()"
+        >
+
+            + Create Meeting
+
+        </button>
+
+    </div>
+
+
+
+    <div class="toolbar">
+
+        <input
+            id="meetingSearch"
+            type="search"
+            placeholder="Search meetings..."
+            autocomplete="off"
+        >
+
+
+        <button
+            id="meetingRefresh"
+            class="button light"
+            type="button"
+        >
+
+            Refresh
+
+        </button>
+
+    </div>
+
+
+
+    <div
+        id="meetingsList"
+        class="cards"
+    >
+
+        <div class="empty">
+            Loading meetings...
+        </div>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     STUDENTS
+========================================================= -->
+
+<section
+    id="studentsSection"
+    class="section"
+>
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>
+                Students
+            </h1>
+
+            <p>
+                View active student accounts.
+            </p>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="toolbar">
+
+        <input
+            id="studentSearch"
+            type="search"
+            placeholder="Search students..."
+            autocomplete="off"
+        >
+
+
+        <button
+            id="studentRefresh"
+            class="button light"
+            type="button"
+        >
+
+            Refresh
+
+        </button>
+
+    </div>
+
+
+
+    <div class="table-container">
+
+        <table>
+
+            <thead>
+
+                <tr>
+
+                    <th>
+                        Student
+                    </th>
+
+                    <th>
+                        Email
+                    </th>
+
+                    <th>
+                        Student ID
+                    </th>
+
+                    <th>
+                        Course
+                    </th>
+
+                    <th>
+                        Year
+                    </th>
+
+                    <th>
+                        Status
+                    </th>
+
+                </tr>
+
+            </thead>
+
+
+            <tbody id="studentsTable">
+
+                <tr>
+
+                    <td
+                        colspan="6"
+                        class="empty"
+                    >
+
+                        Loading students...
+
+                    </td>
+
+                </tr>
+
+            </tbody>
+
+        </table>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     MESSAGES SECTION
+========================================================= -->
+
+<section
+    id="messagesSection"
+    class="section"
+>
+
+    <div class="section-header">
+
+        <div>
+
+            <h1>
+                Messages
+            </h1>
+
+            <p>
+                Communicate with students and other CAPSU users.
+            </p>
+
+        </div>
+
+        <button
+            type="button"
+            class="button primary"
+            onclick="openMessageModal()"
+        >
+
+            + New Message
+
+        </button>
+
+    </div>
+
+
+    <!-- =====================================================
+         MESSAGES APPLICATION
+    ====================================================== -->
+
+    <div class="messages-app">
+
+
+        <!-- =================================================
+             CONVERSATIONS SIDEBAR
+        ================================================== -->
+
+        <aside class="messages-sidebar">
+
+
+            <div class="messages-sidebar-header">
+
+                <div class="messages-sidebar-title">
+
+                    <h2>
+                        Conversations
+                    </h2>
+
+                    <span
+                        id="conversationCount"
+                        class="conversation-count"
+                    >
+                        0
+                    </span>
+
+                </div>
+
+
+                <button
+                    type="button"
+                    class="message-new-button"
+                    onclick="openMessageModal()"
+                    title="New message"
+                >
+
+                    ✎
+
+                </button>
+
+            </div>
+
+
+            <div class="conversation-search">
+
+                <span class="search-icon">
+                    🔍
+                </span>
+
+                <input
+                    id="conversationSearch"
+                    type="text"
+                    placeholder="Search conversations..."
+                    autocomplete="off"
+                >
+
+            </div>
+
+
+            <div
+                id="conversationList"
+                class="conversation-list"
+            >
+
+                <div class="messages-empty">
+                    Loading conversations...
+                </div>
+
+            </div>
+
+        </aside>
+
+
+        <!-- =================================================
+             CHAT PANEL
+        ================================================== -->
+
+        <main class="chat-panel">
+
+
+            <header
+                id="chatHeader"
+                class="chat-header"
+            >
+
+                <div class="chat-user">
+
+                    <div
+                        id="chatAvatar"
+                        class="chat-avatar"
+                    >
+                        ?
+                    </div>
+
+
+                    <div class="chat-user-info">
+
+                        <strong
+                            id="chatTitle"
+                        >
+                            Select a conversation
+                        </strong>
+
+                        <span
+                            id="chatSubtitle"
+                        >
+                            Choose a conversation to start chatting
+                        </span>
+
+                    </div>
+
+                </div>
+
+
+                <div class="chat-header-actions">
+
+                    <button
+                        id="refreshChatButton"
+                        type="button"
+                        class="chat-header-button"
+                        title="Refresh messages"
+                    >
+
+                        ↻
+
+                    </button>
+
+                </div>
+
+            </header>
+
+
+            <div
+                id="chatMessages"
+                class="chat-messages"
+            >
+
+                <div class="chat-placeholder">
+
+                    <div class="chat-placeholder-icon">
+                        💬
+                    </div>
+
+                    <h3>
+                        Your Messages
+                    </h3>
+
+                    <p>
+                        Select a conversation to view your messages.
+                    </p>
+
+                </div>
+
+            </div>
+
+
+            <form
+                id="messageForm"
+                class="message-composer"
+            >
+
+                <textarea
+                    id="messageInput"
+                    rows="1"
+                    maxlength="5000"
+                    placeholder="Write a message..."
+                    autocomplete="off"
+                ></textarea>
+
+
+                <button
+                    id="sendMessageButton"
+                    type="submit"
+                    class="send-message-button"
+                >
+
+                    Send
+
+                </button>
+
+            </form>
+
+        </main>
+
+    </div>
+
+</section>
+
+
+
+<!-- =========================================================
+     PROFILE
+========================================================= -->
+
+<section
+    id="profileSection"
+    class="section"
+>
+
+    <div class="page-header">
+
+        <div>
+
+            <h1>
+                My Profile
+            </h1>
+
+            <p>
+                Manage your faculty information.
+            </p>
+
+        </div>
+
+    </div>
+
+
+
+    <div class="card">
+
+        <form
+            id="profileForm"
+            class="form-grid"
+        >
+
+
+            <label>
+
+                First Name
+
+                <input
+                    id="profileFirstName"
+                    type="text"
+                    required
+                >
+
+            </label>
+
+
+            <label>
+
+                Last Name
+
+                <input
+                    id="profileLastName"
+                    type="text"
+                    required
+                >
+
+            </label>
+
+
+            <label>
+
+                Email
+
+                <input
+                    id="profileEmail"
+                    type="email"
+                    disabled
+                >
+
+            </label>
+
+
+            <label>
+
+                Username
+
+                <input
+                    id="profileUsername"
+                    type="text"
+                    disabled
+                >
+
+            </label>
+
+
+            <label>
+
+                Campus
+
+                <input
+                    id="profileCampus"
+                    type="text"
+                >
+
+            </label>
+
+
+            <label>
+
+                Department
+
+                <input
+                    id="profileDepartment"
+                    type="text"
+                >
+
+            </label>
+
+
+            <label>
+
+                Course
+
+                <input
+                    id="profileCourse"
+                    type="text"
+                >
+
+            </label>
+
+
+            <label>
+
+                Year Level
+
+                <input
+                    id="profileYearLevel"
+                    type="text"
+                >
+
+            </label>
+
+
+            <label>
+
+                Section
+
+                <input
+                    id="profileSection"
+                    type="text"
+                >
+
+            </label>
+
+
+            <label>
+
+                Role
+
+                <input
+                    value="Faculty"
+                    disabled
+                >
+
+            </label>
+
+
+            <label>
+
+                Account Status
+
+                <input
+                    id="profileStatus"
+                    disabled
+                >
+
+            </label>
+
+
+            <div class="form-actions">
+
+                <button
+                    class="button primary"
+                    type="submit"
+                >
+
+                    Save Changes
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</section>
+
+
+</main>
+
+</div>
+
+
+
+<!-- =========================================================
+     ANNOUNCEMENT MODAL
+========================================================= -->
+
+<div
+    id="announcementModal"
+    class="modal"
+>
+
+    <div class="modal-card">
+
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2 id="announcementModalTitle">
+                    Create Announcement
+                </h2>
+
+
+                <small>
+                    Publish an announcement to CAPSU Connect.
+                </small>
+
+            </div>
+
+
+            <button
+                type="button"
+                class="modal-close"
+                onclick="closeModal('announcementModal')"
+            >
+
+                ×
+
+            </button>
+
+        </div>
+
+
+
+        <form
+            id="announcementForm"
+        >
+
+
+            <input
+                type="hidden"
+                id="announcementId"
+                value=""
+            >
+
+
+            <div class="modal-body">
+
+
+                <label>
+
+                    Announcement Title
+
+                    <input
+                        id="announcementTitle"
+                        name="title"
+                        type="text"
+                        maxlength="255"
+                        placeholder="Enter announcement title"
+                        required
+                    >
+
+                </label>
+
+
+
+                <label>
+
+                    Announcement Content
+
+                    <textarea
+                        id="announcementContent"
+                        name="content"
+                        rows="7"
+                        maxlength="5000"
+                        placeholder="Write your announcement..."
+                        required
+                    ></textarea>
+
+                </label>
+
+
+
+                <label>
+
+                    Priority
+
+                    <select
+                        id="announcementPriority"
+                        name="priority"
+                    >
+
+                        <option
+                            value="normal"
+                            selected
+                        >
+                            Normal
+                        </option>
+
+
+                        <option value="low">
+                            Low
+                        </option>
+
+
+                        <option value="high">
+                            High
+                        </option>
+
+
+                        <option value="urgent">
+                            Urgent
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+
+                <label
+                    class="checkbox-label"
+                >
+
+                    <input
+                        id="announcementPublished"
+                        name="is_published"
+                        type="checkbox"
+                        checked
+                    >
+
+
+                    <span>
+                        Publish announcement
+                    </span>
+
+                </label>
+
+
+
+                <div
+                    id="announcementFormMessage"
+                    class="form-message"
+                ></div>
+
+            </div>
+
+
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="button"
+                    onclick="closeModal('announcementModal')"
+                >
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    id="announcementSubmitButton"
+                    type="submit"
+                    class="button primary"
+                >
+
+                    Post Announcement
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     MEETING MODAL
+========================================================= -->
+
+<div
+    id="meetingModal"
+    class="modal"
+>
+
+    <div class="modal-card">
+
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    Create Video Meeting
+                </h2>
+
+
+                <small>
+                    Create a new meeting.
+                </small>
+
+            </div>
+
+
+            <button
+                type="button"
+                onclick="closeModal('meetingModal')"
+                class="modal-close"
+            >
+
+                ×
+
+            </button>
+
+        </div>
+
+
+
+        <!-- =================================================
+             MEETING FORM
+        ================================================== -->
+
+        <form
+            id="meetingForm"
+        >
+
+
+            <!-- TITLE -->
+
+            <div class="form-group">
+
+                <label
+                    for="meetingTitle"
+                >
+                    Meeting Title
+                </label>
+
+
+                <input
+                    id="meetingTitle"
+                    name="title"
+                    type="text"
+                    maxlength="255"
+                    placeholder="Enter meeting title"
+                    required
+                >
+
+            </div>
+
+
+
+            <!-- =================================================
+                 COURSE
+            ================================================== -->
+
+           <div class="form-group">
+
+    <label for="meetingClass">
+        Course
+    </label>
+
+    <select
+        id="meetingClass"
+        name="meetingClass"
+        required
+    >
+
+        <option value="">
+            Loading courses...
+        </option>
+
+    </select>
+
+    <small class="form-help">
+        Select the course that will attend this meeting.
+    </small>
+
+</div>
+
+
+
+            <!-- DATE -->
+
+            <div class="form-group">
+
+                <label
+                    for="meetingDate"
+                >
+                    Date
+                </label>
+
+
+                <input
+                    id="meetingDate"
+                    name="date"
+                    type="date"
+                    required
+                >
+
+            </div>
+
+
+
+            <!-- TIME -->
+
+            <div class="form-group">
+
+                <label
+                    for="meetingTime"
+                >
+                    Time
+                </label>
+
+
+                <input
+                    id="meetingTime"
+                    name="time"
+                    type="time"
+                    required
+                >
+
+            </div>
+
+
+
+            <!-- DURATION -->
+
+            <div class="form-group">
+
+                <label
+                    for="meetingDuration"
+                >
+                    Duration
+                </label>
+
+
+                <select
+                    id="meetingDuration"
+                    name="duration"
+                >
+
+                    <option value="30">
+                        30 minutes
+                    </option>
+
+
+                    <option
+                        value="60"
+                        selected
+                    >
+                        1 hour
+                    </option>
+
+
+                    <option value="90">
+                        1 hour 30 minutes
+                    </option>
+
+
+                    <option value="120">
+                        2 hours
+                    </option>
+
+
+                    <option value="180">
+                        3 hours
+                    </option>
+
+                </select>
+
+            </div>
+
+
+
+            <!-- DESCRIPTION -->
+
+            <div class="form-group">
+
+                <label
+                    for="meetingDescription"
+                >
+                    Description
+                </label>
+
+
+                <textarea
+                    id="meetingDescription"
+                    name="description"
+                    rows="5"
+                    maxlength="5000"
+                    placeholder="Enter meeting description"
+                ></textarea>
+
+            </div>
+
+
+
+            <!-- RESULT -->
+
+            <div
+                id="meetingCreatedResult"
+                class="form-message"
+            ></div>
+
+
+
+            <!-- ACTIONS -->
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="button"
+                    onclick="closeModal('meetingModal')"
+                >
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    type="submit"
+                    class="button primary"
+                >
+
+                    Create Meeting
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     MESSAGE MODAL
+========================================================= -->
+
+<div
+    id="messageModal"
+    class="modal"
+>
+
+    <div class="modal-card">
+
+
+        <div class="modal-header">
+
+            <div>
+
+                <h2>
+                    New Message
+                </h2>
+
+
+                <small>
+                    Start a conversation.
+                </small>
+
+            </div>
+
+
+            <button
+                type="button"
+                onclick="closeModal('messageModal')"
+                class="modal-close"
+            >
+
+                ×
+
+            </button>
+
+        </div>
+
+
+
+        <form
+            id="messageFormNew"
+        >
+
+            <div class="modal-body">
+
+
+                <label>
+
+                    Recipient
+
+                    <select
+                        id="messageRecipient"
+                        required
+                    >
+
+                        <option value="">
+                            Select recipient...
+                        </option>
+
+                    </select>
+
+                </label>
+
+
+
+                <label>
+
+                    Message
+
+                    <textarea
+                        id="newMessageText"
+                        rows="5"
+                        maxlength="5000"
+                        placeholder="Write your message..."
+                        required
+                    ></textarea>
+
+                </label>
+
+            </div>
+
+
+
+            <div class="modal-actions">
+
+                <button
+                    type="button"
+                    class="button"
+                    onclick="closeModal('messageModal')"
+                >
+
+                    Cancel
+
+                </button>
+
+
+                <button
+                    class="button primary"
+                    type="submit"
+                >
+
+                    Send Message
+
+                </button>
+
+            </div>
+
+        </form>
+
+    </div>
+
+</div>
+
+
+
+<!-- =========================================================
+     TOAST
+========================================================= -->
+
+<div
+    id="toast"
+    class="toast-container"
+></div>
+
+
+
+<!-- =========================================================
+     FACULTY JAVASCRIPT
+========================================================= -->
+
+<script
+    src="/faculty/js/faculty.js"
+></script>
+
+
+</body>
+
+</html>
