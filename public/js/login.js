@@ -57,7 +57,7 @@ const togglePassword =
    without changing the JavaScript.
 */
 
-const API_URL = "/api";
+const API_URL = "https://capsuconnect-api.onrender.com/api";
 
 
 /* =========================================================

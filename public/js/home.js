@@ -2,7 +2,7 @@ async function loadAnnouncements() {
 
     const response =
         await fetch(
-            "/api/announcements"
+            "https://capsuconnect-api.onrender.com/api/announcements"
         );
 
 

@@ -1,44 +1,18 @@
+"use strict";
 const express = require("express");
-
-const pool = require("../db/connection");
+const { getDb } = require("../database/mongo");
+const { authenticateToken, requireAdmin } = require("../middleware/auth");
 const router = express.Router();
-
-
-router.get(
-    "/",
-    async (req, res) => {
-
-        try {
-
-            const [rows] =
-                await db.execute(
-                    `
-                    SELECT
-                        role,
-                        COUNT(*) AS user_count
-                    FROM users
-                    GROUP BY role
-                    ORDER BY role
-                    `
-                );
-
-            res.json({
-                success: true,
-                roles: rows
-            });
-
-        } catch (error) {
-
-            console.error(error);
-
-            res.status(500).json({
-                success: false
-            });
-
-        }
-
-    }
-);
-
-
+router.use(authenticateToken, requireAdmin);
+router.get("/", async (req, res) => {
+  try {
+    const db = await getDb();
+    const names = ["admin", "faculty", "student"];
+    const roles = await Promise.all(names.map(async role => ({ role, user_count: await db.collection("users").countDocuments({ role }) })));
+    return res.json({ success: true, roles });
+  } catch (error) {
+    console.error("GET /api/roles ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load roles." });
+  }
+});
 module.exports = router;

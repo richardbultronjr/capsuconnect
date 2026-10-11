@@ -29,7 +29,7 @@ Meeting room:
    CONFIGURATION
 ===================================================== */
 
-const API_BASE = "/api";
+const API_BASE = "https://capsuconnect-api.onrender.com/api";
 
 
 let currentUser = null;
@@ -536,7 +536,7 @@ async function logout() {
         ) {
 
             await fetch(
-                "/api/auth/logout",
+                "https://capsuconnect-api.onrender.com/api/auth/logout",
                 {
 
                     method:

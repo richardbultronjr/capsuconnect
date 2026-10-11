@@ -89,7 +89,7 @@ CONFIGURATION
 const MEETING_CONFIG = {
 
     apiBase:
-        "/api",
+        "https://capsuconnect-api.onrender.com/api",
 
     socketPath:
         "/socket.io",
@@ -429,15 +429,13 @@ async function api(
     }
 
 
-    if (
-        !url.startsWith("/api/")
-    ) {
-
-        url =
-            "/api" + url;
-
+    if (url === "/api") {
+        url = "/";
+    } else if (url.startsWith("/api/")) {
+        url = url.substring(4);
     }
 
+    url = `${MEETING_CONFIG.apiBase}${url}`;
 
     const headers = {
 
@@ -1338,7 +1336,7 @@ function connectSocket() {
 
 
     const origin =
-        window.location.origin;
+        new URL(MEETING_CONFIG.apiBase).origin;
 
 
     console.log(

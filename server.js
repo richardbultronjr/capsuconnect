@@ -59,6 +59,10 @@ const {
     initializeMeetingSocket
 } = require("./socket/meeting");
 
+const {
+    initializeChatSocket
+} = require("./socket/chat");
+
 
 /*
 =========================================================
@@ -79,12 +83,33 @@ SOCKET.IO
 =========================================================
 */
 
+const configuredOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map(value => value.trim())
+    .filter(Boolean)
+    .map(value => {
+        try {
+            const url = new URL(value.includes("://") ? value : `https://${value}`);
+            return url.origin;
+        } catch {
+            return null;
+        }
+    })
+    .filter(Boolean);
+
+const allowedOrigins = [...new Set([
+    ...configuredOrigins,
+    "https://capsuconnect.vercel.app",
+    "http://localhost:3000",
+    "http://127.0.0.1:3000"
+])];
+
 const io =
     new Server(
         server,
         {
             cors: {
-                origin: true,
+                origin: allowedOrigins,
                 credentials: true
             },
 
@@ -135,6 +160,8 @@ initializeMeetingSocket(
     io
 );
 
+initializeChatSocket(io);
+
 
 /*
 =========================================================
@@ -144,7 +171,10 @@ GENERAL MIDDLEWARE
 
 app.use(
     cors({
-        origin: true,
+        origin(origin, callback) {
+            if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
+            return callback(new Error("Origin is not allowed by CORS."));
+        },
         credentials: true
     })
 );
@@ -344,70 +374,27 @@ DATABASE TEST
 =========================================================
 */
 
-app.get(
-    "/api/db-test",
-    async (req, res) => {
-
-        try {
-
-            const db =
-                require(
-                    "./db/connection"
-                );
-
-
-            const [
-                rows
-            ] =
-                await db.execute(
-                    "SELECT 1 AS test"
-                );
-
-
-            return res.json({
-
-                success:
-                    true,
-
-                database:
-                    "connected",
-
-                result:
-                    rows
-
-            });
-
-        } catch (error) {
-
-            console.error(
-                "DATABASE TEST ERROR:",
-                error
-            );
-
-
-            return res.status(
-                500
-            ).json({
-
-                success:
-                    false,
-
-                error:
-                    error.message
-
-            });
-
-        }
-
+app.get("/api/db-test", async (req, res) => {
+    try {
+        const { getDb } = require("./database/mongo");
+        const db = await getDb();
+        await db.command({ ping: 1 });
+        return res.json({ success: true, database: "connected", engine: "MongoDB Atlas" });
+    } catch (error) {
+        console.error("DATABASE TEST ERROR:", error.message);
+        return res.status(500).json({ success: false, database: "disconnected", error: "MongoDB connection failed." });
     }
-);
-
+});
 
 /*
 =========================================================
 HEALTH CHECK
 =========================================================
 */
+
+app.get("/healthz", (req, res) => {
+    res.status(200).json({ status: "ok" });
+});
 
 app.get(
     "/api/health",
@@ -524,6 +511,11 @@ server.listen(
     PORT,
     HOST,
     () => {
+
+        // Do not block the HTTP listener on Atlas startup; log connection/index errors clearly.
+        require("./database/mongo").ensureIndexes()
+            .then(() => console.log("CAPSU Connect: MongoDB indexes ready"))
+            .catch(error => console.error("CAPSU Connect MongoDB initialization ERROR:", error.message));
 
         console.log("");
         console.log(

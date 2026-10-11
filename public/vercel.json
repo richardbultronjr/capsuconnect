@@ -1,0 +1,8 @@
+{
+  "rewrites": [
+    {
+      "source": "/meeting/:code",
+      "destination": "/meeting/meetings.html"
+    }
+  ]
+}

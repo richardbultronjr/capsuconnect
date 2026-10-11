@@ -7,7 +7,7 @@ ADMIN JAVASCRIPT
 =========================================================
 */
 
-const API_BASE = "/api";
+const API_BASE = "https://capsuconnect-api.onrender.com/api";
 
 let currentUser = null;
 let adminMeetings = [];
@@ -292,25 +292,10 @@ function normalizeApiUrl(endpoint) {
         );
 
 
-    if (
-        url.startsWith("/api/")
-    ) {
-
-        return url;
-
-    }
-
-
-    if (
-        url.startsWith("/")
-    ) {
-
-        return "/api" + url;
-
-    }
-
-
-    return "/api/" + url;
+    if (url === "/api") return API_BASE;
+    if (url.startsWith("/api/")) return `${API_BASE}${url.substring(4)}`;
+    if (url.startsWith("/")) return `${API_BASE}${url}`;
+    return `${API_BASE}/${url}`;
 
 }
 
@@ -856,14 +841,13 @@ async function api(
     }
 
 
-    if (
-        !url.startsWith("/api/")
-    ) {
-
-        url =
-            API_BASE + url;
-
+    if (url === "/api") {
+        url = "/";
+    } else if (url.startsWith("/api/")) {
+        url = url.substring(4);
     }
+
+    url = `${API_BASE}${url}`;
 
 
     /*
@@ -5848,7 +5832,7 @@ async function logout() {
         ) {
 
             await fetch(
-                "/api/auth/logout",
+                "https://capsuconnect-api.onrender.com/api/auth/logout",
                 {
                     method:
                         "POST",

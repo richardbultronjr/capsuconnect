@@ -1,8 +1,13 @@
-const socket = io();
+const CHAT_BACKEND = "https://capsuconnect-api.onrender.com";
+function getChatToken() {
+    return localStorage.getItem("capsuToken") || localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+}
+const chatToken = getChatToken();
+const socket = io(CHAT_BACKEND, { auth: { token: chatToken }, transports: ["websocket", "polling"] });
 
 let currentConversationId = null;
 
-let currentUserId = 1;
+let currentUserId = 0;
 
 
 const messageList =
@@ -24,9 +29,7 @@ const messageInput =
 function loadCurrentUser() {
 
     const stored =
-        localStorage.getItem(
-            "capsu_user"
-        );
+        localStorage.getItem("capsuUser") || localStorage.getItem("capsu_user");
 
 
     if (!stored) {
@@ -97,7 +100,8 @@ async function loadMessages(
 
         const response =
             await fetch(
-                `/api/messages/${conversationId}`
+                `${CHAT_BACKEND}/api/messages/${conversationId}`,
+                { headers: chatToken ? { Authorization: `Bearer ${chatToken}` } : {} }
             );
 
 
@@ -242,18 +246,10 @@ socket.on(
     message => {
 
         if (
-            Number(
-                message.conversationId
-            ) ===
-            Number(
-                currentConversationId
-            )
+            Number(message.conversationId || message.conversation_id) ===
+            Number(currentConversationId)
         ) {
-
-            addMessage(
-                message
-            );
-
+            addMessage(message);
         }
 
     }

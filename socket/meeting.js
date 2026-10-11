@@ -27,6 +27,9 @@ This is the ONLY meeting Socket.IO implementation.
 */
 
 
+const jwt = require("jsonwebtoken");
+const { getDb, intId } = require("../database/mongo");
+
 const rooms =
     new Map();
 
@@ -444,291 +447,100 @@ function initializeMeetingSocket(
 
             socket.on(
                 "meeting:join",
-                data => {
-
+                async data => {
                     try {
-
-                        const roomId =
-                            clean(
-                                data?.roomId
-                            );
-
-
-                        const user =
-                            data?.user ||
-                            {};
-
-
+                        const roomId = clean(data?.roomId || data?.roomCode).toUpperCase();
                         if (!roomId) {
-
-                            socket.emit(
-                                "meeting:error",
-                                {
-
-                                    code:
-                                        "ROOM_REQUIRED",
-
-                                    message:
-                                        "Meeting room is required."
-
-                                }
-                            );
-
+                            socket.emit("meeting:error", { code: "ROOM_REQUIRED", message: "Meeting room is required." });
                             return;
-
                         }
 
-
-                        /*
-                        -----------------------------------------
-                        LEAVE OLD ROOM
-                        -----------------------------------------
-                        */
-
-                        const previousRoom =
-                            socket.data
-                                ?.meetingRoom;
-
-
-                        if (
-                            previousRoom &&
-                            previousRoom !== roomId
-                        ) {
-
-                            leaveMeetingRoom(
-                                io,
-                                socket,
-                                previousRoom
-                            );
-
+                        // Never trust the client-supplied data.user for identity or authorization.
+                        const token = socket.handshake.auth?.token || socket.handshake.query?.token;
+                        if (!token || !process.env.JWT_SECRET) {
+                            socket.emit("meeting:error", { code: "AUTH_REQUIRED", message: "Please sign in before joining this meeting." });
+                            return;
                         }
 
+                        let decoded;
+                        try { decoded = jwt.verify(String(token), process.env.JWT_SECRET); }
+                        catch {
+                            socket.emit("meeting:error", { code: "AUTH_INVALID", message: "Your session is invalid or expired." });
+                            return;
+                        }
 
-                        /*
-                        -----------------------------------------
-                        GET ROOM
-                        -----------------------------------------
-                        */
+                        const userId = intId(decoded.id || decoded.userId);
+                        if (!userId) {
+                            socket.emit("meeting:error", { code: "AUTH_INVALID", message: "Your session does not contain a valid user." });
+                            return;
+                        }
 
-                        const room =
-                            getRoom(
-                                roomId
-                            );
+                        const db = await getDb();
+                        const user = await db.collection("users").findOne({ id: userId, account_status: "active" }, { projection: { _id: 0, password: 0 } });
+                        if (!user) {
+                            socket.emit("meeting:error", { code: "USER_UNAVAILABLE", message: "Your user account is not active." });
+                            return;
+                        }
 
+                        const meeting = await db.collection("meetings").findOne({ room_id: { $regex: `^${roomId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } });
+                        if (!meeting) {
+                            socket.emit("meeting:error", { code: "ROOM_NOT_FOUND", message: "Meeting room not found." });
+                            return;
+                        }
+                        if (["cancelled", "completed"].includes(String(meeting.status || "").toLowerCase())) {
+                            socket.emit("meeting:error", { code: "ROOM_CLOSED", message: "This meeting is no longer available." });
+                            return;
+                        }
 
+                        const role = String(user.role || "").toLowerCase();
+                        const host = Number(meeting.host_id) === userId;
+                        const invited = await db.collection("meeting_participants").findOne({ meeting_id: Number(meeting.id), user_id: userId });
+                        if (role !== "admin" && !host && !invited) {
+                            socket.emit("meeting:error", { code: "NOT_INVITED", message: "You are not invited to this meeting." });
+                            return;
+                        }
+
+                        const previousRoom = socket.data?.meetingRoom;
+                        if (previousRoom && previousRoom !== roomId) leaveMeetingRoom(io, socket, previousRoom);
+
+                        const room = getRoom(roomId);
                         if (!room) {
-
-                            socket.emit(
-                                "meeting:error",
-                                {
-
-                                    code:
-                                        "ROOM_ERROR",
-
-                                    message:
-                                        "Unable to create meeting room."
-
-                                }
-                            );
-
+                            socket.emit("meeting:error", { code: "ROOM_ERROR", message: "Unable to create meeting room." });
                             return;
-
                         }
 
-
-                        /*
-                        -----------------------------------------
-                        DUPLICATE SOCKET
-                        -----------------------------------------
-                        */
-
-                        if (
-                            room.has(
-                                socket.id
-                            )
-                        ) {
-
-                            socket.emit(
-                                "meeting:joined",
-                                {
-
-                                    roomId,
-
-                                    participant:
-                                        publicParticipant(
-                                            room.get(
-                                                socket.id
-                                            )
-                                        ),
-
-                                    participants:
-                                        getParticipants(
-                                            room
-                                        )
-
-                                }
-                            );
-
+                        if (room.has(socket.id)) {
+                            socket.emit("meeting:joined", { roomId, participant: publicParticipant(room.get(socket.id)), participants: getParticipants(room) });
                             return;
-
+                        }
+                        if (room.size >= MAX_PARTICIPANTS) {
+                            socket.emit("meeting:error", { code: "ROOM_FULL", message: "This meeting has reached its participant limit." });
+                            return;
                         }
 
+                        const existingParticipants = getParticipants(room);
+                        const participant = createParticipant(socket, user);
+                        participant.meetingId = Number(meeting.id);
+                        room.set(socket.id, participant);
+                        socket.data.meetingRoom = roomId;
+                        socket.data.meetingUser = participant;
+                        socket.data.meetingId = Number(meeting.id);
+                        socket.join(roomId);
 
-                        /*
-                        -----------------------------------------
-                        CAPACITY
-                        -----------------------------------------
-                        */
-
-                        if (
-                            room.size >=
-                            MAX_PARTICIPANTS
-                        ) {
-
-                            socket.emit(
-                                "meeting:error",
-                                {
-
-                                    code:
-                                        "ROOM_FULL",
-
-                                    message:
-                                        "This meeting has reached its participant limit."
-
-                                }
-                            );
-
-                            return;
-
-                        }
-
-
-                        /*
-                        -----------------------------------------
-                        EXISTING PARTICIPANTS
-                        -----------------------------------------
-                        */
-
-                        const existingParticipants =
-                            getParticipants(
-                                room
-                            );
-
-
-                        /*
-                        -----------------------------------------
-                        CREATE PARTICIPANT
-                        -----------------------------------------
-                        */
-
-                        const participant =
-                            createParticipant(
-                                socket,
-                                user
-                            );
-
-
-                        room.set(
-                            socket.id,
-                            participant
+                        await db.collection("meeting_participants").updateOne(
+                            { meeting_id: Number(meeting.id), user_id: userId },
+                            { $set: { attendance_status: "joined", joined_at: new Date(), left_at: null } },
+                            { upsert: host || role === "admin" }
                         );
 
-
-                        socket.data.meetingRoom =
-                            roomId;
-
-                        socket.data.meetingUser =
-                            participant;
-
-
-                        socket.join(
-                            roomId
-                        );
-
-
-                        /*
-                        -----------------------------------------
-                        TELL JOINER
-                        -----------------------------------------
-                        */
-
-                        socket.emit(
-                            "meeting:joined",
-                            {
-
-                                roomId,
-
-                                participant:
-                                    publicParticipant(
-                                        participant
-                                    ),
-
-                                participants:
-                                    existingParticipants
-
-                            }
-                        );
-
-
-                        /*
-                        -----------------------------------------
-                        TELL EXISTING USERS
-                        -----------------------------------------
-                        */
-
-                        socket
-                            .to(
-                                roomId
-                            )
-                            .emit(
-                                "meeting:user-joined",
-                                publicParticipant(
-                                    participant
-                                )
-                            );
-
-
-                        /*
-                        -----------------------------------------
-                        COUNT
-                        -----------------------------------------
-                        */
-
-                        broadcastParticipantCount(
-                            io,
-                            roomId
-                        );
-
-
-                        console.log(
-                            `MEETING JOIN: ${getUserName(
-                                participant
-                            )} -> ${roomId} (${room.size})`
-                        );
-
+                        socket.emit("meeting:joined", { roomId, participant: publicParticipant(participant), participants: existingParticipants });
+                        socket.to(roomId).emit("meeting:user-joined", publicParticipant(participant));
+                        broadcastParticipantCount(io, roomId);
+                        console.log(`MEETING JOIN: ${getUserName(participant)} -> ${roomId} (${room.size})`);
                     } catch (error) {
-
-                        console.error(
-                            "meeting:join error:",
-                            error
-                        );
-
-
-                        socket.emit(
-                            "meeting:error",
-                            {
-
-                                code:
-                                    "JOIN_ERROR",
-
-                                message:
-                                    "Unable to join meeting."
-
-                            }
-                        );
-
+                        console.error("meeting:join error:", error);
+                        socket.emit("meeting:error", { code: "JOIN_ERROR", message: "Unable to join meeting." });
                     }
-
                 }
             );
 
@@ -1332,6 +1144,18 @@ function leaveMeetingRoom(
     room.delete(
         socket.id
     );
+
+    // Persist the participant leaving without blocking Socket.IO teardown.
+    const participantUserId = intId(participant?.id);
+    if (participantUserId) {
+        getDb().then(async db => {
+            const meeting = await db.collection("meetings").findOne({ room_id: { $regex: `^${roomId.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" } });
+            if (meeting) await db.collection("meeting_participants").updateOne(
+                { meeting_id: Number(meeting.id), user_id: participantUserId },
+                { $set: { attendance_status: "left", left_at: new Date() } }
+            );
+        }).catch(error => console.warn("Unable to persist meeting leave:", error.message));
+    }
 
 
     try {

@@ -1,476 +1,65 @@
 "use strict";
-
 const express = require("express");
 const bcrypt = require("bcryptjs");
-
-const db = require("../db/connection");
-
+const { getDb, nextId } = require("../database/mongo");
 const router = express.Router();
-
-function clean(value) {
-    return String(value ?? "").trim();
-}
-
-function normalizeEmail(value) {
-    return clean(value).toLowerCase();
-}
-
-function validEmail(email) {
-    return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
-}
-
-
-/*
-=========================================================
-CHECK EMAIL
-POST /api/registration/check-email
-=========================================================
-*/
+const clean = (v) => String(v ?? "").trim();
+const validEmail = (v) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(v);
 
 router.post("/check-email", async (req, res) => {
-
-    try {
-
-        const email =
-            normalizeEmail(req.body?.email);
-
-        if (!email) {
-
-            return res.status(400).json({
-                success: false,
-                message: "Email address is required."
-            });
-
-        }
-
-        if (!validEmail(email)) {
-
-            return res.status(400).json({
-                success: false,
-                message: "Invalid email address."
-            });
-
-        }
-
-        const [rows] = await db.execute(
-            `
-            SELECT
-                id,
-                email,
-                role,
-                account_status
-            FROM users
-            WHERE LOWER(email) = ?
-            LIMIT 1
-            `,
-            [email]
-        );
-
-        if (rows.length > 0) {
-
-            const user = rows[0];
-
-            if (user.account_status === "pending") {
-
-                return res.status(409).json({
-                    success: false,
-                    message:
-                        "This email already has a registration waiting for administrator approval."
-                });
-
-            }
-
-            if (user.account_status === "active") {
-
-                return res.status(409).json({
-                    success: false,
-                    message:
-                        "An account with this email already exists."
-                });
-
-            }
-
-            if (user.account_status === "suspended") {
-
-                return res.status(409).json({
-                    success: false,
-                    message:
-                        "This account has been suspended."
-                });
-
-            }
-
-            if (user.account_status === "archived") {
-
-                return res.status(409).json({
-                    success: false,
-                    message:
-                        "This account has been archived."
-                });
-
-            }
-
-            /*
-             * Rejected accounts can register again.
-             */
-
-            if (user.account_status === "rejected") {
-
-                return res.json({
-                    success: true,
-                    available: true,
-                    message: "Email is available."
-                });
-
-            }
-
-        }
-
-        return res.json({
-            success: true,
-            available: true,
-            message: "Email is available."
-        });
-
-    } catch (error) {
-
-        console.error(
-            "POST /api/registration/check-email ERROR:",
-            error
-        );
-
-        return res.status(500).json({
-            success: false,
-            message:
-                "Unable to check email address."
-        });
-
+  try {
+    const email = clean(req.body?.email).toLowerCase();
+    if (!email) return res.status(400).json({ success: false, message: "Email address is required." });
+    if (!validEmail(email)) return res.status(400).json({ success: false, message: "Invalid email address." });
+    const db = await getDb();
+    const user = await db.collection("users").findOne({ email });
+    if (user && user.account_status !== "rejected") {
+      const message = user.account_status === "pending" ? "This email already has a registration waiting for administrator approval." : user.account_status === "suspended" ? "This account has been suspended." : user.account_status === "archived" ? "This account has been archived." : "An account with this email already exists.";
+      return res.status(409).json({ success: false, message });
     }
-
+    return res.json({ success: true, available: true, message: "Email is available." });
+  } catch (error) {
+    console.error("POST /api/registration/check-email ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to check email address." });
+  }
 });
-
-
-/*
-=========================================================
-REGISTER STUDENT
-POST /api/registration/register
-=========================================================
-*/
 
 router.post("/register", async (req, res) => {
-
-    try {
-
-        const email =
-            normalizeEmail(req.body?.email);
-
-        const firstName =
-            clean(req.body?.first_name);
-
-        const lastName =
-            clean(req.body?.last_name);
-
-        const studentId =
-            clean(req.body?.student_id);
-
-        const course =
-            clean(req.body?.course);
-
-        const yearLevel =
-            clean(req.body?.year_level);
-
-        const section =
-            clean(req.body?.section);
-
-        const password =
-            String(req.body?.password ?? "");
-
-
-        /*
-        -------------------------------------------------
-        VALIDATION
-        -------------------------------------------------
-        */
-
-        if (
-            !email ||
-            !firstName ||
-            !lastName ||
-            !studentId ||
-            !course ||
-            !yearLevel ||
-            !section ||
-            !password
-        ) {
-
-            return res.status(400).json({
-                success: false,
-                message:
-                    "Please complete all required fields."
-            });
-
-        }
-
-
-        if (!validEmail(email)) {
-
-            return res.status(400).json({
-                success: false,
-                message:
-                    "Please enter a valid email address."
-            });
-
-        }
-
-
-        if (password.length < 8) {
-
-            return res.status(400).json({
-                success: false,
-                message:
-                    "Password must contain at least 8 characters."
-            });
-
-        }
-
-
-        /*
-        -------------------------------------------------
-        CHECK EMAIL
-        -------------------------------------------------
-        */
-
-        const [emailRows] =
-            await db.execute(
-                `
-                SELECT
-                    id,
-                    account_status
-                FROM users
-                WHERE LOWER(email) = ?
-                LIMIT 1
-                `,
-                [email]
-            );
-
-
-        if (emailRows.length > 0) {
-
-            const existing =
-                emailRows[0];
-
-
-            /*
-             * Remove rejected account so
-             * student can register again.
-             */
-
-            if (
-                existing.account_status ===
-                "rejected"
-            ) {
-
-                await db.execute(
-                    `
-                    DELETE FROM users
-                    WHERE id = ?
-                    AND account_status = 'rejected'
-                    `,
-                    [existing.id]
-                );
-
-            } else {
-
-                return res.status(409).json({
-                    success: false,
-                    message:
-                        "An account with this email already exists."
-                });
-
-            }
-
-        }
-
-
-        /*
-        -------------------------------------------------
-        CHECK STUDENT ID
-        -------------------------------------------------
-        */
-
-        const [studentRows] =
-            await db.execute(
-                `
-                SELECT
-                    id
-                FROM users
-                WHERE student_id = ?
-                LIMIT 1
-                `,
-                [studentId]
-            );
-
-
-        if (studentRows.length > 0) {
-
-            return res.status(409).json({
-                success: false,
-                message:
-                    "This student ID is already registered."
-            });
-
-        }
-
-
-        /*
-        -------------------------------------------------
-        CREATE USERNAME
-        -------------------------------------------------
-        */
-
-        const username =
-            `student_${Date.now()}`;
-
-
-        /*
-        -------------------------------------------------
-        HASH PASSWORD
-        -------------------------------------------------
-        */
-
-        const hashedPassword =
-            await bcrypt.hash(
-                password,
-                12
-            );
-
-
-        /*
-        -------------------------------------------------
-        CREATE PENDING ACCOUNT
-        -------------------------------------------------
-        */
-
-        const [result] =
-            await db.execute(
-                `
-                INSERT INTO users
-                (
-                    username,
-                    email,
-                    password,
-                    first_name,
-                    last_name,
-                    role,
-                    campus,
-                    department,
-                    course,
-                    year_level,
-                    section,
-                    student_id,
-                    account_status,
-                    email_verified,
-                    is_online
-                )
-                VALUES
-                (
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'student',
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    ?,
-                    'pending',
-                    0,
-                    0
-                )
-                `,
-                [
-                    username,
-                    email,
-                    hashedPassword,
-                    firstName,
-                    lastName,
-                    "Mambusao Satellite College",
-                    null,
-                    course,
-                    yearLevel,
-                    section,
-                    studentId
-                ]
-            );
-
-
-        console.log(
-            "Student registration created:",
-            result.insertId
-        );
-
-
-        return res.status(201).json({
-
-            success: true,
-
-            message:
-                "Registration submitted successfully.",
-
-            user: {
-
-                id:
-                    result.insertId,
-
-                username,
-
-                email,
-
-                first_name:
-                    firstName,
-
-                last_name:
-                    lastName,
-
-                role:
-                    "student",
-
-                course,
-
-                year_level:
-                    yearLevel,
-
-                section,
-
-                student_id:
-                    studentId,
-
-                account_status:
-                    "pending"
-
-            }
-
-        });
-
-    } catch (error) {
-
-        console.error(
-            "POST /api/registration/register ERROR:",
-            error
-        );
-
-        return res.status(500).json({
-            success: false,
-            message:
-                "Unable to complete registration."
-        });
-
-    }
-
+  try {
+    const b = req.body || {};
+    const email = clean(b.email).toLowerCase();
+    const first_name = clean(b.first_name || b.firstName);
+    const last_name = clean(b.last_name || b.lastName);
+    const student_id = clean(b.student_id || b.studentId);
+    const course = clean(b.course);
+    const year_level = clean(b.year_level || b.yearLevel);
+    const section = clean(b.section);
+    const password = String(b.password || "");
+    if (!email || !first_name || !last_name || !student_id || !course || !year_level || !section || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
+    if (!validEmail(email)) return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+    if (password.length < 8) return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." });
+    const db = await getDb();
+    const exists = await db.collection("users").findOne({ $or: [{ email }, { student_id }] });
+    if (exists && exists.account_status !== "rejected") return res.status(409).json({ success: false, message: "An account using this email or student ID already exists." });
+    const base = clean(b.username) || email.split("@")[0].toLowerCase().replace(/[^a-z0-9._-]/g, "");
+    let username = base || `student${Date.now()}`;
+    let suffix = 1;
+    while (await db.collection("users").findOne({ username: { $regex: `^${username.replace(/[.*+?^${}()|[\]\\]/g, "\\$&")}$`, $options: "i" }, ...(exists ? { id: { $ne: exists.id } } : {}) })) username = `${base}${suffix++}`;
+    const now = new Date();
+    const doc = {
+      id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12),
+      first_name, last_name, role: "student", campus: clean(b.campus), department: clean(b.department), course,
+      year_level, section, student_id, address: clean(b.address), advisor: clean(b.advisor), birth_date: b.birth_date || null,
+      age: Number(b.age) || null, account_status: "pending", email_verified: 0, avatar: null, is_online: 0,
+      last_seen: null, created_at: now, updated_at: now
+    };
+    if (exists?.account_status === "rejected") await db.collection("users").replaceOne({ id: exists.id }, doc);
+    else await db.collection("users").insertOne(doc);
+    return res.status(201).json({ success: true, message: "Registration submitted. Please wait for administrator approval.", user: { id: doc.id, username, email, role: doc.role, account_status: doc.account_status } });
+  } catch (error) {
+    console.error("POST /api/registration/register ERROR:", error);
+    if (error.code === 11000) return res.status(409).json({ success: false, message: "An account with these details already exists." });
+    return res.status(500).json({ success: false, message: "Unable to register account." });
+  }
 });
-
-
 module.exports = router;

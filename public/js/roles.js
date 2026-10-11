@@ -1,56 +1,38 @@
+"use strict";
+
+const API_BASE = "https://capsuconnect-api.onrender.com/api";
+const getToken = () => localStorage.getItem("capsuToken") || localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+const escapeHtml = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+
 async function loadRoles() {
-
-    const response =
-        await fetch(
-            "/api/roles"
-        );
-
-    const data =
-        await response.json();
-
-
-    const container =
-        document.getElementById(
-            "roles"
-        );
-
-
-    container.innerHTML = "";
-
-
-    data.roles.forEach(
-        role => {
-
-            container.innerHTML += `
-
-                <div class="admin-card">
-
-                    <h2>
-                        ${role.role}
-                    </h2>
-
-                    <p>
-                        Users:
-                        ${role.user_count}
-                    </p>
-
-                </div>
-
-            `;
-
-        }
-    );
-
+  const container = document.getElementById("roles");
+  if (!container) return;
+  const token = getToken();
+  if (!token) {
+    container.textContent = "Please log in as an administrator to view role statistics.";
+    return;
+  }
+  container.textContent = "Loading roles...";
+  try {
+    const response = await fetch(`${API_BASE}/roles`, { headers: { Authorization: `Bearer ${token}` } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `Request failed (${response.status}).`);
+    const roles = data.roles || [];
+    container.innerHTML = roles.length ? roles.map(role => `<div class="admin-card"><h2>${escapeHtml(role.role)}</h2><p>Users: ${Number(role.user_count) || 0}</p></div>`).join("") : "<p>No roles found.</p>";
+  } catch (error) {
+    console.error("LOAD ROLES ERROR:", error);
+    container.textContent = error.message;
+  }
 }
-
 
 function logout() {
-
-    localStorage.clear();
-
-    window.location.href =
-        "/login.html";
+  localStorage.removeItem("capsuToken");
+  localStorage.removeItem("token");
+  localStorage.removeItem("capsuUser");
+  localStorage.removeItem("capsu_user");
+  window.location.href = "/login.html";
 }
 
-
-loadRoles();
+window.loadRoles = loadRoles;
+window.logout = logout;
+document.addEventListener("DOMContentLoaded", loadRoles);

@@ -1,5 +1,9 @@
-const socket =
-    io();
+const SOCKET_BACKEND = "https://capsuconnect-api.onrender.com";
+const SOCKET_TOKEN = localStorage.getItem("capsuToken") || localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+const socket = io(SOCKET_BACKEND, {
+    auth: { token: SOCKET_TOKEN },
+    transports: ["websocket", "polling"]
+});
 
 
 const localVideo =

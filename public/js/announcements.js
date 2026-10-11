@@ -1,219 +1,30 @@
-const express = require("express");
-
-const pool = require("../db/connection");
-
-const {
-    authenticateToken,
-    requireAdmin
-} = require("../middleware/auth");
-
-const router = express.Router();
-
-
-// =====================================================
-// GET ANNOUNCEMENTS
-// =====================================================
-
-router.get("/", async (req, res) => {
-
-    try {
-
-        const [rows] = await pool.execute(`
-            SELECT
-                a.id,
-                a.title,
-                a.content,
-                a.priority,
-                a.is_published,
-                a.created_at,
-
-                CONCAT(
-                    COALESCE(u.first_name, ''),
-                    ' ',
-                    COALESCE(u.last_name, '')
-                ) AS author
-
-            FROM announcements a
-
-            LEFT JOIN users u
-                ON u.id = a.author_id
-
-            WHERE a.is_published = TRUE
-
-            ORDER BY a.created_at DESC
-        `);
-
-
-        res.json({
-            success: true,
-            announcements: rows
-        });
-
-    } catch (error) {
-
-        console.error(
-            "GET ANNOUNCEMENTS ERROR:",
-            error
-        );
-
-        res.status(500).json({
-            success: false,
-            message:
-                "Unable to load announcements."
-        });
-
-    }
-
-});
-
-
-// =====================================================
-// CREATE ANNOUNCEMENT
-// ADMIN ONLY
-// =====================================================
-
-router.post(
-    "/",
-    authenticateToken,
-    requireAdmin,
-    async (req, res) => {
-
-        try {
-
-            const {
-                title,
-                content,
-                priority = "normal"
-            } = req.body;
-
-
-            if (!title || !content) {
-
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Title and content are required."
-                });
-
-            }
-
-
-            const allowedPriorities = [
-                "normal",
-                "important",
-                "urgent"
-            ];
-
-
-            if (
-                !allowedPriorities.includes(
-                    priority
-                )
-            ) {
-
-                return res.status(400).json({
-                    success: false,
-                    message:
-                        "Invalid announcement priority."
-                });
-
-            }
-
-
-            await pool.execute(
-                `
-                INSERT INTO announcements
-                (
-                    title,
-                    content,
-                    author_id,
-                    priority,
-                    is_published
-                )
-                VALUES
-                (?, ?, ?, ?, TRUE)
-                `,
-                [
-                    title,
-                    content,
-                    req.user.id,
-                    priority
-                ]
-            );
-
-
-            res.json({
-                success: true,
-                message:
-                    "Announcement created successfully."
-            });
-
-        } catch (error) {
-
-            console.error(
-                "CREATE ANNOUNCEMENT ERROR:",
-                error
-            );
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Unable to create announcement."
-            });
-
-        }
-
-    }
-);
-
-
-// =====================================================
-// DELETE ANNOUNCEMENT
-// ADMIN ONLY
-// =====================================================
-
-router.delete(
-    "/:id",
-    authenticateToken,
-    requireAdmin,
-    async (req, res) => {
-
-        try {
-
-            await pool.execute(
-                `
-                DELETE FROM announcements
-                WHERE id = ?
-                `,
-                [
-                    req.params.id
-                ]
-            );
-
-
-            res.json({
-                success: true,
-                message:
-                    "Announcement deleted successfully."
-            });
-
-        } catch (error) {
-
-            console.error(
-                "DELETE ANNOUNCEMENT ERROR:",
-                error
-            );
-
-            res.status(500).json({
-                success: false,
-                message:
-                    "Unable to delete announcement."
-            });
-
-        }
-
-    }
-);
-
-
-module.exports = router;
+"use strict";
+const API_BASE = "https://capsuconnect-api.onrender.com/api";
+const getToken = () => localStorage.getItem("capsuToken") || localStorage.getItem("token") || localStorage.getItem("authToken") || "";
+const esc = value => String(value ?? "").replace(/[&<>"']/g, ch => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
+async function loadAnnouncements() {
+  const container = document.getElementById("announcements");
+  if (!container) return;
+  container.innerHTML = "<p>Loading announcements...</p>";
+  const auth = getToken();
+  if (!auth) { container.innerHTML = '<p>Please <a href="/login.html">sign in</a> to view announcements.</p>'; return; }
+  try {
+    const response = await fetch(`${API_BASE}/announcements`, { headers: { Authorization: `Bearer ${auth}` } });
+    const data = await response.json().catch(() => ({}));
+    if (!response.ok) throw new Error(data.message || `Request failed (${response.status}).`);
+    const items = data.announcements || [];
+    container.innerHTML = items.length ? items.map(a => `<article class="announcement-card" style="margin:12px 0;padding:18px;border:1px solid #ddd;border-radius:12px"><h2>${esc(a.title)}</h2><p style="white-space:pre-wrap">${esc(a.content)}</p><small>By ${esc(a.author || "CAPSU")} · ${a.created_at ? esc(new Date(a.created_at).toLocaleString()) : ""}</small></article>`).join("") : "<p>No announcements available.</p>";
+  } catch (error) {
+    console.error("LOAD ANNOUNCEMENTS ERROR:", error);
+    container.innerHTML = `<p role="alert">${esc(error.message)}</p>`;
+  }
+}
+function logout() {
+  const auth = getToken();
+  const user = (() => { try { return JSON.parse(localStorage.getItem("capsuUser") || "null"); } catch { return null; } })();
+  if (auth && user?.id) fetch(`${API_BASE}/auth/logout`, { method: "POST", headers: { "Content-Type": "application/json", Authorization: `Bearer ${auth}` }, body: JSON.stringify({ user_id: user.id }) }).catch(() => {});
+  localStorage.removeItem("capsuToken"); localStorage.removeItem("token"); localStorage.removeItem("capsuUser"); localStorage.removeItem("capsu_user");
+  window.location.href = "/login.html";
+}
+window.logout = logout;
+document.addEventListener("DOMContentLoaded", loadAnnouncements);

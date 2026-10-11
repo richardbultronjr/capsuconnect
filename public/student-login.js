@@ -302,7 +302,7 @@ async function loginUser(
 
     const response =
         await fetch(
-            "/api/auth/login",
+            "https://capsuconnect-api.onrender.com/api/auth/login",
             {
 
                 method:

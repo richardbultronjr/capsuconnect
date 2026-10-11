@@ -43,7 +43,7 @@ Mobile Sidebar
 =========================================================
 */
 
-const API_BASE = "/api";
+const API_BASE = "https://capsuconnect-api.onrender.com/api";
 
 /*
 
@@ -157,9 +157,14 @@ console.log(
 );
 
 
+let apiPath = String(endpoint || "").trim();
+if (!apiPath.startsWith("/")) apiPath = "/" + apiPath;
+if (apiPath === "/api") apiPath = "/";
+else if (apiPath.startsWith("/api/")) apiPath = apiPath.substring(4);
+
 const response =
     await fetch(
-        `${API_BASE}${endpoint}`,
+        `${API_BASE}${apiPath}`,
         {
             ...options,
             headers
@@ -6455,7 +6460,7 @@ try {
     ) {
 
         await fetch(
-            "/api/auth/logout",
+            "https://capsuconnect-api.onrender.com/api/auth/logout",
             {
 
                 method:

@@ -244,7 +244,7 @@ async function handleEmail(
 
         const response =
             await fetch(
-                "/api/registration/check-email",
+                "https://capsuconnect-api.onrender.com/api/registration/check-email",
                 {
 
                     method:
@@ -1032,7 +1032,7 @@ async function handleRegistration(
 
         const response =
             await fetch(
-                "/api/registration/register",
+                "https://capsuconnect-api.onrender.com/api/registration/register",
                 {
 
                     method:
