@@ -1,120 +1,402 @@
 <!DOCTYPE html>
 <html lang="en">
-
 <head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>CAPSU Connect - Staff Login</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <style>
+    /* ---------- RESET ---------- */
+    * {
+      box-sizing: border-box;
+      margin: 0;
+      padding: 0;
+    }
 
-    <meta charset="UTF-8">
+    body {
+      min-height: 100vh;
+      font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+      background: #000;
+      color: #fff;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      padding: 1.5rem;
+      -webkit-font-smoothing: antialiased;
+    }
 
-    <meta
-        name="viewport"
-        content="width=device-width, initial-scale=1.0"
-    >
+    /* ---------- BACKGROUND (dark with neon swirls) ---------- */
+    .login-page {
+      position: relative;
+      width: 100%;
+      max-width: 920px;
+      min-height: 540px;
+      border-radius: 2rem;
+      overflow: hidden;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      isolation: isolate;
+      box-shadow: 0 30px 80px -20px rgba(0, 0, 0, 0.9);
+    }
 
-    <title>
-        CAPSU Connect - Staff Login
-    </title>
+    /* Abstract neon ribbon background — Unsplash (dark abstract) */
+    .login-page::before {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background-image: url('https://images.unsplash.com/photo-1550684848-fac1c5b4e853?q=80&w=2670&auto=format&fit=crop');
+      background-size: cover;
+      background-position: center;
+      z-index: 0;
+      filter: brightness(0.4) saturate(1.8);
+    }
 
-    <link
-        rel="stylesheet"
-        href="/staff-login.css"
-    >
+    /* deep dark overlay to keep glass readable */
+    .login-page::after {
+      content: '';
+      position: absolute;
+      inset: 0;
+      background:
+        radial-gradient(circle at 20% 30%, rgba(120, 40, 200, 0.25), transparent 50%),
+        radial-gradient(circle at 80% 70%, rgba(255, 80, 0, 0.2), transparent 50%),
+        linear-gradient(135deg, rgba(0, 0, 0, 0.85) 0%, rgba(10, 5, 20, 0.9) 100%);
+      z-index: 1;
+    }
 
+    /* ---------- GLASS CARD ---------- */
+    .login-card {
+      position: relative;
+      z-index: 10;
+      width: 100%;
+      max-width: 420px;
+      margin: 2rem;
+      padding: 2.75rem 2.25rem 2.5rem;
+      background: rgba(20, 20, 30, 0.5);
+      backdrop-filter: blur(24px) saturate(160%);
+      -webkit-backdrop-filter: blur(24px) saturate(160%);
+      border-radius: 2rem;
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      box-shadow:
+        0 8px 32px -8px rgba(0, 0, 0, 0.6),
+        0 20px 60px -15px rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.08);
+      text-align: center;
+      animation: floatIn 0.8s cubic-bezier(0.23, 1, 0.32, 1) both;
+    }
+
+    /* ---------- LOGO ---------- */
+    .logo {
+      width: 68px;
+      height: 68px;
+      margin: 0 auto 1rem;
+      border-radius: 20px;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      box-shadow:
+        0 4px 12px -4px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.15);
+      color: #fff;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -1px;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+    }
+
+    .logo::before {
+      content: "C";
+      background: linear-gradient(145deg, #ffffff 0%, #b8c6ff 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .university {
+      text-align: center;
+      font-size: 0.65rem;
+      font-weight: 700;
+      letter-spacing: 1.5px;
+      color: rgba(255, 255, 255, 0.55);
+      text-transform: uppercase;
+      margin-bottom: 0.75rem;
+    }
+
+    .login-card h1 {
+      margin: 0 0 0.25rem;
+      text-align: center;
+      font-size: 1.75rem;
+      font-weight: 600;
+      letter-spacing: -0.03em;
+      color: #ffffff;
+    }
+
+    .login-card > p {
+      text-align: center;
+      color: rgba(255, 255, 255, 0.5);
+      font-size: 0.9rem;
+      margin-bottom: 2rem;
+      font-weight: 400;
+    }
+
+    /* ---------- FORM ---------- */
+    .form-group {
+      margin-bottom: 1.1rem;
+      text-align: left;
+    }
+
+    .form-group label {
+      display: block;
+      margin-bottom: 0.4rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      letter-spacing: 0.02em;
+      color: rgba(255, 255, 255, 0.6);
+      text-transform: uppercase;
+    }
+
+    .form-group input {
+      width: 100%;
+      height: 48px;
+      padding: 0 1rem;
+      background: rgba(255, 255, 255, 0.07);
+      border: 1px solid rgba(255, 255, 255, 0.12);
+      border-radius: 12px;
+      outline: none;
+      font-size: 0.9rem;
+      color: #ffffff;
+      font-family: inherit;
+      transition: border-color 0.25s ease, background 0.25s ease, box-shadow 0.25s ease;
+    }
+
+    .form-group input::placeholder {
+      color: rgba(255, 255, 255, 0.35);
+    }
+
+    .form-group input:focus {
+      border-color: rgba(255, 255, 255, 0.4);
+      background: rgba(255, 255, 255, 0.1);
+      box-shadow: 0 0 0 3px rgba(255, 255, 255, 0.06);
+    }
+
+    .error-message {
+      min-height: 18px;
+      margin-bottom: 0.75rem;
+      color: #ff6b6b;
+      font-size: 0.78rem;
+      text-align: left;
+      font-weight: 500;
+    }
+
+    /* ---------- BUTTON ---------- */
+    #loginButton {
+      width: 100%;
+      height: 48px;
+      border: 1px solid rgba(255, 255, 255, 0.2);
+      border-radius: 12px;
+      background: rgba(255, 255, 255, 0.12);
+      color: #ffffff;
+      font-size: 0.95rem;
+      font-weight: 600;
+      cursor: pointer;
+      backdrop-filter: blur(8px);
+      -webkit-backdrop-filter: blur(8px);
+      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
+      letter-spacing: 0.01em;
+      box-shadow:
+        0 4px 12px -4px rgba(0, 0, 0, 0.4),
+        inset 0 1px 1px rgba(255, 255, 255, 0.1);
+      position: relative;
+      overflow: hidden;
+    }
+
+    #loginButton::after {
+      content: '';
+      position: absolute;
+      top: 0;
+      left: 0;
+      width: 100%;
+      height: 100%;
+      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.15) 50%, transparent 70%);
+      transform: translateX(-100%);
+      transition: transform 0.6s ease;
+    }
+
+    #loginButton:hover {
+      background: rgba(255, 255, 255, 0.2);
+      border-color: rgba(255, 255, 255, 0.35);
+      box-shadow:
+        0 6px 20px -6px rgba(0, 0, 0, 0.5),
+        inset 0 1px 1px rgba(255, 255, 255, 0.15);
+    }
+
+    #loginButton:hover::after {
+      transform: translateX(100%);
+    }
+
+    #loginButton:active {
+      transform: scale(0.98);
+    }
+
+    #loginButton:disabled {
+      opacity: 0.5;
+      cursor: not-allowed;
+      transform: none;
+    }
+
+    /* ---------- LINKS ---------- */
+    .links {
+      margin-top: 1.75rem;
+      display: flex;
+      flex-direction: column;
+      gap: 0.6rem;
+      text-align: center;
+    }
+
+    .links a {
+      color: rgba(255, 255, 255, 0.55);
+      font-size: 0.8rem;
+      font-weight: 500;
+      text-decoration: none;
+      transition: color 0.25s ease;
+      letter-spacing: 0.01em;
+    }
+
+    .links a:hover {
+      color: rgba(255, 255, 255, 0.9);
+    }
+
+    /* ---------- ANIMATION ---------- */
+    @keyframes floatIn {
+      0% {
+        opacity: 0;
+        transform: translateY(20px) scale(0.97);
+        backdrop-filter: blur(0px);
+      }
+      100% {
+        opacity: 1;
+        transform: translateY(0) scale(1);
+        backdrop-filter: blur(24px) saturate(160%);
+      }
+    }
+
+    /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 520px) {
+      .login-page {
+        min-height: auto;
+        border-radius: 1.5rem;
+      }
+
+      .login-card {
+        padding: 2.25rem 1.5rem 2rem;
+        margin: 1rem;
+        border-radius: 1.75rem;
+      }
+
+      .login-card h1 {
+        font-size: 1.5rem;
+      }
+
+      .logo {
+        width: 58px;
+        height: 58px;
+        font-size: 1.7rem;
+        border-radius: 17px;
+      }
+    }
+
+    @media (max-width: 380px) {
+      .login-card {
+        padding: 1.75rem 1.1rem 1.5rem;
+      }
+
+      .login-card h1 {
+        font-size: 1.3rem;
+      }
+
+      .form-group input {
+        height: 44px;
+        font-size: 0.85rem;
+      }
+
+      #loginButton {
+        height: 44px;
+        font-size: 0.9rem;
+      }
+    }
+
+    /* ---------- FALLBACK for no backdrop-filter ---------- */
+    @supports not (backdrop-filter: blur(5px)) {
+      .login-card {
+        background: rgba(20, 20, 30, 0.92);
+      }
+      .logo {
+        background: rgba(255, 255, 255, 0.15);
+      }
+    }
+  </style>
 </head>
-
 <body>
 
-<div class="login-page">
-
+  <div class="login-page">
     <div class="login-card">
 
-        <div class="logo">
-            C
+      <div class="logo"></div>
+
+      <div class="university">
+        CAPIZ STATE UNIVERSITY
+      </div>
+
+      <h1>CAPSU Connect</h1>
+
+      <p>Admin Sign In</p>
+
+      <form id="staffLoginForm">
+
+        <div class="form-group">
+          <label for="username">Username or Email</label>
+          <input
+            id="username"
+            type="text"
+            placeholder="Enter username or email"
+            autocomplete="username"
+            required
+          >
         </div>
 
-        <div class="university">
-            CAPIZ STATE UNIVERSITY
+        <div class="form-group">
+          <label for="password">Password</label>
+          <input
+            id="password"
+            type="password"
+            placeholder="Enter password"
+            autocomplete="current-password"
+            required
+          >
         </div>
 
-        <h1>
-            CAPSU Connect
-        </h1>
+        <div id="loginError" class="error-message"></div>
 
-        <p>
-            Admin Sign In
-        </p>
+        <button id="loginButton" type="submit">
+          Sign In
+        </button>
 
+      </form>
 
-        <form id="staffLoginForm">
-
-            <div class="form-group">
-
-                <label for="username">
-                    Username or Email
-                </label>
-
-                <input
-                    id="username"
-                    type="text"
-                    placeholder="Enter username or email"
-                    autocomplete="username"
-                    required
-                >
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label for="password">
-                    Password
-                </label>
-
-                <input
-                    id="password"
-                    type="password"
-                    placeholder="Enter password"
-                    autocomplete="current-password"
-                    required
-                >
-
-            </div>
-
-
-            <div
-                id="loginError"
-                class="error-message"
-            ></div>
-
-
-            <button
-                id="loginButton"
-                type="submit"
-            >
-                Sign In
-            </button>
-
-        </form>
-
-
-        <div class="links">
-
-            <a href="/student-login.html">
-                Student / Faculty Login
-            </a>
-
-            <a href="/login.html">
-                ← Back
-            </a>
-
-        </div>
+      <div class="links">
+        <a href="/student-login.html">Student / Faculty Login</a>
+        <a href="/login.html">← Back</a>
+      </div>
 
     </div>
+  </div>
 
-</div>
-
-
-<script src="/staff-login.js"></script>
+  <script src="/staff-login.js"></script>
 
 </body>
-
 </html>
