@@ -752,6 +752,22 @@ function initializeMeetingSocket(
 
             /*
             =================================================
+            SCREEN SHARE STATE
+            =================================================
+            */
+            socket.on("meeting:screen-share", data => {
+                const roomId = socket.data?.meetingRoom;
+                if (!roomId) return;
+
+                socket.to(roomId).emit("meeting:screen-share", {
+                    from: socket.id,
+                    active: Boolean(data?.active)
+                });
+            });
+
+
+            /*
+            =================================================
             LEAVE
             =================================================
             */

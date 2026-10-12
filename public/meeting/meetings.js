@@ -1495,47 +1495,58 @@ function setupSocketEvents() {
     -----------------------------------------------------
     */
 
+    // The server sends the room's initial state in meeting:joined.
+    // Register existing peers as well as later meeting:user-joined events.
+    socket.on(
+        "meeting:joined",
+        payload => {
+            console.log("Joined meeting room:", payload);
+
+            const list = Array.isArray(payload?.participants)
+                ? payload.participants
+                : [];
+
+            list.forEach(participant => {
+                if (participant?.socketId && participant.socketId !== socket.id) {
+                    participants.set(participant.socketId, participant);
+                }
+            });
+
+            if (payload?.participant?.socketId) {
+                participants.set(payload.participant.socketId, payload.participant);
+            }
+
+            updateParticipantCount();
+        }
+    );
+
+
     socket.on(
         "meeting:participants",
         participantsList => {
+            console.log("Current participants:", participantsList);
 
-            console.log(
-                "Current participants:",
-                participantsList
-            );
-
-
-            if (
-                Array.isArray(
-                    participantsList
-                )
-            ) {
-
-                participantsList.forEach(
-                    participant => {
-
-                        if (
-                            participant &&
-                            participant.id
-                        ) {
-
-                            participants.set(
-                                participant.id,
-                                participant
-                            );
-
-                        }
-
-                    }
-                );
-
+            if (Array.isArray(participantsList)) {
+                participantsList.forEach(participant => {
+                    const key = participant?.socketId || participant?.id;
+                    if (key) participants.set(key, participant);
+                });
             }
 
-
             updateParticipantCount();
-
         }
     );
+
+
+    socket.on("meeting:participant-count", payload => {
+        const count = Number(payload?.count);
+        if (!Number.isFinite(count)) return;
+
+        ["participantCount", "participantsCount", "meetingParticipantCount"].forEach(id => {
+            const element = $(id);
+            if (element) element.textContent = String(count);
+        });
+    });
 
 
     /*
@@ -1613,26 +1624,18 @@ function setupSocketEvents() {
 
     socket.on(
         "meeting:user-left",
-        socketId => {
+        payload => {
+            // The backend sends an object containing socketId, not a bare string.
+            const socketId = typeof payload === "string"
+                ? payload
+                : payload?.socketId;
 
-            console.log(
-                "Participant left:",
-                socketId
-            );
+            console.log("Participant left:", socketId || payload);
+            if (!socketId) return;
 
-
-            removePeer(
-                socketId
-            );
-
-
-            participants.delete(
-                socketId
-            );
-
-
+            removePeer(socketId);
+            participants.delete(socketId);
             updateParticipantCount();
-
         }
     );
 
@@ -2899,19 +2902,12 @@ function broadcastMediaState() {
     }
 
 
+    // The backend listens for meeting:state and expects mic/camera fields.
     socket.emit(
-        "meeting:media-state",
+        "meeting:state",
         {
-
-            roomId:
-                currentRoomCode,
-
-            audio:
-                audioEnabled,
-
-            video:
-                videoEnabled
-
+            mic: audioEnabled,
+            camera: videoEnabled
         }
     );
 
