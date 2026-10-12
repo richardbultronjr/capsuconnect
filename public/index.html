@@ -22,7 +22,7 @@
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #05050a; /* Deep dark background */
+      background: #e8f0fe; /* Light blue background */
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -45,30 +45,30 @@
       flex-direction: column;
       justify-content: center;
       isolation: isolate;
-      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.8);
-      background: #0a0a14;
+      box-shadow: 0 40px 100px -20px rgba(30, 80, 160, 0.15);
+      background: #ffffff;
     }
 
-    /* ---------- VIBRANT NEON BACKGROUND ---------- */
+    /* ---------- SOFT BLUE BACKGROUND GRADIENTS ---------- */
     .landing-page::before {
       content: '';
       position: absolute;
       inset: 0;
       background:
-        radial-gradient(circle at 15% 40%, rgba(0, 210, 255, 0.35), transparent 45%),
-        radial-gradient(circle at 85% 30%, rgba(255, 0, 127, 0.3), transparent 45%),
-        radial-gradient(circle at 50% 80%, rgba(255, 115, 0, 0.25), transparent 50%),
-        radial-gradient(circle at 70% 60%, rgba(150, 0, 255, 0.25), transparent 50%);
+        radial-gradient(circle at 15% 40%, rgba(180, 215, 255, 0.8), transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(150, 200, 255, 0.6), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(210, 235, 255, 0.7), transparent 50%),
+        radial-gradient(circle at 70% 60%, rgba(190, 220, 255, 0.5), transparent 50%);
       z-index: 0;
       filter: blur(40px);
     }
 
-    /* Dark overlay to keep text readable */
+    /* White-blue overlay to keep text highly readable */
     .landing-page::after {
       content: '';
       position: absolute;
       inset: 0;
-      background: linear-gradient(135deg, rgba(5, 5, 10, 0.7) 0%, rgba(5, 5, 10, 0.4) 100%);
+      background: linear-gradient(135deg, rgba(255, 255, 255, 0.6) 0%, rgba(235, 245, 255, 0.7) 100%);
       z-index: 1;
     }
 
@@ -89,12 +89,12 @@
       font-size: 1.8rem;
       font-weight: 800;
       letter-spacing: -0.04em;
-      color: #ffffff;
+      color: #0f2a55;
       text-decoration: none;
     }
 
     .nav-logo span {
-      background: linear-gradient(135deg, #00d2ff, #ff007f);
+      background: linear-gradient(135deg, #4a90d9, #1a6fc4);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -107,7 +107,7 @@
     }
 
     .nav-links a {
-      color: rgba(255, 255, 255, 0.75);
+      color: rgba(26, 74, 138, 0.7);
       text-decoration: none;
       font-size: 0.85rem;
       font-weight: 500;
@@ -116,17 +116,22 @@
     }
 
     .nav-links a:hover {
-      color: #ffffff;
+      color: #0f2a55;
     }
 
     .nav-dropdown {
       display: flex;
       align-items: center;
       gap: 0.3rem;
-      color: rgba(255, 255, 255, 0.75);
+      color: rgba(26, 74, 138, 0.7);
       font-size: 0.85rem;
       font-weight: 500;
       cursor: pointer;
+      transition: color 0.3s ease;
+    }
+
+    .nav-dropdown:hover {
+      color: #0f2a55;
     }
 
     /* ---------- SOCIAL SIDEBAR ---------- */
@@ -142,14 +147,15 @@
     }
 
     .social-sidebar a {
-      color: rgba(255, 255, 255, 0.6);
+      color: rgba(26, 74, 138, 0.5);
       text-decoration: none;
       font-size: 1rem;
+      font-weight: 600;
       transition: color 0.3s ease;
     }
 
     .social-sidebar a:hover {
-      color: #ffffff;
+      color: #1a4a8a;
     }
 
     /* ---------- HERO SECTION (Split Layout) ---------- */
@@ -178,16 +184,16 @@
       height: 80px;
       object-fit: contain;
       margin-bottom: 2rem;
-      /* Optional: add a subtle glow to the logo */
-      filter: drop-shadow(0 0 20px rgba(0, 210, 255, 0.3));
+      /* Soft blue glow instead of neon */
+      filter: drop-shadow(0 0 20px rgba(74, 144, 217, 0.3));
     }
 
     .tagline {
       font-size: 0.85rem;
-      font-weight: 500;
+      font-weight: 600;
       letter-spacing: 0.15em;
       text-transform: uppercase;
-      color: rgba(255, 255, 255, 0.5);
+      color: rgba(26, 74, 138, 0.6);
       margin-bottom: 1rem;
     }
 
@@ -196,13 +202,13 @@
       font-weight: 800;
       line-height: 1.05;
       letter-spacing: -0.04em;
-      color: #ffffff;
+      color: #0f2a55;
       margin-bottom: 1.5rem;
     }
 
     .hero-left h1 span {
       display: block;
-      background: linear-gradient(135deg, #00d2ff 0%, #ff007f 100%);
+      background: linear-gradient(135deg, #4a90d9 0%, #1a6fc4 100%);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
@@ -212,7 +218,7 @@
       font-size: 1rem;
       font-weight: 400;
       line-height: 1.7;
-      color: rgba(255, 255, 255, 0.55);
+      color: rgba(26, 74, 138, 0.65);
       max-width: 480px;
       margin-bottom: 2.5rem;
     }
@@ -232,10 +238,10 @@
       font-size: 0.9rem;
       font-weight: 600;
       text-decoration: none;
-      background: linear-gradient(135deg, #00d2ff 0%, #ff007f 100%);
+      background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
       color: #ffffff;
       border: none;
-      box-shadow: 0 8px 24px -6px rgba(0, 210, 255, 0.4);
+      box-shadow: 0 8px 24px -6px rgba(53, 122, 189, 0.4);
       transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
       position: relative;
       overflow: hidden;
@@ -255,7 +261,7 @@
 
     .btn-primary:hover {
       transform: scale(1.03);
-      box-shadow: 0 12px 32px -6px rgba(0, 210, 255, 0.6);
+      box-shadow: 0 12px 32px -6px rgba(53, 122, 189, 0.5);
     }
 
     .btn-primary:hover::after {
@@ -272,14 +278,14 @@
       font-weight: 600;
       text-decoration: none;
       background: transparent;
-      color: #ffffff;
-      border: 1px solid rgba(255, 255, 255, 0.3);
+      color: #1a4a8a;
+      border: 1px solid rgba(26, 74, 138, 0.3);
       transition: all 0.3s ease;
     }
 
     .btn-secondary:hover {
-      background: rgba(255, 255, 255, 0.05);
-      border-color: rgba(255, 255, 255, 0.6);
+      background: rgba(26, 74, 138, 0.05);
+      border-color: rgba(26, 74, 138, 0.6);
     }
 
     /* Right Content - Floating Glass Graphic */
@@ -292,7 +298,7 @@
       min-height: 400px;
     }
 
-    /* Abstract floating glass panels mimicking the 3D cubes */
+    /* Abstract floating glass panels */
     .glass-composition {
       position: relative;
       width: 320px;
@@ -303,23 +309,23 @@
     .glass-panel {
       position: absolute;
       border-radius: 1.5rem;
-      background: rgba(255, 255, 255, 0.05);
+      background: rgba(255, 255, 255, 0.45);
       backdrop-filter: blur(20px);
       -webkit-backdrop-filter: blur(20px);
-      border: 1px solid rgba(255, 255, 255, 0.15);
+      border: 1px solid rgba(255, 255, 255, 0.9);
       box-shadow:
-        0 20px 50px -10px rgba(0, 0, 0, 0.6),
-        inset 0 1px 2px rgba(255, 255, 255, 0.2),
-        0 0 40px -5px rgba(0, 210, 255, 0.2);
+        0 20px 50px -10px rgba(30, 80, 160, 0.15),
+        inset 0 1px 2px rgba(255, 255, 255, 1),
+        0 0 40px -5px rgba(74, 144, 217, 0.15);
       transition: transform 0.5s ease, box-shadow 0.5s ease;
     }
 
     .glass-panel:hover {
       transform: translateY(-10px) scale(1.02);
       box-shadow:
-        0 30px 60px -10px rgba(0, 0, 0, 0.7),
-        inset 0 1px 2px rgba(255, 255, 255, 0.3),
-        0 0 60px -5px rgba(0, 210, 255, 0.4);
+        0 30px 60px -10px rgba(30, 80, 160, 0.25),
+        inset 0 1px 2px rgba(255, 255, 255, 1),
+        0 0 60px -5px rgba(74, 144, 217, 0.3);
     }
 
     .panel-1 {
@@ -327,8 +333,8 @@
       height: 140px;
       top: 20px;
       left: 20px;
-      background: linear-gradient(135deg, rgba(0, 210, 255, 0.15), rgba(255, 255, 255, 0.05));
-      border-color: rgba(0, 210, 255, 0.3);
+      background: linear-gradient(135deg, rgba(74, 144, 217, 0.15), rgba(255, 255, 255, 0.4));
+      border-color: rgba(74, 144, 217, 0.4);
     }
 
     .panel-2 {
@@ -336,8 +342,8 @@
       height: 160px;
       top: 60px;
       left: 120px;
-      background: linear-gradient(135deg, rgba(255, 0, 127, 0.1), rgba(255, 255, 255, 0.05));
-      border-color: rgba(255, 0, 127, 0.3);
+      background: linear-gradient(135deg, rgba(100, 180, 255, 0.15), rgba(255, 255, 255, 0.4));
+      border-color: rgba(100, 180, 255, 0.4);
     }
 
     .panel-3 {
@@ -345,8 +351,8 @@
       height: 120px;
       top: 180px;
       left: 40px;
-      background: linear-gradient(135deg, rgba(255, 115, 0, 0.1), rgba(255, 255, 255, 0.05));
-      border-color: rgba(255, 115, 0, 0.3);
+      background: linear-gradient(135deg, rgba(53, 122, 189, 0.1), rgba(255, 255, 255, 0.4));
+      border-color: rgba(53, 122, 189, 0.4);
     }
 
     .panel-4 {
@@ -354,8 +360,8 @@
       height: 150px;
       top: 150px;
       left: 150px;
-      background: linear-gradient(135deg, rgba(150, 0, 255, 0.1), rgba(255, 255, 255, 0.05));
-      border-color: rgba(150, 0, 255, 0.3);
+      background: linear-gradient(135deg, rgba(150, 200, 255, 0.15), rgba(255, 255, 255, 0.4));
+      border-color: rgba(150, 200, 255, 0.4);
     }
 
     /* Inner glowing elements */
@@ -367,9 +373,9 @@
       width: 40px;
       height: 4px;
       border-radius: 4px;
-      background: linear-gradient(90deg, #00d2ff, #ff007f);
+      background: linear-gradient(90deg, #4a90d9, #1a6fc4);
       opacity: 0.6;
-      box-shadow: 0 0 15px rgba(0, 210, 255, 0.8);
+      box-shadow: 0 0 15px rgba(74, 144, 217, 0.6);
     }
 
     /* ---------- RESPONSIVE ---------- */
@@ -442,7 +448,7 @@
     /* ---------- FALLBACK for no backdrop-filter ---------- */
     @supports not (backdrop-filter: blur(5px)) {
       .glass-panel {
-        background: rgba(30, 30, 50, 0.8);
+        background: rgba(255, 255, 255, 0.85);
       }
     }
   </style>
