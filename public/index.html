@@ -24,28 +24,22 @@
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
       background: #e8f0fe; /* Light blue background */
       min-height: 100vh;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      padding: 1.5rem;
+      width: 100vw;
+      overflow-x: hidden;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
-      overflow-x: hidden;
     }
 
-    /* ---------- PAGE SHELL ---------- */
+    /* ---------- FULL SCREEN PAGE SHELL ---------- */
     .landing-page {
       position: relative;
-      width: 100%;
-      max-width: 1400px;
-      min-height: 90vh;
-      border-radius: 2rem;
+      width: 100vw;
+      min-height: 100vh;
       overflow: hidden;
       display: flex;
       flex-direction: column;
       justify-content: center;
       isolation: isolate;
-      box-shadow: 0 40px 100px -20px rgba(30, 80, 160, 0.15);
       background: #ffffff;
     }
 
@@ -82,7 +76,7 @@
       display: flex;
       justify-content: space-between;
       align-items: center;
-      padding: 2rem 3.5rem;
+      padding: 2.5rem 5rem;
     }
 
     .nav-logo {
@@ -137,7 +131,7 @@
     /* ---------- SOCIAL SIDEBAR ---------- */
     .social-sidebar {
       position: absolute;
-      right: 2rem;
+      right: 3rem;
       top: 50%;
       transform: translateY(-50%);
       z-index: 100;
@@ -165,15 +159,18 @@
       display: flex;
       align-items: center;
       justify-content: space-between;
-      padding: 6rem 3.5rem 3rem;
+      padding: 8rem 5rem 4rem; /* Top padding clears the navbar */
       gap: 4rem;
       flex: 1;
+      width: 100%;
+      height: 100%;
+      box-sizing: border-box;
     }
 
     /* Left Content */
     .hero-left {
       flex: 1;
-      max-width: 600px;
+      max-width: 650px;
       display: flex;
       flex-direction: column;
       justify-content: center;
@@ -184,7 +181,7 @@
       height: 80px;
       object-fit: contain;
       margin-bottom: 2rem;
-      /* Soft blue glow instead of neon */
+      /* Soft blue glow */
       filter: drop-shadow(0 0 20px rgba(74, 144, 217, 0.3));
     }
 
@@ -198,7 +195,7 @@
     }
 
     .hero-left h1 {
-      font-size: 4.5rem;
+      font-size: 5rem;
       font-weight: 800;
       line-height: 1.05;
       letter-spacing: -0.04em;
@@ -215,11 +212,11 @@
     }
 
     .hero-left p {
-      font-size: 1rem;
+      font-size: 1.1rem;
       font-weight: 400;
       line-height: 1.7;
       color: rgba(26, 74, 138, 0.65);
-      max-width: 480px;
+      max-width: 520px;
       margin-bottom: 2.5rem;
     }
 
@@ -233,9 +230,9 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.9rem 2.2rem;
+      padding: 1rem 2.5rem;
       border-radius: 60px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 600;
       text-decoration: none;
       background: linear-gradient(135deg, #4a90d9 0%, #357abd 100%);
@@ -272,9 +269,9 @@
       display: inline-flex;
       align-items: center;
       gap: 0.5rem;
-      padding: 0.9rem 2.2rem;
+      padding: 1rem 2.5rem;
       border-radius: 60px;
-      font-size: 0.9rem;
+      font-size: 0.95rem;
       font-weight: 600;
       text-decoration: none;
       background: transparent;
@@ -295,15 +292,15 @@
       justify-content: center;
       align-items: center;
       position: relative;
-      min-height: 400px;
+      min-height: 450px;
     }
 
     /* Abstract floating glass panels */
     .glass-composition {
       position: relative;
-      width: 320px;
-      height: 320px;
-      transform: rotate(-15deg) skewX(10deg) scale(1.1);
+      width: 350px;
+      height: 350px;
+      transform: rotate(-15deg) skewX(10deg) scale(1.15);
     }
 
     .glass-panel {
@@ -329,8 +326,8 @@
     }
 
     .panel-1 {
-      width: 140px;
-      height: 140px;
+      width: 150px;
+      height: 150px;
       top: 20px;
       left: 20px;
       background: linear-gradient(135deg, rgba(74, 144, 217, 0.15), rgba(255, 255, 255, 0.4));
@@ -338,28 +335,28 @@
     }
 
     .panel-2 {
-      width: 160px;
-      height: 160px;
-      top: 60px;
-      left: 120px;
+      width: 170px;
+      height: 170px;
+      top: 70px;
+      left: 130px;
       background: linear-gradient(135deg, rgba(100, 180, 255, 0.15), rgba(255, 255, 255, 0.4));
       border-color: rgba(100, 180, 255, 0.4);
     }
 
     .panel-3 {
-      width: 120px;
-      height: 120px;
-      top: 180px;
+      width: 130px;
+      height: 130px;
+      top: 190px;
       left: 40px;
       background: linear-gradient(135deg, rgba(53, 122, 189, 0.1), rgba(255, 255, 255, 0.4));
       border-color: rgba(53, 122, 189, 0.4);
     }
 
     .panel-4 {
-      width: 150px;
-      height: 150px;
-      top: 150px;
-      left: 150px;
+      width: 160px;
+      height: 160px;
+      top: 160px;
+      left: 160px;
       background: linear-gradient(135deg, rgba(150, 200, 255, 0.15), rgba(255, 255, 255, 0.4));
       border-color: rgba(150, 200, 255, 0.4);
     }
@@ -379,6 +376,18 @@
     }
 
     /* ---------- RESPONSIVE ---------- */
+    @media (max-width: 1200px) {
+      .navbar {
+        padding: 2rem 3rem;
+      }
+      .hero {
+        padding: 7rem 3rem 3rem;
+      }
+      .hero-left h1 {
+        font-size: 4rem;
+      }
+    }
+
     @media (max-width: 1024px) {
       .hero-left h1 {
         font-size: 3.5rem;
@@ -386,13 +395,12 @@
       .glass-composition {
         transform: rotate(-15deg) skewX(10deg) scale(0.9);
       }
+      .social-sidebar {
+        right: 2rem;
+      }
     }
 
     @media (max-width: 850px) {
-      .landing-page {
-        min-height: 100vh;
-        border-radius: 0;
-      }
       .navbar {
         padding: 1.5rem 2rem;
       }
@@ -401,9 +409,10 @@
       }
       .hero {
         flex-direction: column;
-        padding: 8rem 2rem 4rem;
+        padding: 7rem 2rem 4rem;
         text-align: center;
         gap: 3rem;
+        justify-content: flex-start;
       }
       .hero-left {
         align-items: center;
@@ -411,6 +420,7 @@
       }
       .hero-left p {
         text-align: center;
+        font-size: 1rem;
       }
       .hero-buttons {
         justify-content: center;
@@ -428,17 +438,20 @@
     }
 
     @media (max-width: 480px) {
+      .hero {
+        padding: 6rem 1.5rem 3rem;
+      }
       .hero-left h1 {
         font-size: 2.5rem;
       }
       .hero-left p {
-        font-size: 0.9rem;
+        font-size: 0.95rem;
       }
       .btn-primary, .btn-secondary {
         width: 100%;
         justify-content: center;
-        padding: 0.8rem 1.5rem;
-        font-size: 0.85rem;
+        padding: 0.9rem 1.5rem;
+        font-size: 0.9rem;
       }
       .glass-composition {
         transform: rotate(-10deg) skewX(5deg) scale(0.65);
