@@ -7,7 +7,7 @@
   <!-- Inter font: clean, modern, Apple-like -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700&display=swap" rel="stylesheet">
+  <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,400;14..32,500;14..32,600;14..32,700;14..32,800&display=swap" rel="stylesheet">
   <style>
     /* ---------- RESET & BASE ---------- */
     * {
@@ -22,7 +22,7 @@
 
     body {
       font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
-      background: #f5f5f7; /* Apple's signature light gray */
+      background: #05050a; /* Deep dark background */
       min-height: 100vh;
       display: flex;
       align-items: center;
@@ -30,283 +30,494 @@
       padding: 1.5rem;
       -webkit-font-smoothing: antialiased;
       -moz-osx-font-smoothing: grayscale;
+      overflow-x: hidden;
     }
 
     /* ---------- PAGE SHELL ---------- */
     .landing-page {
       position: relative;
       width: 100%;
-      max-width: 1300px;
-      min-height: 85vh;
-      border-radius: 2.5rem;
+      max-width: 1400px;
+      min-height: 90vh;
+      border-radius: 2rem;
       overflow: hidden;
       display: flex;
-      align-items: center;
+      flex-direction: column;
       justify-content: center;
       isolation: isolate;
-      box-shadow:
-        0 4px 6px -1px rgba(0, 0, 0, 0.03),
-        0 20px 40px -8px rgba(0, 0, 0, 0.08),
-        0 40px 80px -20px rgba(0, 0, 0, 0.06);
+      box-shadow: 0 40px 100px -20px rgba(0, 0, 0, 0.8);
+      background: #0a0a14;
     }
 
-    /* ---------- BACKGROUND IMAGE (soft, abstract) ---------- */
+    /* ---------- VIBRANT NEON BACKGROUND ---------- */
     .landing-page::before {
       content: '';
       position: absolute;
       inset: 0;
-      background-image: url('https://images.unsplash.com/photo-1618005182384-a83a8bd57fbe?q=80&w=2564&auto=format&fit=crop');
-      background-size: cover;
-      background-position: center 30%;
+      background:
+        radial-gradient(circle at 15% 40%, rgba(0, 210, 255, 0.35), transparent 45%),
+        radial-gradient(circle at 85% 30%, rgba(255, 0, 127, 0.3), transparent 45%),
+        radial-gradient(circle at 50% 80%, rgba(255, 115, 0, 0.25), transparent 50%),
+        radial-gradient(circle at 70% 60%, rgba(150, 0, 255, 0.25), transparent 50%);
       z-index: 0;
-      filter: brightness(1.02) saturate(0.9) contrast(0.95);
+      filter: blur(40px);
     }
 
-    /* soft white/blue veil to keep it airy & Apple-clean */
+    /* Dark overlay to keep text readable */
     .landing-page::after {
       content: '';
       position: absolute;
       inset: 0;
-      background:
-        radial-gradient(circle at 25% 30%, rgba(210, 230, 255, 0.7), transparent 60%),
-        radial-gradient(circle at 80% 70%, rgba(230, 220, 255, 0.6), transparent 60%),
-        linear-gradient(180deg, rgba(245, 247, 252, 0.55) 0%, rgba(235, 240, 250, 0.7) 100%);
+      background: linear-gradient(135deg, rgba(5, 5, 10, 0.7) 0%, rgba(5, 5, 10, 0.4) 100%);
       z-index: 1;
     }
 
-    /* ---------- GLASS CARD ---------- */
-    .landing-card {
-      position: relative;
-      z-index: 10;
-      width: 100%;
-      max-width: 500px;
-      margin: 2rem;
-      padding: 3.5rem 2.75rem 3.25rem;
-      background: rgba(255, 255, 255, 0.55);
-      backdrop-filter: blur(30px) saturate(180%);
-      -webkit-backdrop-filter: blur(30px) saturate(180%);
-      border-radius: 2.5rem;
-      border: 1px solid rgba(255, 255, 255, 0.8);
-      box-shadow:
-        0 8px 32px -8px rgba(0, 0, 0, 0.06),
-        0 20px 60px -15px rgba(0, 0, 0, 0.1),
-        inset 0 1px 1px rgba(255, 255, 255, 0.9);
-      text-align: center;
-      transition: transform 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94),
-                  box-shadow 0.4s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-      animation: floatIn 0.9s cubic-bezier(0.23, 1, 0.32, 1) both;
-    }
-
-    .landing-card:hover {
-      transform: translateY(-4px);
-      box-shadow:
-        0 12px 40px -10px rgba(0, 0, 0, 0.08),
-        0 30px 70px -18px rgba(0, 0, 0, 0.12),
-        inset 0 1px 1px rgba(255, 255, 255, 1);
-    }
-
-    /* ---------- BRAND LOGO (CC monogram) ---------- */
-    .brand-logo {
-      width: 88px;
-      height: 88px;
-      margin: 0 auto 2rem;
-      background: linear-gradient(145deg, rgba(255, 255, 255, 0.95), rgba(230, 240, 255, 0.85));
-      backdrop-filter: blur(10px);
-      -webkit-backdrop-filter: blur(10px);
-      border-radius: 26px;
-      border: 1px solid rgba(255, 255, 255, 1);
-      box-shadow:
-        0 4px 12px -4px rgba(0, 0, 0, 0.06),
-        0 12px 28px -8px rgba(0, 0, 0, 0.08),
-        inset 0 1px 2px rgba(255, 255, 255, 1);
+    /* ---------- NAVIGATION ---------- */
+    .navbar {
+      position: absolute;
+      top: 0;
+      left: 0;
+      right: 0;
+      z-index: 100;
       display: flex;
+      justify-content: space-between;
       align-items: center;
-      justify-content: center;
-      font-size: 2.6rem;
-      font-weight: 700;
-      letter-spacing: -1.5px;
-      color: #1d1d1f;
-      transition: transform 0.3s ease, box-shadow 0.3s ease;
+      padding: 2rem 3.5rem;
     }
 
-    .landing-card:hover .brand-logo {
-      transform: scale(1.03);
-      box-shadow:
-        0 6px 16px -4px rgba(0, 0, 0, 0.08),
-        0 16px 32px -8px rgba(0, 0, 0, 0.1),
-        inset 0 1px 2px rgba(255, 255, 255, 1);
+    .nav-logo {
+      font-size: 1.8rem;
+      font-weight: 800;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+      text-decoration: none;
     }
 
-    .brand-logo::before {
-      content: "CC";
-      background: linear-gradient(145deg, #1d1d1f 0%, #4a4a4f 100%);
+    .nav-logo span {
+      background: linear-gradient(135deg, #00d2ff, #ff007f);
       -webkit-background-clip: text;
       background-clip: text;
       -webkit-text-fill-color: transparent;
     }
 
-    /* ---------- HEADINGS ---------- */
-    h1 {
-      font-size: 2.75rem;
-      font-weight: 700;
-      letter-spacing: -0.035em;
-      color: #1d1d1f;
-      margin-bottom: 0.5rem;
-      line-height: 1.15;
+    .nav-links {
+      display: flex;
+      align-items: center;
+      gap: 2.5rem;
     }
 
-    p {
-      font-size: 1.15rem;
-      font-weight: 400;
-      color: #6e6e73;
-      margin-bottom: 2.75rem;
-      letter-spacing: -0.01em;
-      line-height: 1.5;
-      max-width: 380px;
-      margin-left: auto;
-      margin-right: auto;
-    }
-
-    /* ---------- CTA BUTTON (Apple-style pill) ---------- */
-    .btn {
-      display: inline-block;
-      padding: 1rem 2.75rem;
-      border-radius: 60px;
-      font-size: 1.05rem;
-      font-weight: 500;
+    .nav-links a {
+      color: rgba(255, 255, 255, 0.75);
       text-decoration: none;
-      letter-spacing: -0.01em;
-      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
-      background: #0071e3; /* Apple blue */
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.02em;
+      transition: color 0.3s ease;
+    }
+
+    .nav-links a:hover {
+      color: #ffffff;
+    }
+
+    .nav-dropdown {
+      display: flex;
+      align-items: center;
+      gap: 0.3rem;
+      color: rgba(255, 255, 255, 0.75);
+      font-size: 0.85rem;
+      font-weight: 500;
+      cursor: pointer;
+    }
+
+    /* ---------- SOCIAL SIDEBAR ---------- */
+    .social-sidebar {
+      position: absolute;
+      right: 2rem;
+      top: 50%;
+      transform: translateY(-50%);
+      z-index: 100;
+      display: flex;
+      flex-direction: column;
+      gap: 1.2rem;
+    }
+
+    .social-sidebar a {
+      color: rgba(255, 255, 255, 0.6);
+      text-decoration: none;
+      font-size: 1rem;
+      transition: color 0.3s ease;
+    }
+
+    .social-sidebar a:hover {
+      color: #ffffff;
+    }
+
+    /* ---------- HERO SECTION (Split Layout) ---------- */
+    .hero {
+      position: relative;
+      z-index: 10;
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      padding: 6rem 3.5rem 3rem;
+      gap: 4rem;
+      flex: 1;
+    }
+
+    /* Left Content */
+    .hero-left {
+      flex: 1;
+      max-width: 600px;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+    }
+
+    .hero-logo {
+      width: 80px;
+      height: 80px;
+      object-fit: contain;
+      margin-bottom: 2rem;
+      /* Optional: add a subtle glow to the logo */
+      filter: drop-shadow(0 0 20px rgba(0, 210, 255, 0.3));
+    }
+
+    .tagline {
+      font-size: 0.85rem;
+      font-weight: 500;
+      letter-spacing: 0.15em;
+      text-transform: uppercase;
+      color: rgba(255, 255, 255, 0.5);
+      margin-bottom: 1rem;
+    }
+
+    .hero-left h1 {
+      font-size: 4.5rem;
+      font-weight: 800;
+      line-height: 1.05;
+      letter-spacing: -0.04em;
+      color: #ffffff;
+      margin-bottom: 1.5rem;
+    }
+
+    .hero-left h1 span {
+      display: block;
+      background: linear-gradient(135deg, #00d2ff 0%, #ff007f 100%);
+      -webkit-background-clip: text;
+      background-clip: text;
+      -webkit-text-fill-color: transparent;
+    }
+
+    .hero-left p {
+      font-size: 1rem;
+      font-weight: 400;
+      line-height: 1.7;
+      color: rgba(255, 255, 255, 0.55);
+      max-width: 480px;
+      margin-bottom: 2.5rem;
+    }
+
+    .hero-buttons {
+      display: flex;
+      gap: 1rem;
+      flex-wrap: wrap;
+    }
+
+    .btn-primary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.9rem 2.2rem;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      background: linear-gradient(135deg, #00d2ff 0%, #ff007f 100%);
       color: #ffffff;
       border: none;
-      box-shadow:
-        0 4px 12px -2px rgba(0, 113, 227, 0.3),
-        0 8px 24px -6px rgba(0, 113, 227, 0.25);
+      box-shadow: 0 8px 24px -6px rgba(0, 210, 255, 0.4);
+      transition: all 0.3s cubic-bezier(0.25, 0.46, 0.45, 0.94);
       position: relative;
       overflow: hidden;
     }
 
-    .btn::after {
+    .btn-primary::after {
       content: '';
       position: absolute;
       top: 0;
       left: 0;
       width: 100%;
       height: 100%;
-      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.25) 50%, transparent 70%);
+      background: linear-gradient(120deg, transparent 30%, rgba(255, 255, 255, 0.3) 50%, transparent 70%);
       transform: translateX(-100%);
-      transition: transform 0.7s ease;
+      transition: transform 0.6s ease;
     }
 
-    .btn:hover {
-      background: #0077ed;
-      box-shadow:
-        0 6px 16px -2px rgba(0, 113, 227, 0.4),
-        0 12px 32px -8px rgba(0, 113, 227, 0.35);
-      transform: scale(1.02);
+    .btn-primary:hover {
+      transform: scale(1.03);
+      box-shadow: 0 12px 32px -6px rgba(0, 210, 255, 0.6);
     }
 
-    .btn:hover::after {
+    .btn-primary:hover::after {
       transform: translateX(100%);
     }
 
-    .btn:active {
-      transform: scale(0.98);
-      background: #006edb;
+    .btn-secondary {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.5rem;
+      padding: 0.9rem 2.2rem;
+      border-radius: 60px;
+      font-size: 0.9rem;
+      font-weight: 600;
+      text-decoration: none;
+      background: transparent;
+      color: #ffffff;
+      border: 1px solid rgba(255, 255, 255, 0.3);
+      transition: all 0.3s ease;
     }
 
-    /* ---------- ENTRY ANIMATION ---------- */
-    @keyframes floatIn {
-      0% {
-        opacity: 0;
-        transform: translateY(24px) scale(0.97);
-        backdrop-filter: blur(0px);
-      }
-      100% {
-        opacity: 1;
-        transform: translateY(0) scale(1);
-        backdrop-filter: blur(30px) saturate(180%);
-      }
+    .btn-secondary:hover {
+      background: rgba(255, 255, 255, 0.05);
+      border-color: rgba(255, 255, 255, 0.6);
+    }
+
+    /* Right Content - Floating Glass Graphic */
+    .hero-right {
+      flex: 1;
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      position: relative;
+      min-height: 400px;
+    }
+
+    /* Abstract floating glass panels mimicking the 3D cubes */
+    .glass-composition {
+      position: relative;
+      width: 320px;
+      height: 320px;
+      transform: rotate(-15deg) skewX(10deg) scale(1.1);
+    }
+
+    .glass-panel {
+      position: absolute;
+      border-radius: 1.5rem;
+      background: rgba(255, 255, 255, 0.05);
+      backdrop-filter: blur(20px);
+      -webkit-backdrop-filter: blur(20px);
+      border: 1px solid rgba(255, 255, 255, 0.15);
+      box-shadow:
+        0 20px 50px -10px rgba(0, 0, 0, 0.6),
+        inset 0 1px 2px rgba(255, 255, 255, 0.2),
+        0 0 40px -5px rgba(0, 210, 255, 0.2);
+      transition: transform 0.5s ease, box-shadow 0.5s ease;
+    }
+
+    .glass-panel:hover {
+      transform: translateY(-10px) scale(1.02);
+      box-shadow:
+        0 30px 60px -10px rgba(0, 0, 0, 0.7),
+        inset 0 1px 2px rgba(255, 255, 255, 0.3),
+        0 0 60px -5px rgba(0, 210, 255, 0.4);
+    }
+
+    .panel-1 {
+      width: 140px;
+      height: 140px;
+      top: 20px;
+      left: 20px;
+      background: linear-gradient(135deg, rgba(0, 210, 255, 0.15), rgba(255, 255, 255, 0.05));
+      border-color: rgba(0, 210, 255, 0.3);
+    }
+
+    .panel-2 {
+      width: 160px;
+      height: 160px;
+      top: 60px;
+      left: 120px;
+      background: linear-gradient(135deg, rgba(255, 0, 127, 0.1), rgba(255, 255, 255, 0.05));
+      border-color: rgba(255, 0, 127, 0.3);
+    }
+
+    .panel-3 {
+      width: 120px;
+      height: 120px;
+      top: 180px;
+      left: 40px;
+      background: linear-gradient(135deg, rgba(255, 115, 0, 0.1), rgba(255, 255, 255, 0.05));
+      border-color: rgba(255, 115, 0, 0.3);
+    }
+
+    .panel-4 {
+      width: 150px;
+      height: 150px;
+      top: 150px;
+      left: 150px;
+      background: linear-gradient(135deg, rgba(150, 0, 255, 0.1), rgba(255, 255, 255, 0.05));
+      border-color: rgba(150, 0, 255, 0.3);
+    }
+
+    /* Inner glowing elements */
+    .glass-panel::after {
+      content: '';
+      position: absolute;
+      bottom: 20px;
+      left: 20px;
+      width: 40px;
+      height: 4px;
+      border-radius: 4px;
+      background: linear-gradient(90deg, #00d2ff, #ff007f);
+      opacity: 0.6;
+      box-shadow: 0 0 15px rgba(0, 210, 255, 0.8);
     }
 
     /* ---------- RESPONSIVE ---------- */
-    @media (max-width: 640px) {
-      .landing-page {
-        min-height: 92vh;
-        border-radius: 1.75rem;
+    @media (max-width: 1024px) {
+      .hero-left h1 {
+        font-size: 3.5rem;
       }
-
-      .landing-card {
-        padding: 2.75rem 1.75rem 2.5rem;
-        margin: 1rem;
-        border-radius: 2rem;
-      }
-
-      h1 {
-        font-size: 2.1rem;
-      }
-
-      p {
-        font-size: 1rem;
-        margin-bottom: 2rem;
-      }
-
-      .brand-logo {
-        width: 76px;
-        height: 76px;
-        font-size: 2.2rem;
-        border-radius: 22px;
-        margin-bottom: 1.5rem;
-      }
-
-      .btn {
-        padding: 0.9rem 2.25rem;
-        font-size: 1rem;
+      .glass-composition {
+        transform: rotate(-15deg) skewX(10deg) scale(0.9);
       }
     }
 
-    @media (max-width: 400px) {
-      .landing-card {
-        padding: 2.25rem 1.25rem 2rem;
+    @media (max-width: 850px) {
+      .landing-page {
+        min-height: 100vh;
+        border-radius: 0;
       }
-
-      h1 {
-        font-size: 1.8rem;
+      .navbar {
+        padding: 1.5rem 2rem;
       }
-
-      p {
-        font-size: 0.95rem;
+      .nav-links {
+        display: none; /* Hide nav links on mobile for simplicity */
       }
-
-      .brand-logo {
-        width: 68px;
-        height: 68px;
-        font-size: 2rem;
+      .hero {
+        flex-direction: column;
+        padding: 8rem 2rem 4rem;
+        text-align: center;
+        gap: 3rem;
       }
+      .hero-left {
+        align-items: center;
+        max-width: 100%;
+      }
+      .hero-left p {
+        text-align: center;
+      }
+      .hero-buttons {
+        justify-content: center;
+      }
+      .hero-right {
+        min-height: 300px;
+        width: 100%;
+      }
+      .glass-composition {
+        transform: rotate(-15deg) skewX(10deg) scale(0.8);
+      }
+      .social-sidebar {
+        display: none;
+      }
+    }
 
-      .btn {
-        padding: 0.85rem 2rem;
-        font-size: 0.95rem;
+    @media (max-width: 480px) {
+      .hero-left h1 {
+        font-size: 2.5rem;
+      }
+      .hero-left p {
+        font-size: 0.9rem;
+      }
+      .btn-primary, .btn-secondary {
+        width: 100%;
+        justify-content: center;
+        padding: 0.8rem 1.5rem;
+        font-size: 0.85rem;
+      }
+      .glass-composition {
+        transform: rotate(-10deg) skewX(5deg) scale(0.65);
       }
     }
 
     /* ---------- FALLBACK for no backdrop-filter ---------- */
     @supports not (backdrop-filter: blur(5px)) {
-      .landing-card {
-        background: rgba(255, 255, 255, 0.92);
+      .glass-panel {
+        background: rgba(30, 30, 50, 0.8);
       }
     }
   </style>
 </head>
 <body>
   <div class="landing-page">
-    <div class="landing-card">
-      <div class="brand-logo" aria-label="CAPSU Connect logo">CC</div>
-      <h1>CAPSU Connect</h1>
-      <p>Communication and Interview Platform</p>
-      <a href="/login.html" class="btn">Get Started</a>
+
+    <!-- NAVIGATION -->
+    <nav class="navbar">
+      <a href="/" class="nav-logo">CAPSU<span>Connect</span></a>
+      <div class="nav-links">
+        <a href="#">Home</a>
+        <a href="#">Projects</a>
+        <a href="#">Contact</a>
+        <a href="#">About</a>
+        <div class="nav-dropdown">
+          EN
+          <svg width="10" height="6" viewBox="0 0 10 6" fill="none" xmlns="http://www.w3.org/2000/svg">
+            <path d="M1 1L5 5L9 1" stroke="currentColor" stroke-width="1.5" stroke-linecap="round" stroke-linejoin="round"/>
+          </svg>
+        </div>
+      </div>
+    </nav>
+
+    <!-- SOCIAL SIDEBAR -->
+    <div class="social-sidebar">
+      <a href="#" aria-label="Facebook">f</a>
+      <a href="#" aria-label="Twitter">t</a>
+      <a href="#" aria-label="Instagram">i</a>
+      <a href="#" aria-label="LinkedIn">in</a>
     </div>
+
+    <!-- HERO SECTION -->
+    <main class="hero">
+      <!-- LEFT: Content -->
+      <div class="hero-left">
+        <img src="/assets/logo2.png" alt="CAPSU Logo" class="hero-logo">
+        
+        <div class="tagline">Communication and Interview Platform</div>
+        
+        <h1>
+          CAPSU
+          <span>Connect</span>
+        </h1>
+        
+        <p>
+          A unified space for students, faculty, and staff to connect, 
+          schedule interviews, and manage academic communications. 
+          Built for the modern university experience.
+        </p>
+        
+        <div class="hero-buttons">
+          <a href="/login.html" class="btn-primary">
+            Get Started
+            <svg width="16" height="16" viewBox="0 0 16 16" fill="none" xmlns="http://www.w3.org/2000/svg">
+              <path d="M3 8H13M13 8L9 4M13 8L9 12" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"/>
+            </svg>
+          </a>
+          <a href="/student-login.html" class="btn-secondary">
+            Student Login
+          </a>
+        </div>
+      </div>
+
+      <!-- RIGHT: Floating Glass Composition -->
+      <div class="hero-right">
+        <div class="glass-composition">
+          <div class="glass-panel panel-1"></div>
+          <div class="glass-panel panel-2"></div>
+          <div class="glass-panel panel-3"></div>
+          <div class="glass-panel panel-4"></div>
+        </div>
+      </div>
+    </main>
+
   </div>
 </body>
 </html>
