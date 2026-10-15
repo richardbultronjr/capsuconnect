@@ -53,3 +53,25 @@ The frontend's shared API helpers and direct request URLs point to `https://caps
 - MongoDB data is not automatically imported from a MySQL SQL dump. This version is prepared for fresh MongoDB data and the provided seed script; it does not convert historical SQL records into documents.
 - Keep a backup of the original source before replacing your repository files.
 - Verify login, registration, admin user management, announcements, faculty/student profiles, conversation membership, meeting creation, meeting invitation access, and WebRTC signaling after deployment.
+
+
+## Resend email OTP + meeting notifications
+
+Set these additional environment variables in the **Render backend service** (not in Vercel):
+
+- `RESEND_API_KEY`: create an API key in the Resend dashboard.
+- `RESEND_FROM_EMAIL`: a sender address permitted by Resend, e.g. `CAPSU Connect <onboarding@resend.dev>` for limited testing. To send production mail to arbitrary student email addresses, verify a domain you control in Resend and use an address on that verified domain.
+- `APP_NAME`: optional, defaults to `CAPSU Connect`.
+- `APP_URL`: optional, defaults to `https://capsuconnect.vercel.app`.
+- `APP_TIME_ZONE`: optional, defaults to `Asia/Manila`.
+- `OTP_HASH_SECRET`: optional; if omitted, `JWT_SECRET` is used to HMAC OTP values before storing them.
+
+### Registration verification
+
+The public registration flow sends a six-digit email OTP via `POST /api/registration/send-otp`, verifies it with `POST /api/registration/verify-otp`, and requires a recent verified OTP before accepting `POST /api/registration/register`. Codes expire after 10 minutes, the verify endpoint limits attempts, and the send endpoint throttles resend requests. OTP values are stored as HMAC hashes, not plaintext. A verified email registration still enters the existing `pending` approval status. SMS OTP is not used.
+
+### Meeting email notifications
+
+Invited users receive an email when a meeting is created, approved, updated or cancelled. Approved meetings also attempt to schedule an email reminder one hour before start using Resend's scheduled email API, provided the meeting is eligible for Resend's scheduling window. Scheduled reminder IDs are stored in `meeting_email_reminders` so the backend can attempt to cancel them when a meeting is rescheduled, cancelled or deleted. Email failures are logged and do not roll back meeting creation.
+
+Resend's API is called from the backend using Node's built-in `fetch`, so no additional npm package is required. Official docs: https://resend.com/docs/api-reference/emails/send-email and https://resend.com/docs/api-reference/emails/cancel-email.

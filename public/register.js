@@ -10,6 +10,7 @@
 
 
 let registrationEmail = "";
+const REGISTRATION_API_BASE = "https://capsuconnect-api.onrender.com/api/registration";
 
 
 /*
@@ -26,6 +27,10 @@ document.addEventListener(
             document.getElementById(
                 "emailForm"
             );
+
+
+        const otpForm =
+            document.getElementById("otpForm");
 
 
         const personalForm =
@@ -50,6 +55,17 @@ document.addEventListener(
             "submit",
             handleEmail
         );
+
+
+        /*
+        -------------------------------------------------
+        EMAIL OTP VERIFICATION
+        -------------------------------------------------
+        */
+
+        otpForm?.addEventListener("submit", handleOtpVerification);
+        document.getElementById("resendOtpButton")?.addEventListener("click", handleResendOtp);
+        document.getElementById("changeEmailButton")?.addEventListener("click", showEmailEntry);
 
 
         /*
@@ -90,9 +106,7 @@ document.addEventListener(
                 "click",
                 () => {
 
-                    showStep(
-                        "email"
-                    );
+                    showEmailEntry();
 
                 }
             );
@@ -155,199 +169,120 @@ document.addEventListener(
 |--------------------------------------------------------------------------
 */
 
-async function handleEmail(
-    event
-) {
-
+async function handleEmail(event) {
     event.preventDefault();
+    clearMessage("emailError");
+    clearMessage("otpError");
+    clearMessage("otpStatus");
 
+    const emailInput = document.getElementById("email");
+    const button = document.getElementById("emailContinueButton");
+    const email = emailInput?.value.trim().toLowerCase();
 
-    clearMessage(
-        "emailError"
-    );
+    if (!email) return showMessage("emailError", "Email address is required.");
+    if (!isValidEmail(email)) return showMessage("emailError", "Please enter a valid email address.");
 
-
-    const emailInput =
-        document.getElementById(
-            "email"
-        );
-
-
-    const button =
-        document.getElementById(
-            "emailContinueButton"
-        );
-
-
-    const email =
-        emailInput
-            ?.value
-            .trim()
-            .toLowerCase();
-
-
-    /*
-    -------------------------------------------------
-    VALIDATE EMAIL
-    -------------------------------------------------
-    */
-
-    if (!email) {
-
-        showMessage(
-            "emailError",
-            "Email address is required."
-        );
-
-        return;
-
-    }
-
-
-    if (!isValidEmail(email)) {
-
-        showMessage(
-            "emailError",
-            "Please enter a valid email address."
-        );
-
-        return;
-
-    }
-
-
-    /*
-    -------------------------------------------------
-    LOADING
-    -------------------------------------------------
-    */
-
-    button.disabled =
-        true;
-
-
-    button.innerHTML =
-        `
-        <span>
-            Checking...
-        </span>
-        `;
-
+    button.disabled = true;
+    button.textContent = "Sending verification code...";
 
     try {
+        const response = await fetch(`${REGISTRATION_API_BASE}/send-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email })
+        });
+        const data = await parseResponse(response);
+        if (!response.ok) throw new Error(data.message || "Unable to send verification email.");
 
-        /*
-        -------------------------------------------------
-        CHECK EMAIL
-        -------------------------------------------------
-        */
-
-        const response =
-            await fetch(
-                "https://capsuconnect-api.onrender.com/api/registration/check-email",
-                {
-
-                    method:
-                        "POST",
-
-                    headers: {
-
-                        "Content-Type":
-                            "application/json"
-
-                    },
-
-                    body:
-                        JSON.stringify({
-
-                            email
-
-                        })
-
-                }
-            );
-
-
-        const data =
-            await parseResponse(
-                response
-            );
-
-
-        if (!response.ok) {
-
-            throw new Error(
-                data.message ||
-                "Unable to verify email."
-            );
-
-        }
-
-
-        /*
-        -------------------------------------------------
-        SAVE EMAIL
-        -------------------------------------------------
-        */
-
-        registrationEmail =
-            email;
-
-
-        /*
-        -------------------------------------------------
-        GO TO PERSONAL
-        -------------------------------------------------
-        */
-
-        showStep(
-            "personal"
-        );
-
-
+        registrationEmail = email;
+        document.getElementById("otpEmailDisplay").textContent = email;
+        document.getElementById("emailForm").style.display = "none";
+        document.getElementById("otpForm").style.display = "block";
+        document.getElementById("emailOtp").value = "";
+        showMessage("otpStatus", data.message || "Verification code sent. Check your inbox and spam folder.");
+        document.getElementById("emailOtp").focus();
     } catch (error) {
-
-        console.error(
-            "EMAIL CHECK ERROR:",
-            error
-        );
-
-
-        showMessage(
-            "emailError",
-            error.message ||
-            "Unable to verify email."
-        );
-
-
+        console.error("SEND EMAIL OTP ERROR:", error);
+        showMessage("emailError", error.message || "Unable to send verification email.");
     } finally {
-
-        button.disabled =
-            false;
-
-
-        button.innerHTML =
-            `
-            <span>
-                Continue
-            </span>
-
-            <span>
-                →
-            </span>
-            `;
-
+        button.disabled = false;
+        button.innerHTML = "<span>Continue</span><span>→</span>";
     }
-
 }
 
+async function handleOtpVerification(event) {
+    event.preventDefault();
+    clearMessage("otpError");
+    clearMessage("otpStatus");
 
-/*
-|--------------------------------------------------------------------------
-| STEP 2
-| PERSONAL INFORMATION
-|--------------------------------------------------------------------------
-*/
+    const email = registrationEmail || document.getElementById("email")?.value.trim().toLowerCase();
+    const otpInput = document.getElementById("emailOtp");
+    const otp = String(otpInput?.value || "").trim();
+    const button = document.getElementById("verifyOtpButton");
+
+    if (!email) return showMessage("otpError", "Enter your email address first.");
+    if (!/^\d{6}$/.test(otp)) return showMessage("otpError", "Enter the six-digit code from your email.");
+
+    button.disabled = true;
+    button.textContent = "Verifying...";
+    try {
+        const response = await fetch(`${REGISTRATION_API_BASE}/verify-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email, otp })
+        });
+        const data = await parseResponse(response);
+        if (!response.ok) throw new Error(data.message || "Email verification failed.");
+
+        registrationEmail = email;
+        document.getElementById("otpForm").style.display = "none";
+        otpInput.value = "";
+        showStep("personal");
+    } catch (error) {
+        console.error("EMAIL OTP VERIFICATION ERROR:", error);
+        showMessage("otpError", error.message || "Email verification failed.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Verify email and continue →";
+    }
+}
+
+async function handleResendOtp() {
+    clearMessage("otpError");
+    clearMessage("otpStatus");
+    const button = document.getElementById("resendOtpButton");
+    button.disabled = true;
+    button.textContent = "Sending...";
+    try {
+        const response = await fetch(`${REGISTRATION_API_BASE}/send-otp`, {
+            method: "POST",
+            headers: { "Content-Type": "application/json" },
+            body: JSON.stringify({ email: registrationEmail })
+        });
+        const data = await parseResponse(response);
+        if (!response.ok) throw new Error(data.message || "Unable to resend code.");
+        showMessage("otpStatus", data.message || "A new code was sent. Check your inbox and spam folder.");
+    } catch (error) {
+        showMessage("otpError", error.message || "Unable to resend code.");
+    } finally {
+        button.disabled = false;
+        button.textContent = "Resend code";
+    }
+}
+
+function showEmailEntry() {
+    registrationEmail = "";
+    clearMessage("emailError");
+    clearMessage("otpError");
+    clearMessage("otpStatus");
+    const emailForm = document.getElementById("emailForm");
+    const otpForm = document.getElementById("otpForm");
+    if (emailForm) emailForm.style.display = "block";
+    if (otpForm) otpForm.style.display = "none";
+    showStep("email");
+    document.getElementById("email")?.focus();
+}
+
 
 function handlePersonalInformation(
     event
@@ -1032,7 +967,7 @@ async function handleRegistration(
 
         const response =
             await fetch(
-                "https://capsuconnect-api.onrender.com/api/registration/register",
+                `${REGISTRATION_API_BASE}/register`,
                 {
 
                     method:

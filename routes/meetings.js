@@ -3,6 +3,7 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { getDb, nextId, intId, withoutPassword, userDisplayName, regexEscape } = require("../database/mongo");
+const { isEmailConfigured, sendMeetingEmail, cancelScheduledEmail } = require("../services/email");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 function requireAuth(req, res, next) {
@@ -53,6 +54,87 @@ async function createInvitations(db, meeting, inviteeIds) {
     );
   }
 }
+const REMINDER_LEAD_MS = 60 * 60 * 1000;
+const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
+
+async function cancelMeetingReminders(db, meetingId) {
+  const reminderCollection = db.collection("meeting_email_reminders");
+  const reminders = await reminderCollection.find({ meeting_id: Number(meetingId), state: "scheduled" }).toArray();
+  for (const reminder of reminders) {
+    try {
+      await cancelScheduledEmail(reminder.resend_email_id);
+      await reminderCollection.updateOne({ _id: reminder._id }, { $set: { state: "cancelled", updated_at: new Date() } });
+    } catch (error) {
+      console.warn("RESEND REMINDER CANCEL WARNING:", error.message);
+      // Do not keep claiming a cancelled meeting has an active reminder if Resend rejects cancellation.
+      await reminderCollection.updateOne({ _id: reminder._id }, { $set: { state: "cancel_failed", updated_at: new Date() } });
+    }
+  }
+}
+
+async function notifyMeetingParticipants(db, meeting, eventType, { scheduleReminder = false } = {}) {
+  if (!isEmailConfigured()) {
+    console.info("Meeting email skipped: set RESEND_API_KEY and RESEND_FROM_EMAIL in Render.");
+    return;
+  }
+  try {
+    const links = await db.collection("meeting_participants").find({
+      meeting_id: Number(meeting.id),
+      user_id: { $ne: Number(meeting.host_id) }
+    }, { projection: { user_id: 1, _id: 0 } }).toArray();
+    const ids = [...new Set(links.map(link => Number(link.user_id)).filter(id => Number.isSafeInteger(id) && id > 0))];
+    if (!ids.length) return;
+    const users = await db.collection("users").find({ id: { $in: ids }, email: { $type: "string" } }, {
+      projection: { id: 1, email: 1, first_name: 1, last_name: 1, username: 1, _id: 0 }
+    }).toArray();
+    const reminderAt = new Date(new Date(meeting.start_time || meeting.scheduled_at).getTime() - REMINDER_LEAD_MS);
+    const now = new Date();
+    const canScheduleReminder = scheduleReminder && reminderAt > now && reminderAt.getTime() <= now.getTime() + MAX_SCHEDULE_AHEAD_MS;
+    const reminderCollection = db.collection("meeting_email_reminders");
+
+    // Limit parallel sends to avoid bursts when an entire course is invited.
+    for (let index = 0; index < users.length; index += 5) {
+      const batch = users.slice(index, index + 5);
+      await Promise.all(batch.map(async (user) => {
+        const email = String(user.email || "").trim();
+        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+        const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "student";
+        try {
+          await sendMeetingEmail(email, name, meeting, eventType, {
+            idempotencyKey: `capsu-meeting-${meeting.id}-${eventType}-${user.id}-${new Date(meeting.updated_at || meeting.created_at || Date.now()).getTime()}`
+          });
+        } catch (error) {
+          console.warn(`MEETING EMAIL FAILED (meeting ${meeting.id}, user ${user.id}):`, error.message);
+        }
+        if (canScheduleReminder && meeting.status === "approved") {
+          try {
+            // One reminder per invitee. Resend's scheduler executes this even if Render sleeps.
+            const scheduled = await sendMeetingEmail(email, name, meeting, "reminder", {
+              scheduledAt: reminderAt,
+              idempotencyKey: `capsu-meeting-reminder-${meeting.id}-${user.id}-${reminderAt.toISOString()}`
+            });
+            if (scheduled?.id) {
+              await reminderCollection.updateOne(
+                { meeting_id: Number(meeting.id), user_id: Number(user.id) },
+                { $set: { meeting_id: Number(meeting.id), user_id: Number(user.id), email, resend_email_id: scheduled.id, scheduled_at: reminderAt, state: "scheduled", updated_at: new Date() }, $setOnInsert: { created_at: new Date() } },
+                { upsert: true }
+              );
+            }
+          } catch (error) {
+            console.warn(`MEETING REMINDER SCHEDULE FAILED (meeting ${meeting.id}, user ${user.id}):`, error.message);
+          }
+        }
+      }));
+    }
+    if (scheduleReminder && !canScheduleReminder) {
+      console.info(`Meeting ${meeting.id}: one-hour reminder not scheduled because the meeting is too soon, not scheduled/approved, or outside Resend's scheduling window.`);
+    }
+  } catch (error) {
+    // Email service failure must not undo a successfully saved meeting.
+    console.error("MEETING EMAIL NOTIFICATION ERROR:", error.message);
+  }
+}
+
 async function getInviteesForCreate(db, req, type, className, ids) {
   let invitees = [];
   if (type === "class") {
@@ -125,7 +207,8 @@ router.post("/", requireAuth, async (req, res) => {
     };
     await db.collection("meetings").insertOne(meeting);
     await createInvitations(db, meeting, inviteeIds);
-    return res.status(201).json({ success: true, message: "Meeting created successfully.", meeting: await enrichMeeting(db, meeting), room_id: roomId });
+    await notifyMeetingParticipants(db, meeting, meeting.status === "approved" ? "scheduled" : "pending", { scheduleReminder: meeting.status === "approved" });
+    return res.status(201).json({ success: true, message: "Meeting created successfully. Email notifications were queued where configured.", meeting: await enrichMeeting(db, meeting), room_id: roomId });
   } catch (error) {
     console.error("POST /api/meetings ERROR:", error);
     return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Unable to create meeting." });
@@ -204,8 +287,11 @@ async function updateMeetingHandler(req, res) {
     const start = set.start_time || meeting.start_time;
     const end = set.end_time || meeting.end_time;
     if (start && end && new Date(end) <= new Date(start)) return res.status(400).json({ success: false, message: "End time must be after start time." });
+    const hasVisibleChanges = Object.keys(set).some(key => key !== "updated_at");
+    if (hasVisibleChanges) await cancelMeetingReminders(db, id);
     await db.collection("meetings").updateOne({ id }, { $set: set });
     const updated = await findMeeting(db, id);
+    if (hasVisibleChanges && updated?.status === "approved") await notifyMeetingParticipants(db, updated, "updated", { scheduleReminder: true });
     return res.json({ success: true, message: "Meeting updated successfully.", meeting: await enrichMeeting(db, updated) });
   } catch (error) {
     console.error("UPDATE MEETING ERROR:", error);
@@ -223,8 +309,16 @@ async function setMeetingStatus(req, res, status) {
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
     if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "You cannot manage this meeting." });
+    const previousStatus = meeting.status;
     await db.collection("meetings").updateOne({ id }, { $set: { status, updated_at: new Date() } });
-    return res.json({ success: true, message: `Meeting status updated to ${status}.`, meeting: await enrichMeeting(db, await findMeeting(db, id)) });
+    const updatedMeeting = await findMeeting(db, id);
+    if (status === "approved" && previousStatus !== "approved") {
+      await notifyMeetingParticipants(db, updatedMeeting, "approved", { scheduleReminder: true });
+    } else if (status === "cancelled" && previousStatus !== "cancelled") {
+      await cancelMeetingReminders(db, id);
+      await notifyMeetingParticipants(db, updatedMeeting, "cancelled");
+    }
+    return res.json({ success: true, message: `Meeting status updated to ${status}.`, meeting: await enrichMeeting(db, updatedMeeting) });
   } catch (error) {
     console.error("UPDATE MEETING STATUS ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to update meeting status." });
@@ -257,6 +351,7 @@ router.delete("/:id", requireAuth, async (req, res) => {
     const id = intId(req.params.id);
     const ctx = await getManageableMeeting(req, res, id);
     if (!ctx) return;
+    await cancelMeetingReminders(ctx.db, id);
     await ctx.db.collection("meetings").deleteOne({ id });
     await ctx.db.collection("meeting_participants").deleteMany({ meeting_id: id });
     return res.json({ success: true, message: "Meeting deleted successfully." });

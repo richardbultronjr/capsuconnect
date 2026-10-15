@@ -737,3 +737,25 @@ MOBILE
     }
 
 }
+
+/* Email OTP status and form controls */
+.success-message {
+    min-height: 18px;
+    margin: 8px 0 12px;
+    color: #166534;
+    font-size: 13px;
+    line-height: 1.45;
+}
+#emailOtp {
+    letter-spacing: 6px;
+    font-size: 22px;
+    font-weight: 800;
+    text-align: center;
+}
+#otpForm .button-row {
+    display: flex;
+    gap: 10px;
+}
+#otpForm .primary-button {
+    width: 100%;
+}
