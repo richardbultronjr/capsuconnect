@@ -622,6 +622,15 @@ async function logout() {
         "user"
     );
 
+    // Clear every legacy authentication alias so Back cannot restore a session.
+    const extraAuthKeys = [
+        "capsu_token", "capsu_user", "capsuRole", "role",
+        "currentUser", "accessToken", "jwt", "jwtToken"
+    ];
+    for (const key of extraAuthKeys) {
+        localStorage.removeItem(key);
+        sessionStorage.removeItem(key);
+    }
 
     window.location.replace(
         "/login.html"

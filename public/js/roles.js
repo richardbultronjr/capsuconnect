@@ -26,11 +26,11 @@ async function loadRoles() {
 }
 
 function logout() {
-  localStorage.removeItem("capsuToken");
-  localStorage.removeItem("token");
-  localStorage.removeItem("capsuUser");
-  localStorage.removeItem("capsu_user");
-  window.location.href = "/login.html";
+  const keys = ["capsuToken", "capsu_token", "token", "authToken", "accessToken", "jwt", "jwtToken", "capsuUser", "capsu_user", "user", "currentUser", "capsuRole", "role"];
+  for (const storage of [localStorage, sessionStorage]) {
+    for (const key of keys) storage.removeItem(key);
+  }
+  window.location.replace("/staff-login.html");
 }
 
 window.loadRoles = loadRoles;

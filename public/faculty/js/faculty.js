@@ -6499,28 +6499,17 @@ try {
 }
 
 
-localStorage.removeItem(
-    "capsuToken"
-);
+const authKeys = [
+    "capsuToken", "capsu_token", "token", "authToken",
+    "accessToken", "jwt", "jwtToken", "capsuUser",
+    "capsu_user", "user", "currentUser", "capsuRole", "role"
+];
 
+for (const storage of [localStorage, sessionStorage]) {
+    for (const key of authKeys) storage.removeItem(key);
+}
 
-localStorage.removeItem(
-    "token"
-);
-
-
-localStorage.removeItem(
-    "capsuUser"
-);
-
-
-localStorage.removeItem(
-    "user"
-);
-
-
-window.location.href =
-    "/staff-login.html";
+window.location.replace("/login.html");
 
 }
 

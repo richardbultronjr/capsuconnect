@@ -5870,19 +5870,14 @@ async function logout() {
     */
 
     const tokenKeys = [
-        "capsuToken",
-        "token",
-        "authToken",
-        "accessToken",
-        "jwt",
-        "jwtToken"
+        "capsuToken", "capsu_token", "token", "authToken",
+        "accessToken", "jwt", "jwtToken"
     ];
 
 
     const userKeys = [
-        "capsuUser",
-        "user",
-        "currentUser"
+        "capsuUser", "capsu_user", "user", "currentUser",
+        "capsuRole", "role"
     ];
 
 
@@ -5916,8 +5911,9 @@ async function logout() {
     }
 
 
-    window.location.href =
-        "/login.html";
+    window.location.replace(
+        "/staff-login.html"
+    );
 
 }
 
