@@ -1325,3 +1325,100 @@ MOBILE
     }
 
 }
+
+
+/* CAPSU Connect video-call gallery + gold controls */
+:root {
+  --cap-gold: #d6ad45;
+  --cap-gold-light: #f3d77c;
+  --cap-gold-dark: #8e6820;
+  --cap-bg: #171719;
+  --cap-panel: #222226;
+}
+.meeting-app, .meeting-screen { background: var(--cap-bg) !important; }
+.meeting-header { background: #202024 !important; border-bottom: 1px solid #3a3424 !important; }
+.video-grid {
+  position: absolute !important;
+  inset: 0 !important;
+  padding: 14px 14px 96px !important;
+  display: grid !important;
+  grid-template-columns: repeat(6, minmax(0, 1fr)) !important;
+  grid-auto-rows: minmax(120px, 1fr) !important;
+  gap: 8px !important;
+  overflow: auto !important;
+  align-content: stretch !important;
+}
+.video-container, .remote-video-container {
+  min-width: 0 !important;
+  min-height: 120px !important;
+  border: 1px solid #51452a !important;
+  border-radius: 9px !important;
+  background: #303036 !important;
+  box-shadow: none !important;
+}
+.meeting-video { min-height: 120px !important; background: #303036 !important; }
+.video-container:nth-child(1):nth-last-child(1) { grid-column: 2 / span 4; }
+.video-container:nth-child(1):nth-last-child(2),
+.video-container:nth-child(2):nth-last-child(1) { grid-column: span 3; }
+.video-container:nth-child(1):nth-last-child(3),
+.video-container:nth-child(2):nth-last-child(2),
+.video-container:nth-child(3):nth-last-child(1) { grid-column: span 2; }
+.video-label {
+  background: linear-gradient(transparent, rgba(0,0,0,.7)) !important;
+  color: #fff !important;
+  padding: 16px 9px 7px !important;
+}
+.meeting-controls {
+  bottom: 14px !important;
+  padding: 8px 12px !important;
+  gap: 9px !important;
+  border: 1px solid #665226 !important;
+  border-radius: 22px !important;
+  background: rgba(28, 27, 25, .96) !important;
+}
+.control-button {
+  background: linear-gradient(145deg, #f3d77c, #bd8c27) !important;
+  color: #21190a !important;
+  border: 1px solid #ffe7a1 !important;
+  box-shadow: 0 2px 8px rgba(214,173,69,.25) !important;
+}
+.control-button:hover { background: linear-gradient(145deg, #ffe8a0, #d6ad45) !important; }
+.control-button.off { background: #806c42 !important; color: #fff !important; }
+.control-button.leave-control { background: #b93b34 !important; color: #fff !important; border-color: #e96c5d !important; }
+.participant-counter {
+  background: linear-gradient(145deg, #f3d77c, #bd8c27) !important;
+  color: #21190a !important;
+  border: 1px solid #ffe7a1 !important;
+}
+.meeting-tools .tool-panel { background: #252529 !important; border-color: #5d4b27 !important; }
+.meeting-tools .tool-head { border-color: #5d4b27 !important; }
+.meeting-tools button, .toolbar-extra button {
+  background: linear-gradient(145deg, #f3d77c, #bd8c27) !important;
+  color: #241b08 !important;
+  border: 1px solid #ffe7a1 !important;
+}
+.meeting-tools button:hover, .toolbar-extra button:hover {
+  background: linear-gradient(145deg, #ffe8a0, #d6ad45) !important;
+  color: #21190a !important;
+}
+.meeting-tools .hand-on { background: #fff0b3 !important; color: #21190a !important; }
+.meeting-tools .chat-line { background: #34343a !important; border-color: #5d4b27 !important; }
+.meeting-tools .chat-compose input { background: #171719 !important; border-color: #68552d !important; color: #fff !important; }
+.meeting-popover { background: #252529 !important; border-color: #5d4b27 !important; }
+.participant-row { background: #34343a !important; }
+.participant-avatar { background: linear-gradient(145deg, #f3d77c, #bd8c27) !important; }
+.reaction-menu { background: #252529 !important; border-color: #5d4b27 !important; }
+.reaction-menu button { background: linear-gradient(145deg, #f3d77c, #bd8c27) !important; }
+#meetingExtraControls {
+  background: rgba(30, 29, 26, .97) !important;
+  border-color: #665226 !important;
+}
+@media (max-width: 900px) {
+  .video-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; grid-auto-rows: minmax(120px, 1fr) !important; }
+  .video-container:nth-child(n) { grid-column: auto !important; }
+}
+@media (max-width: 520px) {
+  .video-grid { grid-template-columns: 1fr !important; padding: 10px 10px 105px !important; }
+  .video-container:nth-child(n) { grid-column: auto !important; }
+  .meeting-tools { width: calc(100vw - 20px) !important; right: 10px !important; }
+}

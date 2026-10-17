@@ -102,6 +102,27 @@
     if (el) el.textContent = String(count);
     const empty = $("emptyMeeting");
     if (empty) empty.classList.toggle("hidden", count > 1);
+    renderParticipants();
+  }
+
+  function renderParticipants() {
+    const list = $("participantsList");
+    if (!list) return;
+    list.replaceChildren();
+    const people = [];
+    if (room?.localParticipant) people.push({ name: currentName(), identity: room.localParticipant.identity, local: true });
+    room?.remoteParticipants?.forEach((participant) => people.push({ name: participantLabel(participant), identity: participant.identity, local: false }));
+    if (!people.length) {
+      const empty = document.createElement("div"); empty.className = "tool-note"; empty.textContent = "Connecting to meeting participants…"; list.appendChild(empty); return;
+    }
+    people.forEach((person) => {
+      const row = document.createElement("div"); row.className = "participant-row";
+      const avatar = document.createElement("span"); avatar.className = "participant-avatar"; avatar.textContent = (person.name || "?").trim().slice(0,1).toUpperCase();
+      const meta = document.createElement("span"); meta.className = "participant-meta";
+      const name = document.createElement("strong"); name.textContent = person.name || "Participant";
+      const sub = document.createElement("small"); sub.textContent = person.local ? "You · Meeting participant" : "Meeting participant";
+      meta.append(name, sub); row.append(avatar, meta); list.appendChild(row);
+    });
   }
 
   function participantLabel(participant) {
@@ -317,8 +338,12 @@
   }
   async function sendChat() {
     const input=$("liveChatInput"); const message=String(input?.value||"").trim(); if(!message)return;
-    try { await sendRoomData(CHAT_TOPIC,{type:"chat",message:message.slice(0,500)});addChatLine(currentName(),message.slice(0,500),true);input.value=""; }
-    catch(e){const a=$("liveChatStatus");if(a)a.textContent="Unable to send";console.warn("Chat send failed",e);}
+    if (!room?.localParticipant || room.state !== "connected") { const a=$("liveChatStatus"); if(a)a.textContent="Not connected"; return; }
+    try {
+      await sendRoomData(CHAT_TOPIC,{type:"chat",message:message.slice(0,500)});
+      addChatLine(currentName(),message.slice(0,500),true); input.value="";
+      const status=$("liveChatStatus"); if(status)status.textContent="Live · not saved";
+    } catch(e) { const a=$("liveChatStatus");if(a)a.textContent="Send failed — reconnect";console.warn("Chat send failed",e); }
   }
   async function toggleHand() {
     handRaised=!handRaised;const b=$("raiseHandButton");if(b){b.classList.toggle("hand-on",handRaised);b.textContent=handRaised?"✋ Lower hand":"✋ Raise hand";}
@@ -421,7 +446,16 @@
     $("liveChatSend")?.addEventListener("click", sendChat);
     $("liveChatInput")?.addEventListener("keydown", (e)=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
     $("raiseHandButton")?.addEventListener("click", toggleHand);
+    $("toolbarRaiseHandButton")?.addEventListener("click", toggleHand);
     document.querySelectorAll("[data-reaction]").forEach((b)=>b.addEventListener("click",()=>sendReaction(b.dataset.reaction)));
+    $("participantCounter")?.addEventListener("click", () => {
+      const panel=$("participantsPanel"); if(!panel)return;
+      const opening=panel.classList.contains("hidden"); panel.classList.toggle("hidden",!opening);
+      $("participantCounter").setAttribute("aria-expanded",String(opening)); renderParticipants();
+    });
+    $("closeParticipantsButton")?.addEventListener("click",()=>{ $("participantsPanel")?.classList.add("hidden"); $("participantCounter")?.setAttribute("aria-expanded","false"); });
+    $("toggleReactionsButton")?.addEventListener("click",()=>$("reactionMenu")?.classList.toggle("hidden"));
+    $("toggleChatButton")?.addEventListener("click",()=>{ const panel=$("liveSessionTools"); panel?.classList.toggle("hidden"); if(!panel?.classList.contains("hidden")) setTimeout(()=>$("liveChatInput")?.focus(),50); });
     $("cameraButton")?.addEventListener("click", toggleCamera);
     $("screenShareButton")?.addEventListener("click", toggleScreenShare);
     $("leaveButton")?.addEventListener("click", () => leaveMeeting(true));
