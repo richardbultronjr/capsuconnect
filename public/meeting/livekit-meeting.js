@@ -516,6 +516,42 @@
       $("participantCounter").setAttribute("aria-expanded",String(opening)); renderParticipants();
     });
     $("closeParticipantsButton")?.addEventListener("click",()=>{ $("participantsPanel")?.classList.add("hidden"); $("participantCounter")?.setAttribute("aria-expanded","false"); });
+    // Keep desktop meeting actions in the same compact toolbar row.
+    const controls = $("meetingControls");
+    const reactionToggle = $("toggleReactionsButton");
+    const chatToggle = $("toggleChatButton");
+    if (controls && reactionToggle && chatToggle && window.matchMedia("(min-width: 701px)").matches) {
+      controls.appendChild(reactionToggle);
+      controls.appendChild(chatToggle);
+    }
+    $("mobileMoreButton")?.addEventListener("click", () => {
+      const menu = $("mobileMoreMenu");
+      if (!menu) return;
+      const opening = menu.classList.contains("hidden");
+      menu.classList.toggle("hidden", !opening);
+      $("mobileMoreButton").setAttribute("aria-expanded", String(opening));
+    });
+    $("mobileReactionsOption")?.addEventListener("click", () => {
+      $("mobileMoreMenu")?.classList.add("hidden");
+      $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
+      $("reactionMenu")?.classList.toggle("hidden");
+    });
+    $("mobileChatOption")?.addEventListener("click", () => {
+      $("mobileMoreMenu")?.classList.add("hidden");
+      $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
+      const panel=$("liveSessionTools"); panel?.classList.toggle("hidden");
+      if(!panel?.classList.contains("hidden")) setTimeout(()=>$("liveChatInput")?.focus(),50);
+    });
+    $("mobileParticipantsOption")?.addEventListener("click", () => {
+      $("mobileMoreMenu")?.classList.add("hidden");
+      $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
+      $("participantCounter")?.click();
+    });
+    $("mobileScreenShareOption")?.addEventListener("click", () => {
+      $("mobileMoreMenu")?.classList.add("hidden");
+      $("mobileMoreButton")?.setAttribute("aria-expanded", "false");
+      $("screenShareButton")?.click();
+    });
     $("toggleReactionsButton")?.addEventListener("click",()=>$("reactionMenu")?.classList.toggle("hidden"));
     $("toggleChatButton")?.addEventListener("click",()=>{ const panel=$("liveSessionTools"); panel?.classList.toggle("hidden"); if(!panel?.classList.contains("hidden")) setTimeout(()=>$("liveChatInput")?.focus(),50); });
     $("cameraButton")?.addEventListener("click", toggleCamera);

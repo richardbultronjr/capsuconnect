@@ -264,6 +264,16 @@
 
 
                 <button
+                    id="mobileMoreButton"
+                    class="control-button mobile-more-button"
+                    type="button"
+                    aria-label="More meeting options"
+                    aria-expanded="false"
+                    aria-controls="mobileMoreMenu"
+                    title="More options"
+                >⋮</button>
+
+                <button
                     id="leaveMeetingButton"
                     class="control-button leave-control"
                     type="button"
@@ -273,6 +283,13 @@
                     ☎
                 </button>
 
+            </div>
+
+            <div id="mobileMoreMenu" class="mobile-more-menu hidden" aria-label="More meeting options">
+              <button type="button" id="mobileReactionsOption">😊 Reactions / Raise hand</button>
+              <button type="button" id="mobileChatOption">💬 Meeting chat</button>
+              <button type="button" id="mobileParticipantsOption">👥 Participants</button>
+              <button type="button" id="mobileScreenShareOption">🖥️ Share screen</button>
             </div>
 
             <div

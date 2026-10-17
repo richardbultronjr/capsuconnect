@@ -1636,3 +1636,44 @@ MOBILE
   }
   .meeting-controls { bottom: 8px !important; }
 }
+
+
+/* Unified desktop toolbar: controls and reaction/chat actions share one row */
+.meeting-controls {
+  display:flex !important; flex-direction:row !important; flex-wrap:nowrap !important;
+  align-items:center !important; justify-content:center !important; gap:8px !important;
+  width:max-content !important; max-width:calc(100vw - 24px) !important;
+  border-radius:999px !important;
+}
+.mobile-more-button { display:none !important; }
+.mobile-more-menu { display:none; }
+.toolbar-extra { display:contents !important; }
+#toggleReactionsButton, #toggleChatButton {
+  border:1px solid #d9b65c !important;
+  background:linear-gradient(145deg,#f2d77b,#bd8c27) !important;
+  color:#241b08 !important; border-radius:999px !important;
+  padding:9px 12px !important; white-space:nowrap !important;
+}
+@media (max-width: 700px) {
+  .meeting-controls { gap:7px !important; padding:7px 9px !important; }
+  #screenShareButton { display:none !important; }
+  .mobile-more-button { display:inline-flex !important; }
+  .toolbar-extra { display:none !important; }
+  .mobile-more-menu {
+    display:flex; flex-direction:column; gap:5px;
+    position:fixed; left:auto; right:12px; bottom:76px;
+    z-index:500; min-width:210px; max-width:calc(100vw - 24px);
+    padding:9px; border-radius:14px;
+    background:rgba(17,20,29,.98); border:1px solid rgba(217,182,92,.65);
+    box-shadow:0 12px 34px #0009; backdrop-filter:blur(14px);
+  }
+  .mobile-more-menu.hidden { display:none !important; }
+  .mobile-more-menu button {
+    display:block; width:100%; text-align:left; padding:11px 12px;
+    border-radius:9px; border:1px solid rgba(217,182,92,.35);
+    background:#222633; color:#f5df9b; font-size:14px; cursor:pointer;
+  }
+  .mobile-more-menu button:active { background:#6f541b; }
+  #toggleReactionsButton, #toggleChatButton { display:none !important; }
+  #participantCounter { bottom: auto !important; top: 12px !important; right: 12px !important; }
+}
