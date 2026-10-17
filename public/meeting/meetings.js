@@ -78,6 +78,8 @@ let peerConnections = new Map();
 // ICE candidates can arrive before the matching peer has a remote description.
 // Queue them instead of dropping them, or negotiation can stall on some networks.
 let pendingIceCandidates = new Map();
+let peerRetryTimers = new Map();
+let peerRetryCounts = new Map();
 
 let initialized = false;
 
@@ -90,53 +92,33 @@ CONFIGURATION
 =========================================================
 */
 
+// Optional TURN configuration. Define window.CAPSU_TURN_CONFIG in a script loaded
+// BEFORE meetings.js. Never put a permanent provider API secret in frontend code.
+// Example shape is documented in TURN-CONFIG-README.txt.
+const CAPSU_TURN_CONFIG = window.CAPSU_TURN_CONFIG || {};
+
+const CAPSU_ICE_SERVERS = [
+    { urls: "stun:stun.l.google.com:19302" },
+    ...(Array.isArray(CAPSU_TURN_CONFIG.iceServers)
+        ? CAPSU_TURN_CONFIG.iceServers
+        : (CAPSU_TURN_CONFIG.urls
+            ? [{
+                urls: CAPSU_TURN_CONFIG.urls,
+                ...(CAPSU_TURN_CONFIG.username ? { username: CAPSU_TURN_CONFIG.username } : {}),
+                ...(CAPSU_TURN_CONFIG.credential ? { credential: CAPSU_TURN_CONFIG.credential } : {})
+            }]
+            : []))
+];
+
 const MEETING_CONFIG = {
-
-    apiBase:
-        "https://capsuconnect-api.onrender.com/api",
-
-    socketPath:
-        "/socket.io",
-
-    iceServers: [
-
-        /*
-        -------------------------------------------------
-        LOCAL NETWORK FIRST
-
-        No external TURN server required for normal
-        same-LAN testing.
-
-        STUN is included as an optional fallback.
-        -------------------------------------------------
-        */
-
-        {
-            urls:
-                "stun:stun.l.google.com:19302"
-        }
-
-    ],
-
+    apiBase: "https://capsuconnect-api.onrender.com/api",
+    socketPath: "/socket.io",
+    iceServers: CAPSU_ICE_SERVERS,
     rtcConfiguration: {
-
-        iceServers: [
-
-            {
-                urls:
-                    "stun:stun.l.google.com:19302"
-            }
-
-        ],
-
-        bundlePolicy:
-            "max-bundle",
-
-        rtcpMuxPolicy:
-            "require"
-
+        iceServers: CAPSU_ICE_SERVERS,
+        bundlePolicy: "max-bundle",
+        rtcpMuxPolicy: "require"
     }
-
 };
 
 
@@ -1348,6 +1330,15 @@ function connectSocket() {
         origin
     );
 
+    console.info(
+        "WebRTC ICE servers configured:",
+        MEETING_CONFIG.rtcConfiguration.iceServers.map(server => ({
+            urls: server.urls,
+            hasUsername: Boolean(server.username),
+            hasCredential: Boolean(server.credential)
+        }))
+    );
+
 
     socket =
         io(
@@ -2091,6 +2082,10 @@ function createPeerConnection(
                 peer.connectionState ===
                 "connected"
             ) {
+                peerRetryCounts.delete(peerId);
+                const retryTimer = peerRetryTimers.get(peerId);
+                if (retryTimer) clearTimeout(retryTimer);
+                peerRetryTimers.delete(peerId);
 
                 updatePeerStatus(
                     peerId,
@@ -2111,20 +2106,31 @@ function createPeerConnection(
                 );
 
 
-                /*
-                Retry connection.
-                */
+                // Retry a failed peer a limited number of times. Unlimited immediate
+                // recreation can create a permanent reconnect loop when TURN/network
+                // configuration is incorrect.
+                if (!peerRetryTimers.has(peerId)) {
+                    const attempts = peerRetryCounts.get(peerId) || 0;
 
-                setTimeout(
-                    () => {
+                    if (attempts < 2) {
+                        peerRetryCounts.set(peerId, attempts + 1);
 
-                        recreatePeer(
+                        const timer = setTimeout(() => {
+                            peerRetryTimers.delete(peerId);
+                            if (peerConnections.get(peerId) === peer) {
+                                recreatePeer(peerId);
+                            }
+                        }, 3000 * (attempts + 1));
+
+                        peerRetryTimers.set(peerId, timer);
+                    } else {
+                        console.error(
+                            "Peer retry limit reached. Check TURN credentials, network/firewall, and ICE logs:",
                             peerId
                         );
-
-                    },
-                    1000
-                );
+                        updatePeerStatus(peerId, "Connection failed");
+                    }
+                }
 
             }
 
@@ -2362,6 +2368,9 @@ async function handleAnswer(
             answer
         )
     );
+
+    // ICE candidates may arrive before the answer is applied.
+    await flushPendingIceCandidates(peerId, peer);
 
 }
 
@@ -2673,6 +2682,11 @@ function removePeer(
 
 
     pendingIceCandidates.delete(peerId);
+
+    const retryTimer = peerRetryTimers.get(peerId);
+    if (retryTimer) clearTimeout(retryTimer);
+    peerRetryTimers.delete(peerId);
+    peerRetryCounts.delete(peerId);
 
     if (peer) {
 
