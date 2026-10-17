@@ -1872,3 +1872,60 @@ MOBILE
     padding: 7px !important;
   }
 }
+
+
+/* Reactions float over the correct participant tile */
+#videoGrid .reaction-float,
+#localVideoContainer .reaction-float {
+  position: absolute !important;
+  z-index: 30 !important;
+  left: 50% !important;
+  top: 48% !important;
+  bottom: auto !important;
+  transform: translate(-50%, -50%) !important;
+  display: flex !important;
+  align-items: center !important;
+  justify-content: center !important;
+  width: 58px !important;
+  height: 58px !important;
+  border-radius: 50% !important;
+  font-size: 38px !important;
+  line-height: 1 !important;
+  background: rgba(17, 19, 25, .78) !important;
+  border: 1px solid rgba(236, 199, 91, .8) !important;
+  box-shadow: 0 6px 24px rgba(0,0,0,.35) !important;
+  pointer-events: none !important;
+  animation: capsReactionFloat 2.2s ease-out forwards !important;
+}
+@keyframes capsReactionFloat {
+  0% { opacity: 0; translate: 0 18px; scale: .72; }
+  12% { opacity: 1; }
+  70% { opacity: 1; translate: 0 -8px; scale: 1; }
+  100% { opacity: 0; translate: 0 -28px; scale: .92; }
+}
+
+/* LiveKit ActiveSpeakersChanged adds/removes this blue speaking outline */
+#videoGrid .participant-speaking,
+#localVideoContainer.participant-speaking {
+  outline: 3px solid #2688ff !important;
+  outline-offset: -3px !important;
+  box-shadow: 0 0 0 2px rgba(38,136,255,.3), 0 0 18px rgba(38,136,255,.32) !important;
+}
+#videoGrid .participant-speaking::after,
+#localVideoContainer.participant-speaking::after {
+  content: "🔊";
+  position: absolute;
+  top: 7px;
+  right: 7px;
+  z-index: 15;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  width: 23px;
+  height: 23px;
+  border-radius: 50%;
+  color: white;
+  background: #2688ff;
+  font-size: 12px;
+  box-shadow: 0 2px 8px rgba(0,0,0,.3);
+}

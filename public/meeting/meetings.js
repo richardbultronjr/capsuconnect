@@ -3268,8 +3268,8 @@ function updateScreenShareButton() {
 
             button.textContent =
                 isScreenSharing
-                    ? "🛑"
-                    : "🖥️";
+                    ? "🛑 Stop Sharing"
+                    : "🖥️ Share Screen";
 
         }
     );

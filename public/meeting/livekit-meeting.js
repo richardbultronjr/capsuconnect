@@ -264,7 +264,7 @@
       camera.classList.toggle("off", !cameraEnabled);
     }
     if (screen) {
-      screen.textContent = screenShareEnabled ? "🛑" : "🖥️";
+      screen.textContent = screenShareEnabled ? "🛑 Stop Sharing" : "🖥️ Share Screen";
       screen.title = screenShareEnabled ? "Stop screen sharing" : "Share screen";
     }
   }
@@ -372,18 +372,46 @@
     const bytes=new TextEncoder().encode(JSON.stringify({ ...payload, name:currentName(), at:Date.now() }));
     await room.localParticipant.publishData(bytes,{reliable:true,topic});
   }
-  function showReaction(name, emoji) {
-    const activity=$("meetingActivity");if(activity)activity.textContent=`${name} reacted ${emoji}`;
-    const targets=[...document.querySelectorAll(".video-container")];
-    const target=targets.find(el=>((el.querySelector(".video-label")?.textContent||"").trim()===name))||targets[0];
-    if(target){const e=document.createElement("span");e.className="reaction-float";e.textContent=emoji;target.appendChild(e);setTimeout(()=>e.remove(),1700);}
+  function showReaction(name, emoji, identity = "") {
+    const activity = $("meetingActivity");
+    if (activity) activity.textContent = `${name} reacted ${emoji}`;
+
+    // Use the participant identity, not the visible label, because labels can differ
+    // (e.g. "You", a display name, or a role suffix).
+    let target = identity ? document.querySelector(`[data-participant="${CSS.escape(identity)}"]`) : null;
+    if (!target && (name === "You" || identity === room?.localParticipant?.identity)) {
+      target = $("localVideoContainer");
+    }
+    if (!target) {
+      target = [...document.querySelectorAll(".remote-video-container, #localVideoContainer")]
+        .find(el => (el.querySelector(".video-label")?.textContent || "").trim() === name);
+    }
+    if (!target) return;
+
+    target.querySelectorAll(".reaction-float").forEach(el => el.remove());
+    const bubble = document.createElement("div");
+    bubble.className = "reaction-float";
+    bubble.textContent = emoji;
+    bubble.setAttribute("aria-label", `${name} reacted ${emoji}`);
+    target.appendChild(bubble);
+    window.setTimeout(() => bubble.remove(), 2200);
+  }
+
+  function updateSpeakingIndicators(activeSpeakers = []) {
+    const activeIds = new Set(activeSpeakers.map(p => p?.identity).filter(Boolean));
+    const localId = room?.localParticipant?.identity;
+    const localTile = $("localVideoContainer");
+    if (localTile) localTile.classList.toggle("participant-speaking", Boolean(localId && activeIds.has(localId)));
+    remoteElements.forEach((tile, identity) => {
+      tile.classList.toggle("participant-speaking", activeIds.has(identity));
+    });
   }
   function onRoomData(payload, participant, kind, topic) {
     try {
       const data=JSON.parse(new TextDecoder().decode(payload));
       const name=String(data.name||participant?.name||participant?.identity||"Participant").slice(0,80);
       if(topic===CHAT_TOPIC && data.type==="chat" && typeof data.message==="string") addChatLine(name,data.message.slice(0,500),false);
-      if(topic===ACTIVITY_TOPIC && data.type==="reaction" && ["👏","😂","❤️"].includes(data.emoji)) showReaction(name,data.emoji);
+      if(topic===ACTIVITY_TOPIC && data.type==="reaction" && ["👏","😂","❤️"].includes(data.emoji)) showReaction(name,data.emoji,participant?.identity || "");
       if(topic===ACTIVITY_TOPIC && data.type==="hand") { const a=$("meetingActivity");if(a)a.textContent=data.raised?`${name} raised their hand ✋`:`${name} lowered their hand`; }
     } catch(e) { console.warn("Ignoring invalid meeting data packet",e); }
   }
@@ -429,6 +457,7 @@
         stopLocalTrackOnUnpublish: true
       });
       const events = LivekitClient.RoomEvent;
+      room.on(events.ActiveSpeakersChanged, updateSpeakingIndicators);
       room.on(events.TrackSubscribed, handleTrackSubscribed);
       room.on(events.DataReceived, onRoomData);
       room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
@@ -442,8 +471,8 @@
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.remove("camera-off"); syncAvatar(wrapper, participantLabel(participant), true); }
       });
-      room.on(events.ParticipantConnected, updateParticipantCount);
-      room.on(events.ParticipantDisconnected, handleParticipantDisconnected);
+      room.on(events.ParticipantConnected, () => { updateParticipantCount(); updateSpeakingIndicators(room?.activeSpeakers || []); });
+      room.on(events.ParticipantDisconnected, (participant) => { handleParticipantDisconnected(participant); updateSpeakingIndicators(room?.activeSpeakers || []); });
       room.on(events.LocalTrackPublished, (publication) => {
         if (publication.source === LivekitClient.Track.Source.Camera || publication.kind === LivekitClient.Track.Kind.Video) {
           if (publication.source !== LivekitClient.Track.Source.ScreenShare) attachLocalVideo(publication);
