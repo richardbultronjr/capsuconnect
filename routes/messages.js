@@ -147,10 +147,13 @@ function requireFaculty(req, res, next) {
 router.get("/group-filters", requireFaculty, async (req, res) => {
   try {
     const db = await getDb();
-    const students = await db.collection("users").find(
-      { role: "student", account_status: "active" },
-      { projection: { _id: 0, course: 1, year_level: 1, section: 1 } }
-    ).toArray();
+    const recipientType = clean(req.query.recipient_type || "student").toLowerCase();
+    if (recipientType === "faculty") {
+      const faculty = await db.collection("users").find({ role: "faculty", account_status: "active" }, { projection: { _id: 0, department: 1 } }).toArray();
+      const departments = [...new Set(faculty.map(u => clean(u.department)).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+      return res.json({ success: true, departments });
+    }
+    const students = await db.collection("users").find({ role: "student", account_status: "active" }, { projection: { _id: 0, course: 1, year_level: 1, section: 1 } }).toArray();
     const unique = key => [...new Set(students.map(s => clean(s[key])).filter(Boolean))].sort((a,b) => a.localeCompare(b));
     return res.json({ success: true, courses: unique("course"), years: unique("year_level"), sections: unique("section") });
   } catch (error) {
@@ -163,23 +166,25 @@ router.get("/group-students", requireFaculty, async (req, res) => {
   try {
     const db = await getDb();
     const parse = value => String(value || "").split(",").map(v => clean(v)).filter(Boolean);
+    const recipientType = clean(req.query.recipient_type || "student").toLowerCase();
     const courses = parse(req.query.courses);
     const years = parse(req.query.years);
     const sections = parse(req.query.sections);
-    const query = { role: "student", account_status: "active" };
-    if (courses.length) query.course = { $in: courses };
-    if (years.length) query.year_level = { $in: years };
-    if (sections.length) query.section = { $in: sections };
+    const departments = parse(req.query.departments);
+    if (!["student", "faculty"].includes(recipientType)) return res.status(400).json({ success: false, message: "Invalid recipient type." });
+    const query = { role: recipientType, account_status: "active" };
+    if (recipientType === "student") {
+      if (courses.length) query.course = { $in: courses };
+      if (years.length) query.year_level = { $in: years };
+      if (sections.length) query.section = { $in: sections };
+    } else if (departments.length) query.department = { $in: departments };
     const students = await db.collection("users").find(query, { projection: { _id: 0, password: 0 } })
-      .sort({ course: 1, year_level: 1, section: 1, first_name: 1, last_name: 1 }).limit(1000).toArray();
-    return res.json({
-      success: true,
-      students: students.map(u => ({
-        id: Number(u.id), first_name: u.first_name || "", last_name: u.last_name || "",
-        username: u.username || "", course: u.course || "", year_level: u.year_level || "", section: u.section || "",
-        student_id: u.student_id || ""
-      }))
-    });
+      .sort({ first_name: 1, last_name: 1 }).limit(1000).toArray();
+    return res.json({ success: true, students: students.map(u => ({
+      id: Number(u.id), first_name: u.first_name || "", last_name: u.last_name || "",
+      username: u.username || "", course: u.course || "", year_level: u.year_level || "", section: u.section || "",
+      student_id: u.student_id || "", department: u.department || ""
+    })) });
   } catch (error) {
     console.error("GET group students ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to load matching students." });
@@ -198,8 +203,10 @@ router.post("/groups", requireFaculty, async (req, res) => {
     if (title.length > 100) return res.status(400).json({ success: false, message: "Group name must be 100 characters or fewer." });
     if (!ids.length) return res.status(400).json({ success: false, message: "Select at least one student." });
     if (ids.length > 500) return res.status(400).json({ success: false, message: "Select no more than 500 students per group." });
-    const students = await db.collection("users").find({ id: { $in: ids }, role: "student", account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
-    if (students.length !== ids.length) return res.status(400).json({ success: false, message: "One or more selected students are unavailable or are not students." });
+    const recipientType = clean(req.body?.recipient_type || "student").toLowerCase();
+    if (!["student", "faculty"].includes(recipientType)) return res.status(400).json({ success: false, message: "Invalid group recipient type." });
+    const selectedUsers = await db.collection("users").find({ id: { $in: ids }, role: recipientType, account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
+    if (selectedUsers.length !== ids.length) return res.status(400).json({ success: false, message: `One or more selected recipients are unavailable or are not ${recipientType}s.` });
     const now = new Date();
     const conversation = {
       id: await nextId("conversations"),
@@ -209,7 +216,9 @@ router.post("/groups", requireFaculty, async (req, res) => {
       group_targeting: {
         courses: Array.isArray(req.body?.courses) ? req.body.courses.map(clean).filter(Boolean) : [],
         years: Array.isArray(req.body?.years) ? req.body.years.map(clean).filter(Boolean) : [],
-        sections: Array.isArray(req.body?.sections) ? req.body.sections.map(clean).filter(Boolean) : []
+        sections: Array.isArray(req.body?.sections) ? req.body.sections.map(clean).filter(Boolean) : [],
+        departments: Array.isArray(req.body?.departments) ? req.body.departments.map(clean).filter(Boolean) : [],
+        recipient_type: recipientType
       },
       created_at: now, updated_at: now
     };

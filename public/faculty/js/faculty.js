@@ -6033,243 +6033,167 @@ NEW MESSAGE MODAL
 */
 
 async function openMessageModal() {
-
-openModal(
-    "messageModal"
-);
-
-
-await loadMessageRecipients();
-
+  openModal("messageModal");
+  const form = document.getElementById("messageFormNew");
+  form?.reset();
+  messageGroupSelected.clear();
+  setNewMessageMode("direct");
+  await loadMessageRecipients();
+  await loadGroupMessageFilters();
 }
+window.openMessageModal = openMessageModal;
 
-window.openMessageModal =
-openMessageModal;
-
-/*
-
-LOAD MESSAGE RECIPIENTS
-
-*/
+let messageRecipientCache = [];
+const messageGroupSelected = new Set();
+let messageGroupAvailable = [];
 
 async function loadMessageRecipients() {
-
-const select =
-    document.getElementById(
-        "messageRecipient"
-    );
-
-
-if (!select) {
-
-    return;
-
+  const select = document.getElementById("messageRecipient");
+  if (!select) return;
+  select.innerHTML = `<option value="">Loading recipients...</option>`;
+  try {
+    const response = await api("/faculty/students");
+    messageRecipientCache = response.students || response.data || [];
+    renderDirectRecipients();
+  } catch (error) {
+    select.innerHTML = `<option value="">Unable to load recipients</option>`;
+    console.error("Recipients error:", error);
+  }
 }
-
-
-select.innerHTML = `
-    <option value="">
-        Loading students...
-    </option>
-`;
-
-
-try {
-
-    const response =
-        await api(
-            "/faculty/students"
-        );
-
-
-    const students =
-        response.students ||
-        response.data ||
-        [];
-
-
-    select.innerHTML = `
-        <option value="">
-            Select recipient...
-        </option>
-    `;
-
-
-    students.forEach(
-        student => {
-
-            const option =
-                document.createElement(
-                    "option"
-                );
-
-
-            option.value =
-                student.id;
-
-
-            option.textContent =
-                `${fullName(
-                    student
-                )}${
-                    student.student_id
-                        ? ` (${student.student_id})`
-                        : ""
-                }`;
-
-
-            select.appendChild(
-                option
-            );
-
-        }
-    );
-
-} catch (error) {
-
-    console.error(
-        "Recipients error:",
-        error
-    );
-
-
-    select.innerHTML = `
-        <option value="">
-            Unable to load students
-        </option>
-    `;
-
+function renderDirectRecipients() {
+  const select = document.getElementById("messageRecipient");
+  if (!select) return;
+  const q = (document.getElementById("messageRecipientSearch")?.value || "").trim().toLowerCase();
+  const previous = select.value;
+  const rows = messageRecipientCache.filter(u => `${fullName(u)} ${u.student_id || ""} ${u.username || ""}`.toLowerCase().includes(q));
+  select.innerHTML = `<option value="">Select recipient...</option>`;
+  rows.forEach(user => {
+    const option = document.createElement("option");
+    option.value = user.id;
+    option.textContent = `${fullName(user)}${user.student_id ? ` (${user.student_id})` : ""}`;
+    select.appendChild(option);
+  });
+  if ([...select.options].some(o => o.value === previous)) select.value = previous;
 }
-
+function setNewMessageMode(mode) {
+  const group = mode === "group";
+  document.getElementById("directMessageFields").hidden = group;
+  document.getElementById("groupMessageFields").hidden = !group;
+  document.getElementById("messageRecipient").required = !group;
+  document.getElementById("groupMessageTitle").required = group;
+  document.getElementById("messageRecipientSearch").hidden = group;
+  if (group) loadGroupMessageFilters();
 }
-
-/*
-
-SEND NEW MESSAGE
-
-*/
-
-async function sendNewMessage(
-event
-) {
-
-event.preventDefault();
-
-
-const recipientId =
-    getValue(
-        "messageRecipient"
-    );
-
-
-const message =
-    getValue(
-        "newMessageText"
-    );
-
-
-if (
-    !recipientId ||
-    !message
-) {
-
-    showToast(
-        "Recipient and message are required.",
-        "error"
-    );
-
-    return;
-
-}
-
-
-try {
-
-    /*
-    Existing backend supports:
-
-    POST /api/messages
-
-    */
-
-    const response =
-        await api(
-            "/messages",
-            {
-
-                method:
-                    "POST",
-
-                body:
-                    JSON.stringify({
-
-                        recipient_id:
-                            Number(
-                                recipientId
-                            ),
-
-                        message,
-
-                        message_type:
-                            "text"
-
-                    })
-
-            }
-        );
-
-
-    document
-        .getElementById(
-            "messageFormNew"
-        )
-        ?.reset();
-
-
-    closeModal(
-        "messageModal"
-    );
-
-
-    showToast(
-        response.message ||
-        "Message sent successfully."
-    );
-
-
-    await loadConversations();
-
-
-    const conversationId =
-        response.conversation?.id ||
-        response.conversation_id ||
-        response.id;
-
-
-    if (conversationId) {
-
-        await openConversation(
-            conversationId
-        );
-
+async function loadGroupMessageFilters() {
+  const type = document.querySelector('input[name="groupRecipientType"]:checked')?.value || "student";
+  const target = type === "faculty" ? "groupMessageDepartment" : null;
+  try {
+    if (type === "faculty") {
+      const response = await api("/messages/group-filters?recipient_type=faculty");
+      fillMultiSelect("groupMessageDepartment", response.departments || []);
+    } else {
+      const response = await api("/messages/group-filters");
+      fillMultiSelect("groupMessageCourse", response.courses || []);
+      fillMultiSelect("groupMessageYear", response.years || []);
+      fillMultiSelect("groupMessageSection", response.sections || []);
     }
-
-} catch (error) {
-
-    console.error(
-        "Send new message error:",
-        error
-    );
-
-
-    showToast(
-        error.message ||
-        "Unable to send message.",
-        "error"
-    );
-
+    await loadGroupMessageRecipients();
+  } catch (error) {
+    const list = document.getElementById("groupMessageRecipients");
+    if (list) list.innerHTML = `<p>${escapeHtmlMessage(error.message)}</p>`;
+  }
 }
-
+function fillMultiSelect(id, values) {
+  const select = document.getElementById(id);
+  if (!select) return;
+  const old = new Set([...select.selectedOptions].map(o => o.value));
+  select.innerHTML = values.map(value => `<option value="${escapeHtmlMessage(value)}" ${old.has(value) ? "selected" : ""}>${escapeHtmlMessage(value)}</option>`).join("");
+}
+function selectedMulti(id) {
+  return [...(document.getElementById(id)?.selectedOptions || [])].map(o => o.value);
+}
+async function loadGroupMessageRecipients() {
+  const type = document.querySelector('input[name="groupRecipientType"]:checked')?.value || "student";
+  const params = new URLSearchParams();
+  params.set("recipient_type", type);
+  if (type === "student") {
+    params.set("courses", selectedMulti("groupMessageCourse").join(","));
+    params.set("years", selectedMulti("groupMessageYear").join(","));
+    params.set("sections", selectedMulti("groupMessageSection").join(","));
+  } else {
+    params.set("departments", selectedMulti("groupMessageDepartment").join(","));
+  }
+  const list = document.getElementById("groupMessageRecipients");
+  list.innerHTML = `<p>Loading available recipients...</p>`;
+  try {
+    const response = await api(`/messages/group-students?${params.toString()}`);
+    messageGroupAvailable = response.students || response.users || [];
+    renderGroupMessageRecipients();
+  } catch (error) {
+    list.innerHTML = `<p>${escapeHtmlMessage(error.message)}</p>`;
+  }
+}
+function escapeHtmlMessage(value) {
+  const node = document.createElement("span");
+  node.textContent = value == null ? "" : String(value);
+  return node.innerHTML;
+}
+function renderGroupMessageRecipients() {
+  const list = document.getElementById("groupMessageRecipients");
+  const q = (document.getElementById("groupMessageSearch")?.value || "").trim().toLowerCase();
+  const rows = messageGroupAvailable.filter(u => `${fullName(u)} ${u.student_id || ""} ${u.username || ""} ${u.department || ""}`.toLowerCase().includes(q));
+  document.getElementById("groupSelectedCount").textContent = `${messageGroupSelected.size} selected`;
+  list.innerHTML = rows.map(u => {
+    const id = Number(u.id);
+    const meta = [u.student_id, u.course, u.year_level, u.section, u.department].filter(Boolean).join(" · ");
+    return `<label class="group-recipient-row"><input type="checkbox" data-group-recipient="${id}" ${messageGroupSelected.has(id) ? "checked" : ""}><span><strong>${escapeHtmlMessage(fullName(u))}</strong><small>${escapeHtmlMessage(meta || u.username || "")}</small></span></label>`;
+  }).join("") || `<p>No matching recipients. Select filters or search another name.</p>`;
+  list.querySelectorAll("[data-group-recipient]").forEach(input => input.addEventListener("change", () => {
+    const id = Number(input.dataset.groupRecipient);
+    if (input.checked) messageGroupSelected.add(id); else messageGroupSelected.delete(id);
+    document.getElementById("groupSelectedCount").textContent = `${messageGroupSelected.size} selected`;
+  }));
+}
+async function sendNewMessage(event) {
+  event.preventDefault();
+  const message = getValue("newMessageText");
+  const mode = document.querySelector('input[name="newMessageMode"]:checked')?.value || "direct";
+  if (!message) return showToast("Message is required.", "error");
+  try {
+    let response;
+    if (mode === "group") {
+      const title = getValue("groupMessageTitle");
+      const type = document.querySelector('input[name="groupRecipientType"]:checked')?.value || "student";
+      if (!title) return showToast("Enter a group name.", "error");
+      if (!messageGroupSelected.size) return showToast("Select at least one recipient.", "error");
+      response = await api("/messages/groups", {
+        method: "POST",
+        body: JSON.stringify({
+          title, recipient_type: type, student_ids: [...messageGroupSelected],
+          courses: selectedMulti("groupMessageCourse"), years: selectedMulti("groupMessageYear"),
+          sections: selectedMulti("groupMessageSection"), departments: selectedMulti("groupMessageDepartment")
+        })
+      });
+      const groupConversationId = response.conversation_id || response.conversation?.id;
+      if (groupConversationId) await api(`/messages/conversations/${encodeURIComponent(groupConversationId)}/messages`, {
+        method: "POST", body: JSON.stringify({ message, message_type: "text" })
+      });
+    } else {
+      const recipientId = getValue("messageRecipient");
+      if (!recipientId) return showToast("Select a recipient.", "error");
+      response = await api("/messages", { method: "POST", body: JSON.stringify({ recipient_id: Number(recipientId), message, message_type: "text" }) });
+    }
+    document.getElementById("messageFormNew")?.reset();
+    messageGroupSelected.clear();
+    closeModal("messageModal");
+    showToast(response.message || "Message sent successfully.");
+    await loadConversations();
+    const conversationId = response.conversation?.id || response.conversation_id || response.id;
+    if (conversationId) await openConversation(conversationId);
+  } catch (error) {
+    console.error("Send new message error:", error);
+    showToast(error.message || "Unable to send message.", "error");
+  }
 }
 
 /*
@@ -6893,6 +6817,19 @@ document
         "submit",
         sendNewMessage
     );
+document.querySelectorAll('input[name="newMessageMode"]').forEach(input => input.addEventListener("change", () => setNewMessageMode(input.value)));
+document.querySelectorAll('input[name="groupRecipientType"]').forEach(input => input.addEventListener("change", () => {
+  document.getElementById("groupStudentFilters").hidden = input.value !== "student";
+  document.getElementById("groupFacultyFilters").hidden = input.value !== "faculty";
+  messageGroupSelected.clear();
+  loadGroupMessageFilters();
+}));
+document.getElementById("messageRecipientSearch")?.addEventListener("input", renderDirectRecipients);
+document.getElementById("groupMessageSearch")?.addEventListener("input", renderGroupMessageRecipients);
+["groupMessageCourse","groupMessageYear","groupMessageSection","groupMessageDepartment"].forEach(id => document.getElementById(id)?.addEventListener("change", () => { messageGroupSelected.clear(); loadGroupMessageRecipients(); }));
+document.getElementById("groupSelectAll")?.addEventListener("click", () => { messageGroupAvailable.forEach(u => messageGroupSelected.add(Number(u.id))); renderGroupMessageRecipients(); });
+document.getElementById("groupClearSelection")?.addEventListener("click", () => { messageGroupSelected.clear(); renderGroupMessageRecipients(); });
+
 
 
 document

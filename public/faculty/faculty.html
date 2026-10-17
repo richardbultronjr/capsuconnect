@@ -1723,41 +1723,46 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         >
 
             <div class="modal-body">
+                <div class="new-message-mode">
+                    <label class="mode-choice"><input type="radio" name="newMessageMode" value="direct" checked> <span><strong>Direct Message</strong><small>Send a private message to one person</small></span></label>
+                    <label class="mode-choice"><input type="radio" name="newMessageMode" value="group"> <span><strong>Group Chat</strong><small>Create a chat for selected people</small></span></label>
+                </div>
 
-
-                <label>
-
-                    Recipient
-
-                    <select
-                        id="messageRecipient"
-                        required
-                    >
-
-                        <option value="">
-                            Select recipient...
-                        </option>
-
+                <div id="directMessageFields">
+                    <label for="messageRecipient">Recipient</label>
+                    <input id="messageRecipientSearch" type="search" placeholder="Search by name or student ID..." autocomplete="off">
+                    <select id="messageRecipient" required>
+                        <option value="">Select recipient...</option>
                     </select>
+                </div>
 
-                </label>
+                <div id="groupMessageFields" hidden>
+                    <label for="groupMessageTitle">Group name</label>
+                    <input id="groupMessageTitle" type="text" maxlength="100" placeholder="Enter group name">
+                    <label>Recipient type</label>
+                    <div class="new-message-mode recipient-type">
+                        <label class="mode-choice"><input type="radio" name="groupRecipientType" value="student" checked> <span><strong>Students</strong></span></label>
+                        <label class="mode-choice"><input type="radio" name="groupRecipientType" value="faculty"> <span><strong>Faculty</strong></span></label>
+                    </div>
+                    <div id="groupStudentFilters">
+                        <div class="group-filter-grid">
+                            <label>Course<select id="groupMessageCourse" multiple size="3" aria-label="Select courses"></select><small>Use Ctrl / Command to select multiple.</small></label>
+                            <label>Year<select id="groupMessageYear" multiple size="3" aria-label="Select year levels"></select></label>
+                            <label>Section<select id="groupMessageSection" multiple size="3" aria-label="Select sections"></select></label>
+                        </div>
+                    </div>
+                    <div id="groupFacultyFilters" hidden>
+                        <label for="groupMessageDepartment">Faculty department</label>
+                        <select id="groupMessageDepartment" multiple size="4" aria-label="Select faculty departments"></select>
+                    </div>
+                    <label for="groupMessageSearch">Search available recipients</label>
+                    <input id="groupMessageSearch" type="search" placeholder="Search name or student ID..." autocomplete="off">
+                    <div class="group-select-actions"><strong>Available recipients</strong><span id="groupSelectedCount">0 selected</span><button type="button" class="button" id="groupSelectAll">Select all shown</button><button type="button" class="button" id="groupClearSelection">Clear</button></div>
+                    <div id="groupMessageRecipients" class="group-message-recipients"><p>Select filters to show available recipients.</p></div>
+                </div>
 
-
-
-                <label>
-
-                    Message
-
-                    <textarea
-                        id="newMessageText"
-                        rows="5"
-                        maxlength="5000"
-                        placeholder="Write your message..."
-                        required
-                    ></textarea>
-
-                </label>
-
+                <label for="newMessageText">Message</label>
+                <textarea id="newMessageText" rows="5" maxlength="5000" placeholder="Write your message..." required></textarea>
             </div>
 
 

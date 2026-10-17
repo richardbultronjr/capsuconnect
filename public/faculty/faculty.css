@@ -3474,3 +3474,43 @@ Multi-select
     padding: 7px;
 
 }
+
+/* New Message modal: Direct Message / Group Chat */
+#messageModal .modal-card { width: min(680px, calc(100vw - 28px)); max-height: 92vh; overflow-y: auto; }
+#messageModal .modal-body { display: flex; flex-direction: column; gap: 13px; }
+#messageModal .modal-body > label { display: flex; flex-direction: column; gap: 7px; font-weight: 650; }
+#messageModal input[type="search"],
+#messageModal input[type="text"],
+#messageModal select,
+#messageModal textarea {
+  box-sizing: border-box; width: 100%; border-radius: 10px; border: 1px solid #303a4c;
+  background: #151c29; color: #f5f2e8; padding: 12px; outline: none;
+}
+#messageModal select[multiple] { min-height: 96px; padding: 7px; }
+#messageModal select:focus, #messageModal input:focus, #messageModal textarea:focus { border-color: #d8b246; box-shadow: 0 0 0 2px rgba(216,178,70,.13); }
+#messageModal .new-message-mode { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 5px; }
+#messageModal .mode-choice {
+  display: flex; align-items: flex-start; gap: 9px; border: 1px solid #394456; border-radius: 11px;
+  padding: 12px; background: #111722; cursor: pointer;
+}
+#messageModal .mode-choice:has(input:checked) { border-color: #d8b246; background: rgba(216,178,70,.1); }
+#messageModal .mode-choice input { accent-color: #d8b246; margin-top: 3px; }
+#messageModal .mode-choice strong, #messageModal .mode-choice small { display: block; }
+#messageModal .mode-choice small { color: #aab4c4; font-size: 11px; margin-top: 4px; }
+#messageModal .group-filter-grid { display: grid; grid-template-columns: repeat(3,minmax(0,1fr)); gap: 10px; margin: 12px 0; }
+#messageModal .group-filter-grid label { display: flex; flex-direction: column; gap: 6px; font-size: 12px; }
+#messageModal .group-filter-grid small { color: #9ca9bc; font-size: 10px; }
+#messageModal .group-select-actions { display: flex; align-items: center; flex-wrap: wrap; gap: 7px; margin: 10px 0; font-size: 12px; }
+#messageModal .group-select-actions strong { margin-right: auto; }
+#messageModal .group-select-actions button { padding: 6px 9px; font-size: 11px; }
+#messageModal .group-message-recipients { max-height: 190px; overflow-y: auto; border: 1px solid #303a4c; border-radius: 10px; background: #101621; }
+#messageModal .group-recipient-row { display: flex; align-items: center; gap: 10px; padding: 10px 12px; border-bottom: 1px solid #252f3e; cursor: pointer; }
+#messageModal .group-recipient-row input { accent-color: #d8b246; }
+#messageModal .group-recipient-row span { min-width: 0; display: flex; flex-direction: column; gap: 3px; }
+#messageModal .group-recipient-row strong { font-size: 12px; }
+#messageModal .group-recipient-row small { font-size: 10px; color: #aab4c4; }
+#messageModal [hidden] { display: none !important; }
+@media(max-width:560px) {
+  #messageModal .new-message-mode, #messageModal .group-filter-grid { grid-template-columns: 1fr; }
+  #messageModal .modal-card { padding: 16px; }
+}
