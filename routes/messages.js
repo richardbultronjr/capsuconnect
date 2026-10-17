@@ -60,6 +60,25 @@ async function sendMessage(db, conversationId, senderId, text, messageType = "te
   return doc;
 }
 
+
+router.get("/directory", async (req, res) => {
+  try {
+    const db = await getDb();
+    const users = await db.collection("users").find(
+      { account_status: "active", id: { $ne: Number(req.user.id) } },
+      { projection: { _id: 0, password: 0 } }
+    ).sort({ first_name: 1, last_name: 1 }).limit(1000).toArray();
+    return res.json({ success: true, users: users.map(u => ({
+      id: Number(u.id), first_name: u.first_name || "", last_name: u.last_name || "",
+      username: u.username || "", role: u.role || "", course: u.course || "",
+      year_level: u.year_level || "", section: u.section || ""
+    })) });
+  } catch (error) {
+    console.error("GET message directory ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load users." });
+  }
+});
+
 router.get("/conversations", async (req, res) => {
   try {
     const db = await getDb();
@@ -74,7 +93,8 @@ router.get("/conversations", async (req, res) => {
       const last = await db.collection("messages").find({ conversation_id: Number(conv.id) }).sort({ created_at: -1, id: -1 }).limit(1).next();
       const unread_count = await db.collection("messages").countDocuments({ conversation_id: Number(conv.id), sender_id: { $ne: Number(req.user.id) }, is_read: 0 });
       const otherName = userDisplayName(other);
-      output.push({ ...conv, last_message: last?.message || "", last_message_at: last?.created_at || conv.updated_at, unread_count, other_user_id: other?.id || null, other_user_name: other ? otherName : (conv.title || "Conversation"), role: other?.role || null, name: other ? otherName : (conv.title || "Conversation"), participant_name: other ? otherName : null, participants: members.map(x => Number(x.user_id)) });
+      const isGroup = conv.conversation_type === "group";
+      output.push({ ...conv, last_message: last?.message || "", last_message_at: last?.created_at || conv.updated_at, unread_count, other_user_id: isGroup ? null : (other?.id || null), other_user_name: isGroup ? (conv.title || "Group chat") : (other ? otherName : (conv.title || "Conversation")), role: other?.role || null, name: isGroup ? (conv.title || "Group chat") : (other ? otherName : (conv.title || "Conversation")), participant_name: other ? otherName : null, participants: members.map(x => Number(x.user_id)) });
     }
     return res.json({ success: true, conversations: output });
   } catch (error) {
@@ -97,6 +117,9 @@ router.post("/conversations", async (req, res) => {
     const valid = await db.collection("users").find({ id: { $in: ids }, account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
     if (valid.length !== ids.length) return res.status(400).json({ success: false, message: "One or more participants are unavailable." });
     const type = ids.length > 2 ? "group" : "private";
+    if (type === "group" && String(req.user?.role || "").toLowerCase() !== "faculty") {
+      return res.status(403).json({ success: false, message: "Only faculty members can create group chats." });
+    }
     if (type === "private") {
       const conv = await findOrCreatePrivate(db, req.user.id, ids.find(id => id !== Number(req.user.id)));
       return res.status(200).json({ success: true, message: "Conversation ready.", conversation_id: conv.id, conversation: conv });
@@ -109,6 +132,94 @@ router.post("/conversations", async (req, res) => {
   } catch (error) {
     console.error("CREATE CONVERSATION ERROR:", error);
     return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Unable to create conversation." });
+  }
+});
+
+
+function requireFaculty(req, res, next) {
+  if (String(req.user?.role || "").toLowerCase() !== "faculty") {
+    return res.status(403).json({ success: false, message: "Only faculty members can create course group chats." });
+  }
+  return next();
+}
+
+// Faculty can discover active students and filter by multi-selected course/year/section.
+router.get("/group-filters", requireFaculty, async (req, res) => {
+  try {
+    const db = await getDb();
+    const students = await db.collection("users").find(
+      { role: "student", account_status: "active" },
+      { projection: { _id: 0, course: 1, year_level: 1, section: 1 } }
+    ).toArray();
+    const unique = key => [...new Set(students.map(s => clean(s[key])).filter(Boolean))].sort((a,b) => a.localeCompare(b));
+    return res.json({ success: true, courses: unique("course"), years: unique("year_level"), sections: unique("section") });
+  } catch (error) {
+    console.error("GET group filters ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load student group filters." });
+  }
+});
+
+router.get("/group-students", requireFaculty, async (req, res) => {
+  try {
+    const db = await getDb();
+    const parse = value => String(value || "").split(",").map(v => clean(v)).filter(Boolean);
+    const courses = parse(req.query.courses);
+    const years = parse(req.query.years);
+    const sections = parse(req.query.sections);
+    const query = { role: "student", account_status: "active" };
+    if (courses.length) query.course = { $in: courses };
+    if (years.length) query.year_level = { $in: years };
+    if (sections.length) query.section = { $in: sections };
+    const students = await db.collection("users").find(query, { projection: { _id: 0, password: 0 } })
+      .sort({ course: 1, year_level: 1, section: 1, first_name: 1, last_name: 1 }).limit(1000).toArray();
+    return res.json({
+      success: true,
+      students: students.map(u => ({
+        id: Number(u.id), first_name: u.first_name || "", last_name: u.last_name || "",
+        username: u.username || "", course: u.course || "", year_level: u.year_level || "", section: u.section || "",
+        student_id: u.student_id || ""
+      }))
+    });
+  } catch (error) {
+    console.error("GET group students ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load matching students." });
+  }
+});
+
+router.post("/groups", requireFaculty, async (req, res) => {
+  try {
+    const db = await getDb();
+    const title = clean(req.body?.title);
+    let ids = req.body?.student_ids || req.body?.studentIds || [];
+    if (typeof ids === "string") { try { ids = JSON.parse(ids); } catch { ids = ids.split(","); } }
+    if (!Array.isArray(ids)) ids = [ids];
+    ids = [...new Set(ids.map(intId).filter(Boolean))].filter(id => id !== Number(req.user.id));
+    if (!title) return res.status(400).json({ success: false, message: "Enter a group name." });
+    if (title.length > 100) return res.status(400).json({ success: false, message: "Group name must be 100 characters or fewer." });
+    if (!ids.length) return res.status(400).json({ success: false, message: "Select at least one student." });
+    if (ids.length > 500) return res.status(400).json({ success: false, message: "Select no more than 500 students per group." });
+    const students = await db.collection("users").find({ id: { $in: ids }, role: "student", account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
+    if (students.length !== ids.length) return res.status(400).json({ success: false, message: "One or more selected students are unavailable or are not students." });
+    const now = new Date();
+    const conversation = {
+      id: await nextId("conversations"),
+      conversation_type: "group",
+      title,
+      created_by: Number(req.user.id),
+      group_targeting: {
+        courses: Array.isArray(req.body?.courses) ? req.body.courses.map(clean).filter(Boolean) : [],
+        years: Array.isArray(req.body?.years) ? req.body.years.map(clean).filter(Boolean) : [],
+        sections: Array.isArray(req.body?.sections) ? req.body.sections.map(clean).filter(Boolean) : []
+      },
+      created_at: now, updated_at: now
+    };
+    await db.collection("conversations").insertOne(conversation);
+    await addParticipant(db, conversation.id, req.user.id);
+    for (const id of ids) await addParticipant(db, conversation.id, id);
+    return res.status(201).json({ success: true, message: "Group chat created.", conversation_id: conversation.id, conversation });
+  } catch (error) {
+    console.error("CREATE FACULTY GROUP ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to create group chat." });
   }
 });
 

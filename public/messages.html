@@ -145,12 +145,7 @@
                         Conversations
                     </h3>
 
-                    <button
-                        id="newConversationButton"
-                        class="small-button"
-                    >
-                        +
-                    </button>
+                    <button id="newConversationButton" class="small-button" title="Start a conversation">+</button>
 
                 </div>
 
@@ -278,6 +273,46 @@
 
 </div>
 
+
+
+<div id="conversationModal" class="chat-modal-backdrop" hidden>
+  <section class="chat-modal" role="dialog" aria-modal="true" aria-labelledby="conversationModalTitle">
+    <header class="chat-modal-header">
+      <div>
+        <h2 id="conversationModalTitle">Start a conversation</h2>
+        <p id="conversationModalSubtitle">Choose a direct message or create a faculty group.</p>
+      </div>
+      <button type="button" id="closeConversationModal" class="chat-modal-close" aria-label="Close">×</button>
+    </header>
+    <div id="conversationModeButtons" class="conversation-mode-buttons">
+      <button type="button" id="startDmMode" class="mode-button active">Direct message</button>
+      <button type="button" id="startGroupMode" class="mode-button" hidden>Faculty group chat</button>
+    </div>
+    <div id="dmFormPanel" class="modal-panel">
+      <label for="dmUserSearch">Find a person</label>
+      <input id="dmUserSearch" type="search" placeholder="Search name, username or role">
+      <div id="dmUserList" class="selectable-user-list"></div>
+      <button type="button" id="createDmButton" class="modal-primary" disabled>Open direct message</button>
+    </div>
+    <div id="groupFormPanel" class="modal-panel" hidden>
+      <label for="groupTitle">Group name</label>
+      <input id="groupTitle" type="text" maxlength="100" placeholder="e.g. BSIT 2A - Announcements">
+      <p class="modal-help">Choose one or more courses, year levels and sections. Students matching your filters will appear below. Select exactly who can join this group.</p>
+      <div class="filter-columns">
+        <div><strong>Courses</strong><div id="groupCourseFilters" class="filter-list"></div></div>
+        <div><strong>Year levels</strong><div id="groupYearFilters" class="filter-list"></div></div>
+        <div><strong>Sections</strong><div id="groupSectionFilters" class="filter-list"></div></div>
+      </div>
+      <div class="student-select-header">
+        <strong>Students <span id="groupStudentCount">(0)</span></strong>
+        <div><button type="button" id="selectAllGroupStudents" class="text-button">Select all shown</button><button type="button" id="clearGroupStudents" class="text-button">Clear</button></div>
+      </div>
+      <div id="groupStudentList" class="selectable-user-list group-student-list"><p class="modal-help">Select filters to find students.</p></div>
+      <button type="button" id="createGroupButton" class="modal-primary" disabled>Create group chat</button>
+    </div>
+    <p id="conversationModalStatus" class="modal-status" role="status"></p>
+  </section>
+</div>
 
 <script src="/socket.io/socket.io.js"></script>
 
