@@ -303,7 +303,16 @@
 
         </section>
 
-    </main>
+    
+<style id="live-session-tools-style">
+.meeting-tools{display:grid;grid-template-columns:minmax(0,1fr) 300px;gap:14px;margin-top:14px;color:#f5f0df}.meeting-tools .tool-panel{background:#111622;border:1px solid #2b3344;border-radius:16px;overflow:hidden;min-width:0}.meeting-tools .tool-head{padding:13px 15px;border-bottom:1px solid #2b3344;display:flex;align-items:center;justify-content:space-between;font-weight:700}.meeting-tools .tool-actions{display:flex;gap:8px;flex-wrap:wrap;padding:10px 12px}.meeting-tools button{cursor:pointer;border:1px solid #424b5e;background:#1a2130;color:#f5f0df;border-radius:10px;padding:8px 11px}.meeting-tools button:hover{border-color:#d9b65c}.meeting-tools .hand-on{background:#d9b65c!important;color:#211a09!important}.meeting-tools .chat-feed{height:190px;overflow:auto;padding:12px;display:flex;flex-direction:column;gap:9px}.meeting-tools .chat-line{background:#1b2230;border:1px solid #2a3344;border-radius:11px;padding:8px 10px;overflow-wrap:anywhere}.meeting-tools .chat-line b{color:#f2d47b}.meeting-tools .chat-compose{display:flex;gap:8px;padding:10px;border-top:1px solid #2b3344}.meeting-tools .chat-compose input{flex:1;min-width:0;background:#0c111b;color:#fff;border:1px solid #343e50;border-radius:10px;padding:10px}.meeting-tools .tool-note{font-size:11px;color:#98a4b8;padding:0 12px 10px}.meeting-tools .reaction-float{position:absolute;z-index:5;right:14px;top:14px;font-size:30px;animation:capPop 1.6s ease-out forwards;pointer-events:none}@keyframes capPop{0%{transform:translateY(10px) scale(.7);opacity:0}20%{opacity:1;transform:translateY(0) scale(1.1)}100%{transform:translateY(-35px) scale(1);opacity:0}}@media(max-width:900px){.meeting-tools{grid-template-columns:1fr}.meeting-tools .chat-feed{height:150px}}
+</style>
+<div class="meeting-tools" id="liveSessionTools">
+ <section class="tool-panel"><div class="tool-head"><span>Meeting chat</span><span id="liveChatStatus" style="font-size:11px;color:#9aa6ba;font-weight:400">Live session only</span></div><div id="liveChatFeed" class="chat-feed" aria-live="polite"><div style="color:#9aa6ba;font-size:13px">Messages sent before you joined aren't shown.</div></div><div class="chat-compose"><input id="liveChatInput" maxlength="500" placeholder="Message everyone in this meeting…" autocomplete="off"><button id="liveChatSend" type="button">Send</button></div><div class="tool-note">Messages are not saved. People joining later won't see earlier messages.</div></section>
+ <section class="tool-panel"><div class="tool-head">Reactions & hand</div><div class="tool-actions"><button id="raiseHandButton" type="button">✋ Raise hand</button></div><div class="tool-actions"><button data-reaction="👏" type="button">👏 Clap</button><button data-reaction="😂" type="button">😂 Laugh</button><button data-reaction="❤️" type="button">❤️ Heart</button></div><div id="meetingActivity" class="tool-note" aria-live="polite">Reactions appear for current participants.</div></section>
+</div>
+
+</main>
 
 
     <!-- =================================================

@@ -278,6 +278,54 @@
     }
   }
 
+
+  // LiveKit data packets are delivered only to participants connected at send time.
+  // No history API or persistence is used, so late joiners never receive earlier chat.
+  const CHAT_TOPIC = "capsu-live-chat-v1";
+  const ACTIVITY_TOPIC = "capsu-live-activity-v1";
+  let handRaised = false;
+  function currentName() {
+    try { const u=JSON.parse(localStorage.getItem("capsuUser")||localStorage.getItem("user")||sessionStorage.getItem("user")||"{}"); return String(u.name||u.fullName||u.username||u.email||room?.localParticipant?.identity||"You").slice(0,80); } catch (_) { return room?.localParticipant?.identity||"You"; }
+  }
+  function addChatLine(name, message, mine=false) {
+    const feed=$("liveChatFeed"); if(!feed)return;
+    const empty=feed.querySelector('[data-empty]'); if(empty)empty.remove();
+    const line=document.createElement("div");line.className="chat-line";
+    const who=document.createElement("b");who.textContent=(mine?"You":name)+": ";
+    const msg=document.createElement("span");msg.textContent=message;
+    line.append(who,msg);feed.appendChild(line);feed.scrollTop=feed.scrollHeight;
+  }
+  async function sendRoomData(topic, payload) {
+    if(!room?.localParticipant) { const a=$("meetingActivity");if(a)a.textContent="Join the meeting before using this feature.";return; }
+    const bytes=new TextEncoder().encode(JSON.stringify({ ...payload, name:currentName(), at:Date.now() }));
+    await room.localParticipant.publishData(bytes,{reliable:true,topic});
+  }
+  function showReaction(name, emoji) {
+    const activity=$("meetingActivity");if(activity)activity.textContent=`${name} reacted ${emoji}`;
+    const targets=[...document.querySelectorAll(".video-container")];
+    const target=targets.find(el=>((el.querySelector(".video-label")?.textContent||"").trim()===name))||targets[0];
+    if(target){const e=document.createElement("span");e.className="reaction-float";e.textContent=emoji;target.appendChild(e);setTimeout(()=>e.remove(),1700);}
+  }
+  function onRoomData(payload, participant, kind, topic) {
+    try {
+      const data=JSON.parse(new TextDecoder().decode(payload));
+      const name=String(data.name||participant?.name||participant?.identity||"Participant").slice(0,80);
+      if(topic===CHAT_TOPIC && data.type==="chat" && typeof data.message==="string") addChatLine(name,data.message.slice(0,500),false);
+      if(topic===ACTIVITY_TOPIC && data.type==="reaction" && ["👏","😂","❤️"].includes(data.emoji)) showReaction(name,data.emoji);
+      if(topic===ACTIVITY_TOPIC && data.type==="hand") { const a=$("meetingActivity");if(a)a.textContent=data.raised?`${name} raised their hand ✋`:`${name} lowered their hand`; }
+    } catch(e) { console.warn("Ignoring invalid meeting data packet",e); }
+  }
+  async function sendChat() {
+    const input=$("liveChatInput"); const message=String(input?.value||"").trim(); if(!message)return;
+    try { await sendRoomData(CHAT_TOPIC,{type:"chat",message:message.slice(0,500)});addChatLine(currentName(),message.slice(0,500),true);input.value=""; }
+    catch(e){const a=$("liveChatStatus");if(a)a.textContent="Unable to send";console.warn("Chat send failed",e);}
+  }
+  async function toggleHand() {
+    handRaised=!handRaised;const b=$("raiseHandButton");if(b){b.classList.toggle("hand-on",handRaised);b.textContent=handRaised?"✋ Lower hand":"✋ Raise hand";}
+    try{await sendRoomData(ACTIVITY_TOPIC,{type:"hand",raised:handRaised});const a=$("meetingActivity");if(a)a.textContent=handRaised?"Your hand is raised.":"You lowered your hand.";}catch(e){handRaised=!handRaised;console.warn("Hand signal failed",e);}
+  }
+  async function sendReaction(emoji) { try { await sendRoomData(ACTIVITY_TOPIC,{type:"reaction",emoji});showReaction("You",emoji); } catch(e){console.warn("Reaction failed",e);} }
+
   async function initializeMeeting() {
     try {
       const token = getToken();
@@ -306,6 +354,7 @@
       });
       const events = LivekitClient.RoomEvent;
       room.on(events.TrackSubscribed, handleTrackSubscribed);
+      room.on(events.DataReceived, onRoomData);
       room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
       room.on(events.ParticipantConnected, updateParticipantCount);
       room.on(events.ParticipantDisconnected, handleParticipantDisconnected);
@@ -369,6 +418,10 @@
 
   document.addEventListener("DOMContentLoaded", () => {
     $("microphoneButton")?.addEventListener("click", toggleMicrophone);
+    $("liveChatSend")?.addEventListener("click", sendChat);
+    $("liveChatInput")?.addEventListener("keydown", (e)=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});
+    $("raiseHandButton")?.addEventListener("click", toggleHand);
+    document.querySelectorAll("[data-reaction]").forEach((b)=>b.addEventListener("click",()=>sendReaction(b.dataset.reaction)));
     $("cameraButton")?.addEventListener("click", toggleCamera);
     $("screenShareButton")?.addEventListener("click", toggleScreenShare);
     $("leaveButton")?.addEventListener("click", () => leaveMeeting(true));

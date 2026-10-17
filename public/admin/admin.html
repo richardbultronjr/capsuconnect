@@ -1012,6 +1012,24 @@
 
 <link rel="stylesheet" href="/css/glass-app.css">
 <link rel="stylesheet" href="/css/theme-toggle.css">
+<style id="capsu-premium-refresh">
+:root{--cap-bg:#090c14;--cap-panel:#111622;--cap-panel2:#151b29;--cap-text:#f5f0df;--cap-muted:#9aa6ba;--cap-border:#293142;--cap-gold:#d9b65c;--cap-gold2:#f5d98a;--cap-blue:#163d69;--cap-shadow:0 18px 45px #0005}
+html[data-cap-theme="light"]{--cap-bg:#f3f5f8;--cap-panel:#fff;--cap-panel2:#f8fafc;--cap-text:#182232;--cap-muted:#68758a;--cap-border:#dce2ea;--cap-gold:#b58a25;--cap-gold2:#e4c66c;--cap-blue:#eaf1fb;--cap-shadow:0 12px 32px #18223212}
+html,body{background:var(--cap-bg)!important;color:var(--cap-text)!important;transition:background .2s,color .2s}
+body *{scrollbar-color:var(--cap-border) var(--cap-bg)}
+body header,body .topbar,body .top-header,body .topbar,body .sidebar,body aside,body nav,body .top-header,body .header,body .app-header{background:var(--cap-panel)!important;color:var(--cap-text)!important;border-color:var(--cap-border)!important}
+body .card,body .stat-card,body .panel,body .content-card,body .dashboard-card,body .welcome-card,body .section-card,body .announcement-card,body .meeting-card,body .message-card,body .modal-content,body .table-container,body .profile-card,body .chart-card{background:linear-gradient(145deg,var(--cap-panel),var(--cap-panel2))!important;color:var(--cap-text)!important;border:1px solid var(--cap-border)!important;border-radius:17px!important;box-shadow:var(--cap-shadow)}
+body h1,body h2,body h3,body h4,body strong,body label{color:var(--cap-text)}
+body p,body small,body .muted,body .subtitle,body .description{color:var(--cap-muted)}
+body input,body textarea,body select{background:var(--cap-panel2)!important;color:var(--cap-text)!important;border:1px solid var(--cap-border)!important;border-radius:10px!important}
+body button:not(.theme-switch),body .btn,body .button,body [type=submit]{border-radius:11px;transition:transform .15s,filter .15s}
+body .btn-primary,body .primary,body button.gold,body .btn-gold,body [type=submit]{background:linear-gradient(135deg,var(--cap-gold2),var(--cap-gold))!important;color:#211a09!important;border:1px solid #f7df96!important;font-weight:700;box-shadow:0 4px 18px #d9b65c2b}
+body a{color:var(--cap-gold2)} body table{color:var(--cap-text)} body th{color:var(--cap-muted)} body td,body th{border-color:var(--cap-border)!important}
+body .nav-item,body .sidebar a,body nav a{color:var(--cap-muted)!important;border-radius:11px}
+body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.active,body .sidebar a.active{background:linear-gradient(100deg,#d9b65c20,#d9b65c08)!important;color:var(--cap-gold2)!important}
+.theme-switch{position:fixed!important;right:18px!important;top:14px!important;z-index:10000!important;width:44px;height:40px;border:1px solid var(--cap-border)!important;border-radius:12px!important;background:var(--cap-panel)!important;color:var(--cap-gold2)!important;box-shadow:var(--cap-shadow);font-size:18px;cursor:pointer}
+@media(max-width:700px){.theme-switch{top:10px;right:10px}}
+</style>
 </head>
 
 
@@ -5068,6 +5086,7 @@ document.addEventListener(
 
 
 <script src="/js/theme-toggle.js"></script>
+<script id="capsu-premium-theme">(()=>{const k='capsu-theme';const apply=t=>{document.documentElement.setAttribute('data-cap-theme',t);const b=document.getElementById('capThemeSwitch');if(b){b.textContent=t==='dark'?'☼':'◐';b.title='Switch to '+(t==='dark'?'light':'dark')+' theme';}};let t=localStorage.getItem(k)||'dark';apply(t);const add=()=>{if(document.getElementById('capThemeSwitch'))return;const b=document.createElement('button');b.id='capThemeSwitch';b.className='theme-switch';b.type='button';b.setAttribute('aria-label','Toggle light/dark theme');b.addEventListener('click',()=>{t=document.documentElement.getAttribute('data-cap-theme')==='dark'?'light':'dark';localStorage.setItem(k,t);apply(t)});document.body.appendChild(b);apply(t)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();</script>
 </body>
 
 </html>
