@@ -129,6 +129,42 @@
     return participant.name || participant.identity || "Participant";
   }
 
+  function initialsFor(name) {
+    const parts = String(name || "Participant").trim().split(/\s+/).filter(Boolean);
+    return (parts.length > 1 ? parts[0][0] + parts[parts.length - 1][0] : (parts[0] || "?").slice(0, 2)).toUpperCase();
+  }
+
+  function syncAvatar(wrapper, name, cameraOn) {
+    if (!wrapper) return;
+    let avatar = wrapper.querySelector(".participant-avatar-screen");
+    if (!avatar) {
+      avatar = document.createElement("div");
+      avatar.className = "participant-avatar-screen";
+      const initials = document.createElement("span");
+      initials.className = "avatar-initials";
+      avatar.appendChild(initials);
+      wrapper.insertBefore(avatar, wrapper.firstChild);
+    }
+    const initials = avatar.querySelector(".avatar-initials");
+    if (initials) initials.textContent = initialsFor(name);
+    const video = wrapper.querySelector("video");
+    const hasVideo = Boolean(cameraOn && video && video.readyState >= 1);
+    avatar.classList.toggle("avatar-hidden", hasVideo);
+    if (video) video.classList.toggle("video-hidden", !cameraOn);
+  }
+
+  function refreshLocalAvatar() {
+    const container = $("localVideoContainer");
+    const avatar = $("localAvatar");
+    const initials = $("localAvatarInitials");
+    if (initials) initials.textContent = initialsFor(currentName());
+    const video = $("localVideo");
+    const hasVideo = Boolean(cameraEnabled && video && video.srcObject);
+    if (avatar) avatar.classList.toggle("avatar-hidden", hasVideo);
+    if (video) video.classList.toggle("video-hidden", !cameraEnabled);
+    if (container) container.classList.toggle("camera-off", !cameraEnabled);
+  }
+
   function ensureRemoteWrapper(participant) {
     const key = participant.identity;
     if (remoteElements.has(key)) return remoteElements.get(key);
@@ -142,6 +178,14 @@
     wrapper.style.overflow = "hidden";
     wrapper.style.borderRadius = "12px";
     wrapper.style.background = "#111827";
+    const avatar = document.createElement("div");
+    avatar.className = "participant-avatar-screen";
+    const initials = document.createElement("span");
+    initials.className = "avatar-initials";
+    initials.textContent = initialsFor(participantLabel(participant));
+    avatar.appendChild(initials);
+    wrapper.appendChild(avatar);
+    wrapper.classList.add("camera-off");
     const label = document.createElement("div");
     label.className = "video-label";
     label.textContent = participantLabel(participant);
@@ -161,6 +205,8 @@
       element.style.height = "100%";
       element.style.objectFit = "cover";
       element.classList.add("meeting-video");
+      element.addEventListener("loadedmetadata", () => syncAvatar(wrapper, participantLabel(participant), !track.isMuted));
+      element.addEventListener("playing", () => syncAvatar(wrapper, participantLabel(participant), !track.isMuted));
     } else {
       element.autoplay = true;
       element.style.display = "none";
@@ -168,6 +214,10 @@
     element.dataset.trackSid = publication.trackSid || "";
     wrapper.appendChild(element);
     element.play?.().catch(() => {});
+    if (track.kind === LivekitClient.Track.Kind.Video) {
+      wrapper.classList.toggle("camera-off", Boolean(track.isMuted));
+      syncAvatar(wrapper, participantLabel(participant), !track.isMuted);
+    }
     updateParticipantCount();
   }
 
@@ -244,6 +294,7 @@
       console.warn("LiveKit camera error:", error);
     }
     updateControls();
+    refreshLocalAvatar();
   }
 
   async function toggleScreenShare() {
@@ -381,6 +432,16 @@
       room.on(events.TrackSubscribed, handleTrackSubscribed);
       room.on(events.DataReceived, onRoomData);
       room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
+      room.on(events.TrackMuted, (publication, participant) => {
+        if (publication.kind !== LivekitClient.Track.Kind.Video) return;
+        const wrapper = remoteElements.get(participant.identity);
+        if (wrapper) { wrapper.classList.add("camera-off"); syncAvatar(wrapper, participantLabel(participant), false); }
+      });
+      room.on(events.TrackUnmuted, (publication, participant) => {
+        if (publication.kind !== LivekitClient.Track.Kind.Video) return;
+        const wrapper = remoteElements.get(participant.identity);
+        if (wrapper) { wrapper.classList.remove("camera-off"); syncAvatar(wrapper, participantLabel(participant), true); }
+      });
       room.on(events.ParticipantConnected, updateParticipantCount);
       room.on(events.ParticipantDisconnected, handleParticipantDisconnected);
       room.on(events.LocalTrackPublished, (publication) => {
@@ -430,6 +491,7 @@
         console.warn("Joining without camera:", error?.message || error);
       }
       updateControls();
+      refreshLocalAvatar();
       console.info("CAPSU Connect joined LiveKit room", {
         roomName: credentials.roomName,
         participantIdentity: credentials.participantIdentity,
