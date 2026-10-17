@@ -75,12 +75,6 @@ let participants = new Map();
 
 let peerConnections = new Map();
 
-// ICE candidates can arrive before the matching peer has a remote description.
-// Queue them instead of dropping them, or negotiation can stall on some networks.
-let pendingIceCandidates = new Map();
-let peerRetryTimers = new Map();
-let peerRetryCounts = new Map();
-
 let initialized = false;
 
 let reconnectTimer = null;
@@ -92,33 +86,53 @@ CONFIGURATION
 =========================================================
 */
 
-// Optional TURN configuration. Define window.CAPSU_TURN_CONFIG in a script loaded
-// BEFORE meetings.js. Never put a permanent provider API secret in frontend code.
-// Example shape is documented in TURN-CONFIG-README.txt.
-const CAPSU_TURN_CONFIG = window.CAPSU_TURN_CONFIG || {};
-
-const CAPSU_ICE_SERVERS = [
-    { urls: "stun:stun.l.google.com:19302" },
-    ...(Array.isArray(CAPSU_TURN_CONFIG.iceServers)
-        ? CAPSU_TURN_CONFIG.iceServers
-        : (CAPSU_TURN_CONFIG.urls
-            ? [{
-                urls: CAPSU_TURN_CONFIG.urls,
-                ...(CAPSU_TURN_CONFIG.username ? { username: CAPSU_TURN_CONFIG.username } : {}),
-                ...(CAPSU_TURN_CONFIG.credential ? { credential: CAPSU_TURN_CONFIG.credential } : {})
-            }]
-            : []))
-];
-
 const MEETING_CONFIG = {
-    apiBase: "https://capsuconnect-api.onrender.com/api",
-    socketPath: "/socket.io",
-    iceServers: CAPSU_ICE_SERVERS,
+
+    apiBase:
+        "https://capsuconnect-api.onrender.com/api",
+
+    socketPath:
+        "/socket.io",
+
+    iceServers: [
+
+        /*
+        -------------------------------------------------
+        LOCAL NETWORK FIRST
+
+        No external TURN server required for normal
+        same-LAN testing.
+
+        STUN is included as an optional fallback.
+        -------------------------------------------------
+        */
+
+        {
+            urls:
+                "stun:stun.l.google.com:19302"
+        }
+
+    ],
+
     rtcConfiguration: {
-        iceServers: CAPSU_ICE_SERVERS,
-        bundlePolicy: "max-bundle",
-        rtcpMuxPolicy: "require"
+
+        iceServers: [
+
+            {
+                urls:
+                    "stun:stun.l.google.com:19302"
+            }
+
+        ],
+
+        bundlePolicy:
+            "max-bundle",
+
+        rtcpMuxPolicy:
+            "require"
+
     }
+
 };
 
 
@@ -1330,15 +1344,6 @@ function connectSocket() {
         origin
     );
 
-    console.info(
-        "WebRTC ICE servers configured:",
-        MEETING_CONFIG.rtcConfiguration.iceServers.map(server => ({
-            urls: server.urls,
-            hasUsername: Boolean(server.username),
-            hasCredential: Boolean(server.credential)
-        }))
-    );
-
 
     socket =
         io(
@@ -1752,19 +1757,29 @@ function setupSocketEvents() {
 
             try {
 
-                const peer = peerConnections.get(payload.from);
-                const candidate = new RTCIceCandidate(payload.candidate);
+                const peer =
+                    peerConnections.get(
+                        payload.from
+                    );
 
-                // Candidates may beat the offer/answer over Socket.IO. Preserve them
-                // until a peer exists and setRemoteDescription() has completed.
-                if (!peer || !peer.remoteDescription) {
-                    const queue = pendingIceCandidates.get(payload.from) || [];
-                    queue.push(payload.candidate);
-                    pendingIceCandidates.set(payload.from, queue);
+
+                if (!peer) {
+
+                    console.warn(
+                        "Peer not ready for ICE candidate:",
+                        payload.from
+                    );
+
                     return;
+
                 }
 
-                await peer.addIceCandidate(candidate);
+
+                await peer.addIceCandidate(
+                    new RTCIceCandidate(
+                        payload.candidate
+                    )
+                );
 
             } catch (error) {
 
@@ -2082,10 +2097,6 @@ function createPeerConnection(
                 peer.connectionState ===
                 "connected"
             ) {
-                peerRetryCounts.delete(peerId);
-                const retryTimer = peerRetryTimers.get(peerId);
-                if (retryTimer) clearTimeout(retryTimer);
-                peerRetryTimers.delete(peerId);
 
                 updatePeerStatus(
                     peerId,
@@ -2106,31 +2117,20 @@ function createPeerConnection(
                 );
 
 
-                // Retry a failed peer a limited number of times. Unlimited immediate
-                // recreation can create a permanent reconnect loop when TURN/network
-                // configuration is incorrect.
-                if (!peerRetryTimers.has(peerId)) {
-                    const attempts = peerRetryCounts.get(peerId) || 0;
+                /*
+                Retry connection.
+                */
 
-                    if (attempts < 2) {
-                        peerRetryCounts.set(peerId, attempts + 1);
+                setTimeout(
+                    () => {
 
-                        const timer = setTimeout(() => {
-                            peerRetryTimers.delete(peerId);
-                            if (peerConnections.get(peerId) === peer) {
-                                recreatePeer(peerId);
-                            }
-                        }, 3000 * (attempts + 1));
-
-                        peerRetryTimers.set(peerId, timer);
-                    } else {
-                        console.error(
-                            "Peer retry limit reached. Check TURN credentials, network/firewall, and ICE logs:",
+                        recreatePeer(
                             peerId
                         );
-                        updatePeerStatus(peerId, "Connection failed");
-                    }
-                }
+
+                    },
+                    1000
+                );
 
             }
 
@@ -2266,21 +2266,6 @@ async function createOfferForPeer(
 }
 
 
-async function flushPendingIceCandidates(peerId, peer) {
-    const queued = pendingIceCandidates.get(peerId) || [];
-    if (!peer || !peer.remoteDescription || queued.length === 0) return;
-
-    pendingIceCandidates.delete(peerId);
-    for (const candidate of queued) {
-        try {
-            await peer.addIceCandidate(new RTCIceCandidate(candidate));
-        } catch (error) {
-            console.warn("Queued ICE candidate could not be added:", peerId, error);
-        }
-    }
-}
-
-
 /*
 =========================================================
 HANDLE OFFER
@@ -2303,7 +2288,6 @@ async function handleOffer(
             offer
         )
     );
-    await flushPendingIceCandidates(peerId, peer);
 
 
     const answer =
@@ -2368,9 +2352,6 @@ async function handleAnswer(
             answer
         )
     );
-
-    // ICE candidates may arrive before the answer is applied.
-    await flushPendingIceCandidates(peerId, peer);
 
 }
 
@@ -2680,13 +2661,6 @@ function removePeer(
             peerId
         );
 
-
-    pendingIceCandidates.delete(peerId);
-
-    const retryTimer = peerRetryTimers.get(peerId);
-    if (retryTimer) clearTimeout(retryTimer);
-    peerRetryTimers.delete(peerId);
-    peerRetryCounts.delete(peerId);
 
     if (peer) {
 

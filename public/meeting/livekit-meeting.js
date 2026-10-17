@@ -1,0 +1,370 @@
+"use strict";
+
+/* CAPSU Connect meeting client powered by LiveKit.
+ * CAPSU authentication, invitation checks, and meeting records remain in Express/MongoDB.
+ * LiveKit handles audio/video transport and participant reconnection.
+ */
+
+(() => {
+  const API_BASE = "https://capsuconnect-api.onrender.com/api";
+  const $ = (id) => document.getElementById(id);
+  let meeting = null;
+  let roomCode = "";
+  let room = null;
+  let intentionalLeave = false;
+  let micEnabled = false;
+  let cameraEnabled = false;
+  let screenShareEnabled = false;
+  const remoteElements = new Map();
+
+  function getToken() {
+    return String(
+      localStorage.getItem("capsuToken") || localStorage.getItem("token") ||
+      sessionStorage.getItem("capsuToken") || sessionStorage.getItem("token") || ""
+    ).trim();
+  }
+
+  function getRoomCode() {
+    const parts = window.location.pathname.split("/").filter(Boolean);
+    const index = parts.findIndex((part) => part.toLowerCase() === "meeting");
+    return index >= 0 && parts[index + 1] ? decodeURIComponent(parts[index + 1]).trim().toUpperCase() : "";
+  }
+
+  function setStatus(text, state = "connecting") {
+    const el = $("connectionStatus");
+    if (el) {
+      el.textContent = text;
+      el.classList.remove("connecting", "connected", "disconnected", "error");
+      el.classList.add(state);
+      el.dataset.status = state;
+    }
+  }
+
+  function showError(message) {
+    console.error("CAPSU LiveKit meeting error:", message);
+    const loading = $("loadingScreen");
+    const errorScreen = $("errorScreen");
+    const errorMessage = $("errorMessage");
+    if (loading) loading.classList.add("hidden");
+    if (errorMessage) errorMessage.textContent = message || "Unable to join meeting.";
+    if (errorScreen) errorScreen.classList.remove("hidden");
+    setStatus("Connection error", "error");
+  }
+
+  async function requestJson(url, options = {}) {
+    const token = getToken();
+    if (!token) throw new Error("Your CAPSU login session is missing. Please log in again.");
+    let response;
+    try {
+      response = await fetch(url, {
+        ...options,
+        headers: {
+          Accept: "application/json",
+          ...(options.body ? { "Content-Type": "application/json" } : {}),
+          Authorization: `Bearer ${token}`,
+          ...(options.headers || {})
+        }
+      });
+    } catch (error) {
+      throw new Error("Cannot reach the CAPSU Connect backend. Check the Render service and internet connection.");
+    }
+    const bodyText = await response.text();
+    let data = {};
+    try { data = bodyText ? JSON.parse(bodyText) : {}; }
+    catch { throw new Error(`Backend returned an invalid response (HTTP ${response.status}).`); }
+    if (!response.ok || data.success === false) {
+      throw new Error(data.message || `Request failed (HTTP ${response.status}).`);
+    }
+    return data;
+  }
+
+  function setMeetingDetails(data) {
+    const title = $("meetingTitle");
+    const roomName = $("roomName");
+    const status = $("meetingStatus");
+    if (title) title.textContent = data.title || "CAPSU Meeting";
+    if (roomName) roomName.textContent = data.room_id || roomCode;
+    if (status) status.textContent = data.status || "ongoing";
+    const info = $("meetingInfo");
+    if (info) info.classList.remove("hidden");
+    const hostPanel = $("hostPanel");
+    const user = (() => {
+      try { return JSON.parse(localStorage.getItem("capsuUser") || localStorage.getItem("user") || sessionStorage.getItem("capsuUser") || sessionStorage.getItem("user") || "null"); }
+      catch { return null; }
+    })();
+    const role = String(user?.role || "").toLowerCase();
+    if (hostPanel && (Number(user?.id) === Number(data.host_id) || role === "admin")) hostPanel.classList.remove("hidden");
+  }
+
+  function updateParticipantCount() {
+    const count = 1 + (room?.remoteParticipants?.size || 0);
+    const el = $("participantCount");
+    if (el) el.textContent = String(count);
+    const empty = $("emptyMeeting");
+    if (empty) empty.classList.toggle("hidden", count > 1);
+  }
+
+  function participantLabel(participant) {
+    return participant.name || participant.identity || "Participant";
+  }
+
+  function ensureRemoteWrapper(participant) {
+    const key = participant.identity;
+    if (remoteElements.has(key)) return remoteElements.get(key);
+    const grid = $("videoGrid");
+    if (!grid) throw new Error("Meeting video grid was not found in meetings.html.");
+    const wrapper = document.createElement("div");
+    wrapper.className = "video-container remote-video-container";
+    wrapper.dataset.participant = key;
+    wrapper.style.position = "relative";
+    wrapper.style.minHeight = "220px";
+    wrapper.style.overflow = "hidden";
+    wrapper.style.borderRadius = "12px";
+    wrapper.style.background = "#111827";
+    const label = document.createElement("div");
+    label.className = "video-label";
+    label.textContent = participantLabel(participant);
+    wrapper.appendChild(label);
+    grid.appendChild(wrapper);
+    remoteElements.set(key, wrapper);
+    return wrapper;
+  }
+
+  function handleTrackSubscribed(track, publication, participant) {
+    const wrapper = ensureRemoteWrapper(participant);
+    const element = track.attach();
+    if (track.kind === LivekitClient.Track.Kind.Video) {
+      element.autoplay = true;
+      element.playsInline = true;
+      element.style.width = "100%";
+      element.style.height = "100%";
+      element.style.objectFit = "cover";
+      element.classList.add("meeting-video");
+    } else {
+      element.autoplay = true;
+      element.style.display = "none";
+    }
+    element.dataset.trackSid = publication.trackSid || "";
+    wrapper.appendChild(element);
+    element.play?.().catch(() => {});
+    updateParticipantCount();
+  }
+
+  function handleTrackUnsubscribed(track, publication, participant) {
+    track.detach().forEach((element) => element.remove());
+    const wrapper = remoteElements.get(participant.identity);
+    if (wrapper && !wrapper.querySelector("video") && !wrapper.querySelector("audio")) {
+      wrapper.remove();
+      remoteElements.delete(participant.identity);
+    }
+    updateParticipantCount();
+  }
+
+  function handleParticipantDisconnected(participant) {
+    const wrapper = remoteElements.get(participant.identity);
+    if (wrapper) wrapper.remove();
+    remoteElements.delete(participant.identity);
+    updateParticipantCount();
+  }
+
+  function attachLocalVideo(publication) {
+    if (!publication?.track || publication.track.kind !== LivekitClient.Track.Kind.Video) return;
+    const video = $("localVideo");
+    if (!video) return;
+    video.muted = true;
+    video.autoplay = true;
+    video.playsInline = true;
+    publication.track.attach(video);
+    video.play?.().catch(() => {});
+  }
+
+  function updateControls() {
+    const mic = $("microphoneButton");
+    const camera = $("cameraButton");
+    const screen = $("screenShareButton");
+    if (mic) {
+      mic.textContent = micEnabled ? "🎤" : "🔇";
+      mic.title = micEnabled ? "Mute microphone" : "Unmute microphone";
+      mic.classList.toggle("off", !micEnabled);
+    }
+    if (camera) {
+      camera.textContent = cameraEnabled ? "📹" : "📷";
+      camera.title = cameraEnabled ? "Turn camera off" : "Turn camera on";
+      camera.classList.toggle("off", !cameraEnabled);
+    }
+    if (screen) {
+      screen.textContent = screenShareEnabled ? "🛑 Stop Sharing" : "🖥️ Share Screen";
+      screen.title = screenShareEnabled ? "Stop screen sharing" : "Share screen";
+    }
+  }
+
+  async function toggleMicrophone() {
+    if (!room) return;
+    try {
+      await room.localParticipant.setMicrophoneEnabled(!micEnabled);
+      micEnabled = !micEnabled;
+    } catch (error) {
+      alert("Microphone could not be enabled. Check your browser permission and input device.");
+      console.warn("LiveKit microphone error:", error);
+    }
+    updateControls();
+  }
+
+  async function toggleCamera() {
+    if (!room) return;
+    try {
+      await room.localParticipant.setCameraEnabled(!cameraEnabled);
+      cameraEnabled = !cameraEnabled;
+      if (cameraEnabled) {
+        room.localParticipant.videoTrackPublications.forEach(attachLocalVideo);
+      }
+    } catch (error) {
+      alert("Camera could not be enabled. Check your browser permission and camera device.");
+      console.warn("LiveKit camera error:", error);
+    }
+    updateControls();
+  }
+
+  async function toggleScreenShare() {
+    if (!room) return;
+    try {
+      await room.localParticipant.setScreenShareEnabled(!screenShareEnabled);
+      screenShareEnabled = !screenShareEnabled;
+    } catch (error) {
+      console.warn("LiveKit screen share error:", error);
+      alert("Screen sharing was blocked or is not supported in this browser.");
+    }
+    updateControls();
+  }
+
+  async function leaveMeeting(redirect = true) {
+    intentionalLeave = true;
+    if (room) {
+      try { await room.disconnect(); } catch (error) { console.warn("LiveKit disconnect warning:", error); }
+      room = null;
+    }
+    if (redirect) window.location.href = "/dashboard.html";
+  }
+
+  async function endMeetingForEveryone() {
+    if (!meeting?.id) return;
+    if (!confirm("End this CAPSU meeting for everyone?")) return;
+    try {
+      await requestJson(`${API_BASE}/meetings/${meeting.id}/end`, { method: "POST", body: JSON.stringify({}) });
+      await leaveMeeting(true);
+    } catch (error) {
+      alert(error.message || "Unable to end the meeting.");
+    }
+  }
+
+  async function initializeMeeting() {
+    try {
+      const token = getToken();
+      if (!token) throw new Error("Your CAPSU login session is missing. Please log in again.");
+      if (!window.LivekitClient?.Room || !window.LivekitClient?.RoomEvent) {
+        throw new Error("LiveKit client failed to load. Refresh the page or check the CDN connection.");
+      }
+      roomCode = getRoomCode();
+      if (!roomCode) throw new Error("Invalid meeting room code.");
+      setStatus("Loading meeting", "connecting");
+
+      const meetingResult = await requestJson(`${API_BASE}/meetings/room/${encodeURIComponent(roomCode)}`);
+      meeting = meetingResult.meeting;
+      if (!meeting?.id) throw new Error("Meeting details were not returned by the server.");
+      setMeetingDetails(meeting);
+
+      const credentials = await requestJson(`${API_BASE}/meetings/${encodeURIComponent(meeting.id)}/livekit-token`, {
+        method: "POST",
+        body: JSON.stringify({})
+      });
+
+      room = new LivekitClient.Room({
+        adaptiveStream: true,
+        dynacast: true,
+        stopLocalTrackOnUnpublish: true
+      });
+      const events = LivekitClient.RoomEvent;
+      room.on(events.TrackSubscribed, handleTrackSubscribed);
+      room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
+      room.on(events.ParticipantConnected, updateParticipantCount);
+      room.on(events.ParticipantDisconnected, handleParticipantDisconnected);
+      room.on(events.LocalTrackPublished, (publication) => {
+        if (publication.source === LivekitClient.Track.Source.Camera || publication.kind === LivekitClient.Track.Kind.Video) {
+          if (publication.source !== LivekitClient.Track.Source.ScreenShare) attachLocalVideo(publication);
+        }
+      });
+      room.on(events.LocalTrackUnpublished, (publication) => {
+        if (publication.track) publication.track.detach().forEach((element) => {
+          if (element.id !== "localVideo") element.remove();
+        });
+      });
+      room.on(events.Disconnected, () => {
+        if (!intentionalLeave) setStatus("Disconnected", "disconnected");
+      });
+
+      await room.connect(credentials.livekitUrl, credentials.token, { autoSubscribe: true });
+      setStatus("Connected", "connected");
+      const loading = $("loadingScreen");
+      const errorScreen = $("errorScreen");
+      const meetingScreen = $("meetingScreen");
+      if (loading) loading.classList.add("hidden");
+      if (errorScreen) errorScreen.classList.add("hidden");
+      if (meetingScreen) meetingScreen.classList.remove("hidden");
+
+      updateParticipantCount();
+      room.remoteParticipants.forEach((participant) => {
+        participant.trackPublications.forEach((publication) => {
+          if (publication.track && publication.isSubscribed) handleTrackSubscribed(publication.track, publication, participant);
+        });
+      });
+
+      // Joining must not fail just because a device is missing or permission is denied.
+      try {
+        await room.localParticipant.setMicrophoneEnabled(true);
+        micEnabled = true;
+      } catch (error) {
+        micEnabled = false;
+        console.warn("Joining without microphone:", error?.message || error);
+      }
+      try {
+        await room.localParticipant.setCameraEnabled(true);
+        cameraEnabled = true;
+        room.localParticipant.videoTrackPublications.forEach(attachLocalVideo);
+      } catch (error) {
+        cameraEnabled = false;
+        console.warn("Joining without camera:", error?.message || error);
+      }
+      updateControls();
+      console.info("CAPSU Connect joined LiveKit room", {
+        roomName: credentials.roomName,
+        participantIdentity: credentials.participantIdentity,
+        remoteParticipants: room.remoteParticipants.size
+      });
+    } catch (error) {
+      console.error("LiveKit meeting initialization failed:", error);
+      showError(error.message || "Unable to initialize the video meeting.");
+    }
+  }
+
+  document.addEventListener("DOMContentLoaded", () => {
+    $("microphoneButton")?.addEventListener("click", toggleMicrophone);
+    $("cameraButton")?.addEventListener("click", toggleCamera);
+    $("screenShareButton")?.addEventListener("click", toggleScreenShare);
+    $("leaveButton")?.addEventListener("click", () => leaveMeeting(true));
+    $("retryButton")?.addEventListener("click", () => window.location.reload());
+    $("hostEndButton")?.addEventListener("click", endMeetingForEveryone);
+    initializeMeeting();
+  });
+
+  window.addEventListener("beforeunload", () => {
+    intentionalLeave = true;
+    if (room) room.disconnect().catch(() => {});
+  });
+
+  window.CAPSUMeeting = {
+    getMeeting: () => meeting,
+    getRoom: () => roomCode,
+    getLiveKitRoom: () => room,
+    leave: () => leaveMeeting(false)
+  };
+})();

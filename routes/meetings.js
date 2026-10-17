@@ -230,6 +230,71 @@ router.get("/room/:roomId", requireAuth, async (req, res) => {
   }
 });
 
+router.post("/:id/livekit-token", requireAuth, async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid meeting ID." });
+
+    const livekitUrl = clean(process.env.LIVEKIT_URL);
+    const livekitApiKey = clean(process.env.LIVEKIT_API_KEY);
+    const livekitApiSecret = clean(process.env.LIVEKIT_API_SECRET);
+    if (!livekitUrl || !livekitApiKey || !livekitApiSecret) {
+      return res.status(503).json({ success: false, message: "LiveKit is not configured on the server." });
+    }
+    if (!/^wss?:\/\//i.test(livekitUrl)) {
+      return res.status(500).json({ success: false, message: "LIVEKIT_URL must start with ws:// or wss://." });
+    }
+
+    const db = await getDb();
+    const meeting = await findMeeting(db, id);
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) {
+      return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
+    }
+    if (["cancelled", "completed"].includes(String(meeting.status || "").toLowerCase())) {
+      return res.status(403).json({ success: false, message: "This meeting is no longer available." });
+    }
+
+    const user = await db.collection("users").findOne(
+      { id: Number(req.user.id) },
+      { projection: { _id: 0, password: 0 } }
+    );
+    if (!user) return res.status(401).json({ success: false, message: "CAPSU user account was not found." });
+
+    const { AccessToken } = require("livekit-server-sdk");
+    // Stable, opaque room name; CAPSU's database room_id remains unchanged.
+    const roomName = `capsu-meeting-${Number(meeting.id)}-${clean(meeting.room_id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    const identity = `capsu-user-${Number(req.user.id)}`;
+    const displayName = userDisplayName(user) || user.username || `User ${req.user.id}`;
+    const accessToken = new AccessToken(livekitApiKey, livekitApiSecret, {
+      identity,
+      name: String(displayName).slice(0, 120),
+      ttl: "1h"
+    });
+    accessToken.addGrant({
+      roomJoin: true,
+      room: roomName,
+      canPublish: true,
+      canSubscribe: true,
+      canPublishData: true
+    });
+    const token = await accessToken.toJwt();
+
+    return res.json({
+      success: true,
+      livekitUrl,
+      roomName,
+      token,
+      participantIdentity: identity,
+      participantName: displayName,
+      meeting: { id: meeting.id, room_id: meeting.room_id, title: meeting.title, status: meeting.status }
+    });
+  } catch (error) {
+    console.error("LIVEKIT TOKEN ERROR:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to create LiveKit access token." });
+  }
+});
+
 router.post("/:id/start", requireAuth, async (req, res) => {
   try {
     const id = intId(req.params.id);
