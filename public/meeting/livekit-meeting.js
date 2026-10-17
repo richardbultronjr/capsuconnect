@@ -264,7 +264,7 @@
       camera.classList.toggle("off", !cameraEnabled);
     }
     if (screen) {
-      screen.textContent = screenShareEnabled ? "🛑 Stop Sharing" : "🖥️ Share Screen";
+      screen.textContent = screenShareEnabled ? "🛑" : "🖥️";
       screen.title = screenShareEnabled ? "Stop screen sharing" : "Share screen";
     }
   }
