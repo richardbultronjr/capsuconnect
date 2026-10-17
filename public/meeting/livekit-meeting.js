@@ -237,13 +237,34 @@
     updateControls();
   }
 
+  function getReturnPath() {
+    const allowed = new Set(["/student/student.html", "/faculty/faculty.html", "/admin/admin.html"]);
+    const remembered = sessionStorage.getItem("capsuReturnPath");
+    if (allowed.has(remembered)) return remembered;
+    try {
+      const referrer = new URL(document.referrer);
+      if (referrer.origin === window.location.origin && allowed.has(referrer.pathname)) return referrer.pathname;
+    } catch (_) {}
+    const roleCandidates = ["capsuUser", "user", "currentUser", "authUser"];
+    for (const key of roleCandidates) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "null");
+        const role = String(value?.role || value?.user?.role || value?.userType || "").toLowerCase();
+        if (role.includes("student")) return "/student/student.html";
+        if (role.includes("faculty")) return "/faculty/faculty.html";
+        if (role.includes("admin")) return "/admin/admin.html";
+      } catch (_) {}
+    }
+    return "/dashboard.html";
+  }
+
   async function leaveMeeting(redirect = true) {
     intentionalLeave = true;
     if (room) {
       try { await room.disconnect(); } catch (error) { console.warn("LiveKit disconnect warning:", error); }
       room = null;
     }
-    if (redirect) window.location.href = "/dashboard.html";
+    if (redirect) window.location.href = getReturnPath();
   }
 
   async function endMeetingForEveryone() {
