@@ -75,6 +75,10 @@ let participants = new Map();
 
 let peerConnections = new Map();
 
+// ICE candidates can arrive before the matching peer has a remote description.
+// Queue them instead of dropping them, or negotiation can stall on some networks.
+let pendingIceCandidates = new Map();
+
 let initialized = false;
 
 let reconnectTimer = null;
@@ -1757,29 +1761,19 @@ function setupSocketEvents() {
 
             try {
 
-                const peer =
-                    peerConnections.get(
-                        payload.from
-                    );
+                const peer = peerConnections.get(payload.from);
+                const candidate = new RTCIceCandidate(payload.candidate);
 
-
-                if (!peer) {
-
-                    console.warn(
-                        "Peer not ready for ICE candidate:",
-                        payload.from
-                    );
-
+                // Candidates may beat the offer/answer over Socket.IO. Preserve them
+                // until a peer exists and setRemoteDescription() has completed.
+                if (!peer || !peer.remoteDescription) {
+                    const queue = pendingIceCandidates.get(payload.from) || [];
+                    queue.push(payload.candidate);
+                    pendingIceCandidates.set(payload.from, queue);
                     return;
-
                 }
 
-
-                await peer.addIceCandidate(
-                    new RTCIceCandidate(
-                        payload.candidate
-                    )
-                );
+                await peer.addIceCandidate(candidate);
 
             } catch (error) {
 
@@ -2266,6 +2260,21 @@ async function createOfferForPeer(
 }
 
 
+async function flushPendingIceCandidates(peerId, peer) {
+    const queued = pendingIceCandidates.get(peerId) || [];
+    if (!peer || !peer.remoteDescription || queued.length === 0) return;
+
+    pendingIceCandidates.delete(peerId);
+    for (const candidate of queued) {
+        try {
+            await peer.addIceCandidate(new RTCIceCandidate(candidate));
+        } catch (error) {
+            console.warn("Queued ICE candidate could not be added:", peerId, error);
+        }
+    }
+}
+
+
 /*
 =========================================================
 HANDLE OFFER
@@ -2288,6 +2297,7 @@ async function handleOffer(
             offer
         )
     );
+    await flushPendingIceCandidates(peerId, peer);
 
 
     const answer =
@@ -2661,6 +2671,8 @@ function removePeer(
             peerId
         );
 
+
+    pendingIceCandidates.delete(peerId);
 
     if (peer) {
 
