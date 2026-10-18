@@ -108,8 +108,27 @@ router.post("/send-otp", async (req, res) => {
     try {
       await sendRegistrationOtp(email, code);
     } catch (emailError) {
-      console.error("RESEND REGISTRATION OTP ERROR:", emailError.message);
-      return res.status(502).json({ success: false, message: "We couldn't send the verification email. Please check the email service configuration and try again after a minute." });
+      // Do not lock out the applicant for a failed provider request. Restore the
+      // previous OTP state (if any), or remove the failed attempt's record.
+      try {
+        if (current) {
+          await collection.replaceOne({ email }, current);
+        } else {
+          await collection.deleteOne({ email, codeHash });
+        }
+      } catch (rollbackError) {
+        console.error("OTP STATE ROLLBACK ERROR:", rollbackError.message);
+      }
+      console.error("RESEND REGISTRATION OTP ERROR:", {
+        message: emailError.message,
+        statusCode: emailError.statusCode || null,
+        providerMessage: emailError.providerResponse?.message || null,
+        providerName: emailError.providerResponse?.name || null
+      });
+      return res.status(502).json({
+        success: false,
+        message: "We couldn't send the verification email. The email service rejected or could not deliver the request. Please check the email service configuration."
+      });
     }
 
     return res.json({ success: true, message: `A verification code was sent to ${email}. It expires in 10 minutes.`, expires_in_seconds: 600, retry_after: 60 });
