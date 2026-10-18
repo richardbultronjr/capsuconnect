@@ -162,6 +162,8 @@ router.post("/register", async (req, res) => {
   try {
     const b = req.body || {};
     const email = normalizeEmail(b.email);
+    const role = clean(b.role || "student").toLowerCase();
+    if (!["student", "faculty"].includes(role)) return res.status(400).json({ success: false, message: "Choose Student or Faculty / Teacher registration." });
     const first_name = clean(b.first_name || b.firstName);
     const last_name = clean(b.last_name || b.lastName);
     const student_id = clean(b.student_id || b.studentId);
@@ -169,11 +171,23 @@ router.post("/register", async (req, res) => {
     const year_level = clean(b.year_level || b.yearLevel);
     const section = clean(b.section);
     const password = String(b.password || "");
+    const school_id_front = b.school_id_front;
+    const school_id_back = b.school_id_back;
+    const allowedCourses = new Set(["BSCS", "BSFT", "BSOA", "BAEL"]);
+    const validIdImage = (image) => image && typeof image.data === "string" &&
+      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image.data) &&
+      Buffer.byteLength(image.data, "utf8") <= 4.2 * 1024 * 1024 &&
+      ["image/jpeg", "image/png", "image/webp"].includes(image.mime_type);
 
-    if (!email || !first_name || !last_name || !student_id || !course || !year_level || !section || !password) {
-      return res.status(400).json({ success: false, message: "Please complete all required fields." });
-    }
+    if (!email || !first_name || !last_name || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: "Please enter a valid email address." });
+    if (role === "student") {
+      if (!student_id || !course || !year_level || !section) return res.status(400).json({ success: false, message: "Complete your student ID, course, year and section." });
+      if (!allowedCourses.has(course)) return res.status(400).json({ success: false, message: "Please select a valid course." });
+      if (!validIdImage(school_id_front) || !validIdImage(school_id_back)) return res.status(400).json({ success: false, message: "Upload clear front and back school ID photos in JPG, PNG, or WEBP format (3 MB maximum each)." });
+    } else if (!clean(b.faculty_id) || !clean(b.department)) {
+      return res.status(400).json({ success: false, message: "Faculty / Employee ID and department are required." });
+    }
     if (password.length < 8) return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." });
 
     const db = await getDb();
@@ -198,9 +212,15 @@ router.post("/register", async (req, res) => {
     const now = new Date();
     const doc = {
       id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12),
-      first_name, last_name, role: "student", campus: clean(b.campus), department: clean(b.department), course,
-      year_level, section, student_id, address: clean(b.address), advisor: clean(b.advisor), birth_date: b.birth_date || null,
-      age: Number(b.age) || null, account_status: "pending", email_verified: 1, avatar: null, is_online: 0,
+      first_name, last_name, role, campus: clean(b.campus), department: clean(b.department),
+      ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor),
+        school_id_photos: {
+          front: { data: school_id_front.data, mime_type: school_id_front.mime_type, file_name: clean(school_id_front.file_name), uploaded_at: now },
+          back: { data: school_id_back.data, mime_type: school_id_back.mime_type, file_name: clean(school_id_back.file_name), uploaded_at: now }
+        }
+      } : { faculty_id: clean(b.faculty_id) }),
+      address: clean(b.address), birth_date: b.birth_date || null, age: Number(b.age) || null,
+      account_status: "pending", email_verified: 1, avatar: null, is_online: 0,
       last_seen: null, created_at: now, updated_at: now
     };
     if (exists?.account_status === "rejected") await db.collection("users").replaceOne({ id: exists.id }, doc);

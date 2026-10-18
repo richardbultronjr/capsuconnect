@@ -571,6 +571,37 @@ function handlePersonalInformation(
 |--------------------------------------------------------------------------
 */
 
+
+function readSchoolIdImage(inputId) {
+    const input = document.getElementById(inputId);
+    const file = input?.files?.[0];
+    if (!file) return Promise.reject(new Error("Please upload both the front and back of your school ID."));
+    const allowed = ["image/jpeg", "image/png", "image/webp"];
+    if (!allowed.includes(file.type)) return Promise.reject(new Error("School ID photos must be JPG, PNG, or WEBP images."));
+    if (file.size > 3 * 1024 * 1024) return Promise.reject(new Error("Each school ID photo must be 3 MB or smaller."));
+    return new Promise((resolve, reject) => {
+        const reader = new FileReader();
+        reader.onload = () => resolve({ data: reader.result, file_name: file.name, mime_type: file.type, size: file.size });
+        reader.onerror = () => reject(new Error("Unable to read the selected school ID photo."));
+        reader.readAsDataURL(file);
+    });
+}
+function setupSchoolIdPreview(inputId, nameId, previewId) {
+    const input = document.getElementById(inputId);
+    input?.addEventListener("change", () => {
+        const file = input.files?.[0];
+        const name = document.getElementById(nameId);
+        const preview = document.getElementById(previewId);
+        if (!file) { if (name) name.textContent = "Choose photo"; if (preview) { preview.hidden = true; preview.removeAttribute("src"); } return; }
+        if (name) name.textContent = file.name;
+        if (preview) {
+            const reader = new FileReader();
+            reader.onload = () => { preview.src = reader.result; preview.hidden = false; };
+            reader.readAsDataURL(file);
+        }
+    });
+}
+
 async function handleRegistration(
     event
 ) {
@@ -655,6 +686,10 @@ async function handleRegistration(
         getValue(
             "section"
         );
+
+    const registrationType = document.getElementById("registrationType")?.value || "student";
+    const facultyId = getValue("facultyId");
+    const facultyDepartment = getValue("facultyDepartment");
 
 
     /*
@@ -764,6 +799,8 @@ async function handleRegistration(
     }
 
 
+    let schoolIdFront = null, schoolIdBack = null;
+    if (registrationType === "student") {
     if (!studentId) {
 
         showMessage(
@@ -829,23 +866,29 @@ async function handleRegistration(
 
 
     if (!section) {
-
-        showMessage(
-            "registrationError",
-            "Class / Section is required."
-        );
-
-        focusElement(
-            "section"
-        );
-
+        showMessage("registrationError", "Year and section are required.");
+        focusElement("section");
         return;
+    }
 
+    let schoolIdFront, schoolIdBack;
+    try {
+        schoolIdFront = await readSchoolIdImage("schoolIdFront");
+        schoolIdBack = await readSchoolIdImage("schoolIdBack");
+    } catch (uploadError) {
+        showMessage("registrationError", uploadError.message);
+        return;
     }
 
 
-    if (
-        password.length <
+    } else {
+        if (!facultyId || !facultyDepartment) {
+            showMessage("registrationError", "Faculty / Employee ID and department are required.");
+            return;
+        }
+    }
+
+    if (password.length <
         8
     ) {
 
@@ -917,6 +960,10 @@ async function handleRegistration(
         email:
             registrationEmail,
 
+        role: registrationType,
+        faculty_id: registrationType === "faculty" ? facultyId : undefined,
+        department: registrationType === "faculty" ? facultyDepartment : undefined,
+
         first_name:
             firstName,
 
@@ -932,20 +979,19 @@ async function handleRegistration(
         address:
             address,
 
-        student_id:
-            studentId,
+        ...(registrationType === "student" ? { student_id: studentId } : {}),
 
-        advisor:
-            advisor,
+        ...(registrationType === "student" ? { advisor: advisor } : {}),
 
-        course:
-            course,
+        ...(registrationType === "student" ? { course: course } : {}),
 
-        year_level:
-            yearLevel,
+        ...(registrationType === "student" ? { year_level: yearLevel } : {}),
 
-        section:
-            section,
+        ...(registrationType === "student" ? { section: section } : {}),
+
+        ...(registrationType === "student" ? { school_id_front: schoolIdFront } : {}),
+
+        ...(registrationType === "student" ? { school_id_back: schoolIdBack } : {}),
 
         password:
             password
@@ -1653,3 +1699,34 @@ function clearMessage(
     );
 
 }
+
+// School ID front/back previews
+document.addEventListener("DOMContentLoaded", () => {
+    setupSchoolIdPreview("schoolIdFront", "schoolIdFrontName", "schoolIdFrontPreview");
+    setupSchoolIdPreview("schoolIdBack", "schoolIdBackName", "schoolIdBackPreview");
+});
+
+document.addEventListener("DOMContentLoaded", () => {
+  const type = document.getElementById("registrationType");
+  const studentFields = document.getElementById("studentAcademicFields");
+  const facultyFields = document.getElementById("facultyAcademicFields");
+  const help = document.getElementById("registrationTypeHelp");
+  function updateRegistrationType() {
+    const isFaculty = type?.value === "faculty";
+    if (studentFields) studentFields.hidden = isFaculty;
+    if (facultyFields) facultyFields.hidden = !isFaculty;
+    if (help) help.textContent = isFaculty
+      ? "Register as faculty or a teacher using your employee ID and department."
+      : "Register as a student using your course and school ID information.";
+    ["studentId","advisor","course","yearLevel","section","schoolIdFront","schoolIdBack"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.required = !isFaculty;
+    });
+    ["facultyId","facultyDepartment"].forEach(id => {
+      const el = document.getElementById(id);
+      if (el) el.required = isFaculty;
+    });
+  }
+  type?.addEventListener("change", updateRegistrationType);
+  updateRegistrationType();
+});

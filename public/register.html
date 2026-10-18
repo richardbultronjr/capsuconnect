@@ -105,9 +105,18 @@
 
             <p class="subtitle">
                 Enter your email address to begin
-                your student registration.
+                your registration.
             </p>
 
+
+            <div class="form-group registration-type-group">
+                <label for="registrationType">What kind of account are you registering?</label>
+                <select id="registrationType" required>
+                    <option value="student">Student</option>
+                    <option value="faculty">Faculty / Teacher</option>
+                </select>
+                <p class="subtitle" id="registrationTypeHelp">Register as a student using your course and school ID information.</p>
+            </div>
 
             <form
                 id="emailForm"
@@ -420,7 +429,8 @@
             >
 
 
-                <!-- STUDENT ID -->
+                <div id="studentAcademicFields">
+<!-- STUDENT ID -->
 
                 <div class="form-group">
 
@@ -471,67 +481,15 @@
 
 
                 <!-- COURSE -->
-
                 <div class="form-group">
-
-                    <label for="course">
-
-                        Course
-
-                        <span class="required">
-                            *
-                        </span>
-
-                    </label>
-
-                    <select
-                        id="course"
-                        name="course"
-                        required
-                    >
-
-                        <option value="">
-                            Select Course
-                        </option>
-
-                        <option value="BSCS">
-                            BSCS
-                        </option>
-
-                        <option value="BSIT">
-                            BS Information Technology
-                        </option>
-
-                        <option value="BSBA">
-                            BS Business Administration
-                        </option>
-
-                        <option value="BSED">
-                            Bachelor of Secondary Education
-                        </option>
-
-                        <option value="BEED">
-                            Bachelor of Elementary Education
-                        </option>
-
-                        <option value="BSHM">
-                            BS Hospitality Management
-                        </option>
-
-                        <option value="BSN">
-                            BS Nursing
-                        </option>
-
-                        <option value="BSA">
-                            BS Accountancy
-                        </option>
-
-                        <option value="Other">
-                            Other
-                        </option>
-
+                    <label for="course">Course <span class="required">*</span></label>
+                    <select id="course" name="course" required>
+                        <option value="">Select Course</option>
+                        <option value="BSCS">BSCS</option>
+                        <option value="BSFT">BSFT</option>
+                        <option value="BSOA">BSOA</option>
+                        <option value="BAEL">BAEL</option>
                     </select>
-
                 </div>
 
 
@@ -586,7 +544,7 @@
 
                     <label for="section">
 
-                        Class / Section
+                        Year & Section
 
                         <span class="required">
                             *
@@ -598,14 +556,44 @@
                         id="section"
                         name="section"
                         type="text"
-                        placeholder="Example: BSIT 2-A"
+                        placeholder="Example: 2-A"
                         required
                     >
 
                 </div>
 
+                <!-- SCHOOL ID VERIFICATION -->
+                <div class="form-group school-id-upload-group">
+                    <label>School ID Photo <span class="required">*</span></label>
+                    <p class="upload-help">Upload clear photos of the front and back of your school ID. JPG, PNG or WEBP; maximum 3 MB each.</p>
+                    <div class="school-id-upload-grid">
+                        <label class="school-id-upload-card" for="schoolIdFront">
+                            <span class="upload-icon">＋</span>
+                            <strong>Front photo</strong>
+                            <small id="schoolIdFrontName">Choose front photo</small>
+                            <input id="schoolIdFront" name="school_id_front" type="file" accept="image/jpeg,image/png,image/webp" required>
+                            <img id="schoolIdFrontPreview" alt="Front of school ID preview" hidden>
+                        </label>
+                        <label class="school-id-upload-card" for="schoolIdBack">
+                            <span class="upload-icon">＋</span>
+                            <strong>Back photo</strong>
+                            <small id="schoolIdBackName">Choose back photo</small>
+                            <input id="schoolIdBack" name="school_id_back" type="file" accept="image/jpeg,image/png,image/webp" required>
+                            <img id="schoolIdBackPreview" alt="Back of school ID preview" hidden>
+                        </label>
+                    </div>
+                    <p class="upload-privacy">Your ID photos are submitted for account verification by the administrator.</p>
+                </div>
 
-                <!-- PASSWORD -->
+
+                </div>
+
+<div id="facultyAcademicFields" hidden>
+<div class="form-group"><label for="facultyId">Faculty / Employee ID <span class="required">*</span></label><input id="facultyId" type="text" placeholder="Enter faculty or employee ID"></div>
+<div class="form-group"><label for="facultyDepartment">Department <span class="required">*</span></label><input id="facultyDepartment" type="text" placeholder="Enter your department"></div>
+</div>
+
+<!-- PASSWORD -->
 
                 <div class="form-group">
 
