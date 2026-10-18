@@ -871,8 +871,8 @@ async function handleRegistration(
         return;
     }
 
-    let schoolIdFront, schoolIdBack;
     try {
+        // Assign to the variables declared above so the photos are included in the payload.
         schoolIdFront = await readSchoolIdImage("schoolIdFront");
         schoolIdBack = await readSchoolIdImage("schoolIdBack");
     } catch (uploadError) {
