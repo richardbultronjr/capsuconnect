@@ -1,9 +1,10 @@
 "use strict";
 
-const RESEND_ENDPOINT = "https://api.resend.com/emails";
+const BREVO_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
+const BREVO_CANCEL_ENDPOINT = "https://api.brevo.com/v3/smtp/email";
 
 function isEmailConfigured() {
-  return Boolean(process.env.RESEND_API_KEY && process.env.RESEND_FROM_EMAIL);
+  return Boolean(process.env.BREVO_API_KEY && process.env.BREVO_FROM_EMAIL);
 }
 
 function escapeHtml(value) {
@@ -27,55 +28,72 @@ function formatDate(value) {
   }).format(date);
 }
 
-async function sendEmail({ to, subject, html, text, scheduledAt, idempotencyKey }) {
-  if (!process.env.RESEND_API_KEY) {
-    const error = new Error("RESEND_API_KEY is not configured on the backend.");
+async function brevoRequest(url, options = {}) {
+  if (!process.env.BREVO_API_KEY) {
+    const error = new Error("BREVO_API_KEY is not configured on the backend.");
     error.code = "EMAIL_NOT_CONFIGURED";
     throw error;
   }
-  if (!process.env.RESEND_FROM_EMAIL) {
-    const error = new Error("RESEND_FROM_EMAIL is not configured on the backend.");
-    error.code = "EMAIL_NOT_CONFIGURED";
-    throw error;
-  }
-  if (!to || (Array.isArray(to) && to.length === 0)) {
-    throw new Error("Email recipient is required.");
-  }
-
-  const payload = {
-    from: process.env.RESEND_FROM_EMAIL,
-    to: Array.isArray(to) ? to : [to],
-    subject,
-    html,
-    text
-  };
-  if (scheduledAt) payload.scheduled_at = new Date(scheduledAt).toISOString();
-
-  const headers = {
-    Authorization: `Bearer ${process.env.RESEND_API_KEY}`,
-    "Content-Type": "application/json"
-  };
-  if (idempotencyKey) headers["Idempotency-Key"] = idempotencyKey;
-
-  const response = await fetch(RESEND_ENDPOINT, {
-    method: "POST",
-    headers,
-    body: JSON.stringify(payload),
+  const response = await fetch(url, {
+    ...options,
+    headers: {
+      accept: "application/json",
+      "api-key": process.env.BREVO_API_KEY,
+      "content-type": "application/json",
+      ...(options.headers || {})
+    },
     signal: AbortSignal.timeout(15000)
   });
   const responseText = await response.text();
   let data;
   try { data = responseText ? JSON.parse(responseText) : {}; }
   catch { data = { message: responseText }; }
-
   if (!response.ok) {
-    const message = typeof data.message === "string" ? data.message : "Resend rejected the email request.";
-    const error = new Error(`Resend API error (${response.status}): ${message}`);
+    const message = typeof data.message === "string" ? data.message : "Brevo rejected the email request.";
+    const error = new Error(`Brevo API error (${response.status}): ${message}`);
     error.statusCode = response.status;
     error.providerResponse = data;
     throw error;
   }
   return data;
+}
+
+async function sendEmail({ to, subject, html, text, scheduledAt, idempotencyKey }) {
+  if (!process.env.BREVO_FROM_EMAIL) {
+    const error = new Error("BREVO_FROM_EMAIL is not configured on the backend.");
+    error.code = "EMAIL_NOT_CONFIGURED";
+    throw error;
+  }
+  if (!to || (Array.isArray(to) && to.length === 0)) throw new Error("Email recipient is required.");
+
+  const recipients = (Array.isArray(to) ? to : [to]).map((recipient) =>
+    typeof recipient === "string" ? { email: recipient } : recipient
+  );
+  const payload = {
+    sender: parseSender(process.env.BREVO_FROM_EMAIL),
+    to: recipients,
+    subject,
+    htmlContent: html,
+    textContent: text
+  };
+  if (scheduledAt) {
+    const date = asDate(scheduledAt);
+    if (!date) throw new Error("Invalid scheduled email date.");
+    if (date.getTime() <= Date.now()) throw new Error("Scheduled email time must be in the future.");
+    if (date.getTime() > Date.now() + 72 * 60 * 60 * 1000) {
+      throw new Error("Brevo supports scheduling transactional emails up to 72 hours ahead.");
+    }
+    payload.scheduledAt = date.toISOString();
+  }
+  if (idempotencyKey) payload.tags = [`capsu-${String(idempotencyKey).replace(/[^a-zA-Z0-9_-]/g, "-").slice(0, 180)}`];
+  return brevoRequest(BREVO_ENDPOINT, { method: "POST", body: JSON.stringify(payload) });
+}
+
+function parseSender(value) {
+  const raw = String(value || "").trim();
+  const match = raw.match(/^(.*?)\s*<([^<>]+)>$/);
+  if (match) return { name: match[1].replace(/^['"]|['"]$/g, "").trim() || process.env.APP_NAME || "CAPSU Connect", email: match[2].trim() };
+  return { name: process.env.APP_NAME || "CAPSU Connect", email: raw };
 }
 
 async function sendRegistrationOtp(email, code) {
@@ -105,91 +123,39 @@ function meetingEmailContent(meeting, eventType, userName = "there") {
   const status = escapeHtml(meeting.status || "scheduled");
   const detailsUrl = process.env.APP_URL || "https://capsuconnect.vercel.app";
   const roomUrl = meeting.room_id ? `${detailsUrl.replace(/\/$/, "")}/meeting/${encodeURIComponent(meeting.room_id)}` : detailsUrl;
-
   const messages = {
-    pending: {
-      subject: `Meeting request submitted: ${meeting.title || "CAPSU Connect meeting"}`,
-      heading: "Meeting request submitted",
-      lead: `Hi ${escapeHtml(userName)}, a meeting you are invited to has been created and is waiting for approval.`
-    },
-    scheduled: {
-      subject: `Meeting scheduled: ${meeting.title || "CAPSU Connect meeting"}`,
-      heading: "You're invited to a meeting",
-      lead: `Hi ${escapeHtml(userName)}, a CAPSU Connect meeting has been scheduled for you.`
-    },
-    approved: {
-      subject: `Meeting approved: ${meeting.title || "CAPSU Connect meeting"}`,
-      heading: "Meeting approved",
-      lead: `Hi ${escapeHtml(userName)}, the meeting you are invited to has been approved.`
-    },
-    updated: {
-      subject: `Meeting updated: ${meeting.title || "CAPSU Connect meeting"}`,
-      heading: "Meeting details updated",
-      lead: `Hi ${escapeHtml(userName)}, the details of a meeting you are invited to have changed. Please review the updated schedule.`
-    },
-    cancelled: {
-      subject: `Meeting cancelled: ${meeting.title || "CAPSU Connect meeting"}`,
-      heading: "Meeting cancelled",
-      lead: `Hi ${escapeHtml(userName)}, the meeting below has been cancelled. You do not need to join it.`
-    },
-    reminder: {
-      subject: `Reminder: ${meeting.title || "CAPSU Connect meeting"} is coming up`,
-      heading: "Meeting reminder",
-      lead: `Hi ${escapeHtml(userName)}, this is a reminder that your CAPSU Connect meeting starts in about one hour.`
-    }
+    pending: { subject: `Meeting request submitted: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting request submitted", lead: `Hi ${escapeHtml(userName)}, a meeting you are invited to has been created and is waiting for approval.` },
+    scheduled: { subject: `Meeting scheduled: ${meeting.title || "CAPSU Connect meeting"}`, heading: "You're invited to a meeting", lead: `Hi ${escapeHtml(userName)}, a CAPSU Connect meeting has been scheduled for you.` },
+    approved: { subject: `Meeting approved: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting approved", lead: `Hi ${escapeHtml(userName)}, the meeting you are invited to has been approved.` },
+    updated: { subject: `Meeting updated: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting details updated", lead: `Hi ${escapeHtml(userName)}, the details of a meeting you are invited to have changed. Please review the updated schedule.` },
+    cancelled: { subject: `Meeting cancelled: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting cancelled", lead: `Hi ${escapeHtml(userName)}, the meeting below has been cancelled. You do not need to join it.` },
+    reminder: { subject: `Reminder: ${meeting.title || "CAPSU Connect meeting"} is coming up`, heading: "Meeting reminder", lead: `Hi ${escapeHtml(userName)}, this is a reminder that your CAPSU Connect meeting starts in about one hour.` }
   };
   const message = messages[eventType] || messages.scheduled;
   const includeJoin = !["pending", "cancelled"].includes(eventType);
   const button = includeJoin ? `<p style="margin:24px 0"><a href="${escapeHtml(roomUrl)}" style="background:#0b63ce;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open meeting</a></p>` : "";
   const text = `${message.heading}\n\n${message.lead.replace(/<[^>]*>/g, "")}\nMeeting: ${meeting.title || "Meeting"}\nStarts: ${formatDate(meeting.start_time || meeting.scheduled_at)}\nEnds: ${formatDate(meeting.end_time)}\nStatus: ${meeting.status || "scheduled"}\n${meeting.class_name ? `Course: ${meeting.class_name}\n` : ""}${includeJoin ? `Meeting link: ${roomUrl}\n` : ""}\n${description.replace(/&amp;/g, "&")}`;
-  const html = `
-    <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:24px;color:#1f2937">
-      <div style="border-bottom:3px solid #f4c400;padding-bottom:14px;margin-bottom:20px"><h2 style="margin:0;color:#073b82">${escapeHtml(appName)}</h2><div style="color:#64748b;font-size:13px">Meeting notification</div></div>
-      <h2 style="color:#073b82">${message.heading}</h2>
-      <p>${message.lead}</p>
-      <div style="background:#f8fafc;padding:18px;border-radius:12px;margin:18px 0">
-        <h3 style="margin-top:0">${title}</h3>
-        <p><strong>Starts:</strong> ${when}</p>
-        <p><strong>Ends:</strong> ${until}</p>
-        <p><strong>Status:</strong> ${status}</p>
-        ${course}
-        <p><strong>Description:</strong><br>${description}</p>
-      </div>
-      ${button}
-      <p style="font-size:12px;color:#64748b">This is an automated message from ${escapeHtml(appName)}. If you believe you received it in error, contact your campus administrator.</p>
-    </div>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:24px;color:#1f2937"><div style="border-bottom:3px solid #f4c400;padding-bottom:14px;margin-bottom:20px"><h2 style="margin:0;color:#073b82">${escapeHtml(appName)}</h2><div style="color:#64748b;font-size:13px">Meeting notification</div></div><h2 style="color:#073b82">${message.heading}</h2><p>${message.lead}</p><div style="background:#f8fafc;padding:18px;border-radius:12px;margin:18px 0"><h3 style="margin-top:0">${title}</h3><p><strong>Starts:</strong> ${when}</p><p><strong>Ends:</strong> ${until}</p><p><strong>Status:</strong> ${status}</p>${course}<p><strong>Description:</strong><br>${description}</p></div>${button}<p style="font-size:12px;color:#64748b">This is an automated message from ${escapeHtml(appName)}. If you believe you received it in error, contact your campus administrator.</p></div>`;
   return { subject: message.subject, html, text };
 }
 
 async function sendMeetingEmail(email, userName, meeting, eventType, options = {}) {
-  const content = meetingEmailContent(meeting, eventType, userName);
-  return sendEmail({
-    to: email,
-    ...content,
-    scheduledAt: options.scheduledAt,
-    idempotencyKey: options.idempotencyKey
-  });
+  return sendEmail({ to: email, ...meetingEmailContent(meeting, eventType, userName), scheduledAt: options.scheduledAt, idempotencyKey: options.idempotencyKey });
 }
 
 async function cancelScheduledEmail(emailId) {
-  if (!process.env.RESEND_API_KEY || !emailId) return false;
-  const response = await fetch(`${RESEND_ENDPOINT}/${encodeURIComponent(emailId)}/cancel`, {
-    method: "POST",
-    headers: { Authorization: `Bearer ${process.env.RESEND_API_KEY}`, "Content-Type": "application/json" },
+  if (!process.env.BREVO_API_KEY || !emailId) return false;
+  const response = await fetch(`${BREVO_CANCEL_ENDPOINT}/${encodeURIComponent(emailId)}`, {
+    method: "DELETE",
+    headers: { accept: "application/json", "api-key": process.env.BREVO_API_KEY },
     signal: AbortSignal.timeout(10000)
   });
-  if (response.ok) return true;
+  if (response.status === 204 || response.status === 200) return true;
+  if (response.status === 404) return false;
   const details = await response.text().catch(() => "");
-  throw new Error(`Resend cancel scheduled email failed (${response.status}): ${details.slice(0, 300)}`);
+  const error = new Error(`Brevo cancel scheduled email failed (${response.status}): ${details.slice(0, 300)}`);
+  error.statusCode = response.status;
+  throw error;
 }
 
-module.exports = {
-  isEmailConfigured,
-  sendEmail,
-  sendRegistrationOtp,
-  sendMeetingEmail,
-  cancelScheduledEmail,
-  meetingEmailContent,
-  formatDate,
-  escapeHtml
-};
+module.exports = { isEmailConfigured, sendEmail, sendRegistrationOtp, sendMeetingEmail, cancelScheduledEmail, meetingEmailContent, formatDate, escapeHtml };

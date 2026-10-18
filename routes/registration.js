@@ -12,7 +12,7 @@ const normalizeEmail = (value) => clean(value).toLowerCase();
 const validEmail = (value) => /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(value);
 const OTP_TTL_MS = 10 * 60 * 1000;
 const OTP_VERIFICATION_WINDOW_MS = 60 * 60 * 1000;
-const RESEND_COOLDOWN_MS = 60 * 1000;
+const OTP_RESEND_COOLDOWN_MS = 60 * 1000;
 const OTP_MAX_ATTEMPTS = 5;
 const OTP_MAX_SENDS_PER_HOUR = 5;
 
@@ -73,8 +73,8 @@ router.post("/send-otp", async (req, res) => {
     const now = new Date();
     const current = await collection.findOne({ email });
     const lastSentAt = current?.lastSentAt ? new Date(current.lastSentAt) : null;
-    if (lastSentAt && Number.isFinite(lastSentAt.getTime()) && now - lastSentAt < RESEND_COOLDOWN_MS) {
-      const waitSeconds = Math.max(1, Math.ceil((RESEND_COOLDOWN_MS - (now - lastSentAt)) / 1000));
+    if (lastSentAt && Number.isFinite(lastSentAt.getTime()) && now - lastSentAt < OTP_RESEND_COOLDOWN_MS) {
+      const waitSeconds = Math.max(1, Math.ceil((OTP_RESEND_COOLDOWN_MS - (now - lastSentAt)) / 1000));
       return res.status(429).json({ success: false, message: `Please wait ${waitSeconds} seconds before requesting another code.`, retry_after: waitSeconds });
     }
 
@@ -119,7 +119,7 @@ router.post("/send-otp", async (req, res) => {
       } catch (rollbackError) {
         console.error("OTP STATE ROLLBACK ERROR:", rollbackError.message);
       }
-      console.error("RESEND REGISTRATION OTP ERROR:", {
+      console.error("BREVO REGISTRATION OTP ERROR:", {
         message: emailError.message,
         statusCode: emailError.statusCode || null,
         providerMessage: emailError.providerResponse?.message || null,

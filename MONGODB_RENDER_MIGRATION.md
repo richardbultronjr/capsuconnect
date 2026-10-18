@@ -55,23 +55,8 @@ The frontend's shared API helpers and direct request URLs point to `https://caps
 - Verify login, registration, admin user management, announcements, faculty/student profiles, conversation membership, meeting creation, meeting invitation access, and WebRTC signaling after deployment.
 
 
-## Resend email OTP + meeting notifications
+## Brevo email OTP + meeting notifications
 
-Set these additional environment variables in the **Render backend service** (not in Vercel):
+Configure `BREVO_API_KEY` and `BREVO_FROM_EMAIL` on Render. The sender must be verified in Brevo. The public registration flow sends a six-digit email OTP via `POST /api/registration/send-otp`, verifies it with `POST /api/registration/verify-otp`, and requires a recent verified OTP before accepting `POST /api/registration/register`. Codes expire after 10 minutes, verification attempts are limited, and resend requests are throttled. OTP values are stored as HMAC hashes, not plaintext. Verified registrations still enter the existing `pending` approval status. SMS OTP is not used.
 
-- `RESEND_API_KEY`: create an API key in the Resend dashboard.
-- `RESEND_FROM_EMAIL`: a sender address permitted by Resend, e.g. `CAPSU Connect <onboarding@resend.dev>` for limited testing. To send production mail to arbitrary student email addresses, verify a domain you control in Resend and use an address on that verified domain.
-- `APP_NAME`: optional, defaults to `CAPSU Connect`.
-- `APP_URL`: optional, defaults to `https://capsuconnect.vercel.app`.
-- `APP_TIME_ZONE`: optional, defaults to `Asia/Manila`.
-- `OTP_HASH_SECRET`: optional; if omitted, `JWT_SECRET` is used to HMAC OTP values before storing them.
-
-### Registration verification
-
-The public registration flow sends a six-digit email OTP via `POST /api/registration/send-otp`, verifies it with `POST /api/registration/verify-otp`, and requires a recent verified OTP before accepting `POST /api/registration/register`. Codes expire after 10 minutes, the verify endpoint limits attempts, and the send endpoint throttles resend requests. OTP values are stored as HMAC hashes, not plaintext. A verified email registration still enters the existing `pending` approval status. SMS OTP is not used.
-
-### Meeting email notifications
-
-Invited users receive an email when a meeting is created, approved, updated or cancelled. Approved meetings also attempt to schedule an email reminder one hour before start using Resend's scheduled email API, provided the meeting is eligible for Resend's scheduling window. Scheduled reminder IDs are stored in `meeting_email_reminders` so the backend can attempt to cancel them when a meeting is rescheduled, cancelled or deleted. Email failures are logged and do not roll back meeting creation.
-
-Resend's API is called from the backend using Node's built-in `fetch`, so no additional npm package is required. Official docs: https://resend.com/docs/api-reference/emails/send-email and https://resend.com/docs/api-reference/emails/cancel-email.
+Invited users receive an email when a meeting is created, approved, updated or cancelled. Approved meetings may also schedule a reminder one hour before start using Brevo's transactional email API, for meetings within Brevo's 72-hour scheduling window. Email failures are logged and do not roll back meeting creation. No additional npm package is required; the backend uses Node's built-in `fetch`. Documentation: https://developers.brevo.com/docs/send-a-transactional-email and https://developers.brevo.com/docs/schedule-batch-sendings.

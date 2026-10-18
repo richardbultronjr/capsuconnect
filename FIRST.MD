@@ -17,6 +17,6 @@ http://10.36.246.85:3000
 
 and try the meeting again.
 
-## Resend update
+## Brevo transactional email
 
-This revision adds backend Resend support for email OTP registration and meeting emails/reminders. Configure `RESEND_API_KEY` and `RESEND_FROM_EMAIL` in Render only; for sending to student recipients, use a Resend-verified sender domain. Details are in `RESEND_SETUP.md`.
+Registration email OTP and meeting notifications use Brevo through the backend. Configure `BREVO_API_KEY` and `BREVO_FROM_EMAIL` in Render only. The sender must be verified in Brevo. See `BREVO_SETUP.md`.

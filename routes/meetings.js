@@ -55,18 +55,18 @@ async function createInvitations(db, meeting, inviteeIds) {
   }
 }
 const REMINDER_LEAD_MS = 60 * 60 * 1000;
-const MAX_SCHEDULE_AHEAD_MS = 30 * 24 * 60 * 60 * 1000;
+const MAX_SCHEDULE_AHEAD_MS = 72 * 60 * 60 * 1000;
 
 async function cancelMeetingReminders(db, meetingId) {
   const reminderCollection = db.collection("meeting_email_reminders");
   const reminders = await reminderCollection.find({ meeting_id: Number(meetingId), state: "scheduled" }).toArray();
   for (const reminder of reminders) {
     try {
-      await cancelScheduledEmail(reminder.resend_email_id);
+      await cancelScheduledEmail(reminder.brevo_message_id || reminder.resend_email_id);
       await reminderCollection.updateOne({ _id: reminder._id }, { $set: { state: "cancelled", updated_at: new Date() } });
     } catch (error) {
-      console.warn("RESEND REMINDER CANCEL WARNING:", error.message);
-      // Do not keep claiming a cancelled meeting has an active reminder if Resend rejects cancellation.
+      console.warn("BREVO REMINDER CANCEL WARNING:", error.message);
+      // Do not keep claiming a cancelled meeting has an active reminder if the provider rejects cancellation.
       await reminderCollection.updateOne({ _id: reminder._id }, { $set: { state: "cancel_failed", updated_at: new Date() } });
     }
   }
@@ -74,7 +74,7 @@ async function cancelMeetingReminders(db, meetingId) {
 
 async function notifyMeetingParticipants(db, meeting, eventType, { scheduleReminder = false } = {}) {
   if (!isEmailConfigured()) {
-    console.info("Meeting email skipped: set RESEND_API_KEY and RESEND_FROM_EMAIL in Render.");
+    console.info("Meeting email skipped: set BREVO_API_KEY and BREVO_FROM_EMAIL in Render.");
     return;
   }
   try {
@@ -108,15 +108,15 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
         }
         if (canScheduleReminder && meeting.status === "approved") {
           try {
-            // One reminder per invitee. Resend's scheduler executes this even if Render sleeps.
+            // One reminder per invitee. Brevo schedules the transactional reminder independently of Render uptime.
             const scheduled = await sendMeetingEmail(email, name, meeting, "reminder", {
               scheduledAt: reminderAt,
               idempotencyKey: `capsu-meeting-reminder-${meeting.id}-${user.id}-${reminderAt.toISOString()}`
             });
-            if (scheduled?.id) {
+            if (scheduled?.messageId || scheduled?.id) {
               await reminderCollection.updateOne(
                 { meeting_id: Number(meeting.id), user_id: Number(user.id) },
-                { $set: { meeting_id: Number(meeting.id), user_id: Number(user.id), email, resend_email_id: scheduled.id, scheduled_at: reminderAt, state: "scheduled", updated_at: new Date() }, $setOnInsert: { created_at: new Date() } },
+                { $set: { meeting_id: Number(meeting.id), user_id: Number(user.id), email, brevo_message_id: scheduled.messageId || scheduled.id, scheduled_at: reminderAt, state: "scheduled", updated_at: new Date() }, $setOnInsert: { created_at: new Date() } },
                 { upsert: true }
               );
             }
@@ -127,7 +127,7 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
       }));
     }
     if (scheduleReminder && !canScheduleReminder) {
-      console.info(`Meeting ${meeting.id}: one-hour reminder not scheduled because the meeting is too soon, not scheduled/approved, or outside Resend's scheduling window.`);
+      console.info(`Meeting ${meeting.id}: one-hour reminder not scheduled because the meeting is too soon, not scheduled/approved, or outside Brevo's 72-hour scheduling window.`);
     }
   } catch (error) {
     // Email service failure must not undo a successfully saved meeting.
