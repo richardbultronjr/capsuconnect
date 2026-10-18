@@ -578,7 +578,7 @@ function readSchoolIdImage(inputId) {
     if (!file) return Promise.reject(new Error("Please upload both the front and back of your school ID."));
     const allowed = ["image/jpeg", "image/png", "image/webp"];
     if (!allowed.includes(file.type)) return Promise.reject(new Error("School ID photos must be JPG, PNG, or WEBP images."));
-    if (file.size > 3 * 1024 * 1024) return Promise.reject(new Error("Each school ID photo must be 3 MB or smaller."));
+    if (file.size > 15 * 1024 * 1024) return Promise.reject(new Error("Each school ID photo must be 15 MB or smaller."));
     return new Promise((resolve, reject) => {
         const reader = new FileReader();
         reader.onload = () => resolve({ data: reader.result, file_name: file.name, mime_type: file.type, size: file.size });
@@ -999,14 +999,13 @@ async function handleRegistration(
     };
 
 
-    console.log(
-        "REGISTRATION PAYLOAD:",
-        {
-            ...payload,
-            password:
-                "[HIDDEN]"
-        }
-    );
+    // Never log registration payloads: school ID photos are base64 data URLs.
+    console.log("Submitting registration", {
+        role: payload.role,
+        email: payload.email,
+        hasFrontIdPhoto: Boolean(payload.school_id_front),
+        hasBackIdPhoto: Boolean(payload.school_id_back)
+    });
 
 
     try {

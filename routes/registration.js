@@ -3,6 +3,8 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
+const fs = require("fs/promises");
+const path = require("path");
 const { getDb, nextId } = require("../database/mongo");
 const { isEmailConfigured, sendRegistrationOtp } = require("../services/email");
 
@@ -26,6 +28,51 @@ function equalHashes(left, right) {
   const a = Buffer.from(String(left || ""), "hex");
   const b = Buffer.from(String(right || ""), "hex");
   return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
+}
+
+// Save a validated school-ID data URL under public/assets/<student ID>/.
+// Filenames are deterministic: F-<student ID>.<ext> and B-<student ID>.<ext>.
+const ASSETS_DIR = path.join(__dirname, "..", "public", "assets");
+const IMAGE_TYPES = {
+  "image/jpeg": { extension: "jpg", signature: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
+  "image/png": { extension: "png", signature: (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) },
+  "image/webp": { extension: "webp", signature: (b) => b.length > 12 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP" }
+};
+
+function safeStudentFolder(studentId) {
+  // Keep only filename-safe characters; never permit traversal or nested paths.
+  const folder = String(studentId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
+  if (!folder || folder === "." || folder === "..") throw new Error("Invalid student ID for photo storage.");
+  return folder;
+}
+
+async function saveSchoolIdImage(image, studentId, side) {
+  if (!image || typeof image.data !== "string") throw new Error(`Missing ${side} school ID image.`);
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image.data);
+  if (!match) throw new Error(`Invalid ${side} school ID image format.`);
+  const mimeType = match[1];
+  const type = IMAGE_TYPES[mimeType];
+  if (!type || image.mime_type !== mimeType) throw new Error(`Invalid ${side} school ID image type.`);
+  const bytes = Buffer.from(match[2], "base64");
+  if (!bytes.length || bytes.length > 15 * 1024 * 1024) throw new Error(`${side} school ID image must be 15 MB or smaller.`);
+  if (!type.signature(bytes)) throw new Error(`${side} school ID file does not contain a valid ${mimeType} image.`);
+
+  const folder = safeStudentFolder(studentId);
+  const fileName = `${side}-${folder}.${type.extension}`;
+  const directory = path.join(ASSETS_DIR, folder);
+  await fs.mkdir(directory, { recursive: true });
+  const destination = path.join(directory, fileName);
+  // Write to a temporary file first, then atomically replace the final file.
+  const temporary = `${destination}.${crypto.randomBytes(6).toString("hex")}.tmp`;
+  await fs.writeFile(temporary, bytes, { flag: "wx", mode: 0o600 });
+  await fs.rename(temporary, destination);
+  return {
+    file_name: fileName,
+    mime_type: mimeType,
+    // Relative path from the public directory; usable by the app's static server.
+    path: `/assets/${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}`,
+    uploaded_at: new Date()
+  };
 }
 
 async function emailAvailable(db, email) {
@@ -193,17 +240,13 @@ router.post("/register", async (req, res) => {
     const school_id_front = b.school_id_front;
     const school_id_back = b.school_id_back;
     const allowedCourses = new Set(["BSCS", "BSFT", "BSOA", "BAEL"]);
-    const validIdImage = (image) => image && typeof image.data === "string" &&
-      /^data:image\/(jpeg|png|webp);base64,[A-Za-z0-9+/=]+$/.test(image.data) &&
-      Buffer.byteLength(image.data, "utf8") <= 4.2 * 1024 * 1024 &&
-      ["image/jpeg", "image/png", "image/webp"].includes(image.mime_type);
 
     if (!email || !first_name || !last_name || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: "Please enter a valid email address." });
     if (role === "student") {
       if (!student_id || !course || !year_level || !section) return res.status(400).json({ success: false, message: "Complete your student ID, course, year and section." });
       if (!allowedCourses.has(course)) return res.status(400).json({ success: false, message: "Please select a valid course." });
-      if (!validIdImage(school_id_front) || !validIdImage(school_id_back)) return res.status(400).json({ success: false, message: "Upload clear front and back school ID photos in JPG, PNG, or WEBP format (3 MB maximum each)." });
+      if (!school_id_front || !school_id_back) return res.status(400).json({ success: false, message: "Upload both front and back school ID photos." });
     } else if (!clean(b.faculty_id) || !clean(b.department)) {
       return res.status(400).json({ success: false, message: "Faculty / Employee ID and department are required." });
     }
@@ -229,15 +272,24 @@ router.post("/register", async (req, res) => {
       username = `${base}${suffix++}`;
     }
     const now = new Date();
+    let schoolIdPhotos = null;
+    if (role === "student") {
+      // Persist the actual image files on the backend instead of storing base64 blobs in MongoDB.
+      const front = await saveSchoolIdImage(school_id_front, student_id, "F");
+      let back;
+      try {
+        back = await saveSchoolIdImage(school_id_back, student_id, "B");
+      } catch (error) {
+        // Avoid leaving a new front image behind if the back image is invalid.
+        try { await fs.unlink(path.join(ASSETS_DIR, safeStudentFolder(student_id), front.file_name)); } catch (_) {}
+        throw error;
+      }
+      schoolIdPhotos = { front, back };
+    }
     const doc = {
       id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12),
       first_name, last_name, role, campus: clean(b.campus), department: clean(b.department),
-      ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor),
-        school_id_photos: {
-          front: { data: school_id_front.data, mime_type: school_id_front.mime_type, file_name: clean(school_id_front.file_name), uploaded_at: now },
-          back: { data: school_id_back.data, mime_type: school_id_back.mime_type, file_name: clean(school_id_back.file_name), uploaded_at: now }
-        }
-      } : { faculty_id: clean(b.faculty_id) }),
+      ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor), school_id_photos: schoolIdPhotos } : { faculty_id: clean(b.faculty_id) }),
       address: clean(b.address), birth_date: b.birth_date || null, age: Number(b.age) || null,
       account_status: "pending", email_verified: 1, avatar: null, is_online: 0,
       last_seen: null, created_at: now, updated_at: now
@@ -247,8 +299,11 @@ router.post("/register", async (req, res) => {
     await db.collection("registration_otps").deleteOne({ email, verifiedAt: verification.verifiedAt });
     return res.status(201).json({ success: true, message: "Email verified. Registration submitted; please wait for administrator approval.", user: { id: doc.id, username, email, role: doc.role, account_status: doc.account_status } });
   } catch (error) {
-    console.error("POST /api/registration/register ERROR:", error);
+    console.error("POST /api/registration/register ERROR:", error.message);
     if (error.code === 11000) return res.status(409).json({ success: false, message: "An account with these details already exists." });
+    if (/school ID image|student ID|Invalid student ID/i.test(error.message || "")) {
+      return res.status(400).json({ success: false, message: error.message });
+    }
     return res.status(500).json({ success: false, message: "Unable to register account." });
   }
 });
