@@ -189,9 +189,20 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
 async function getInviteesForCreate(db, req, type, className, ids) {
   let invitees = [];
   if (type === "class") {
-    if (!className) throw Object.assign(new Error("Select a course for the class meeting."), { status: 400 });
-    invitees = await db.collection("users").find({ role: "student", account_status: "active", course: { $regex: `^\\s*${regexEscape(className)}\\s*$`, $options: "i" } }, { projection: { id: 1, _id: 0 } }).toArray();
-    if (!invitees.length) throw Object.assign(new Error("No active students were found for the selected course."), { status: 400 });
+    if (!className) throw Object.assign(new Error("Select a course or choose All Courses."), { status: 400 });
+    if (className === "__ALL_COURSES__" || className.toLowerCase() === "all courses") {
+      invitees = await db.collection("users").find(
+        { role: "student", account_status: "active" },
+        { projection: { id: 1, _id: 0 } }
+      ).toArray();
+      if (!invitees.length) throw Object.assign(new Error("No active students were found to invite."), { status: 400 });
+    } else {
+      invitees = await db.collection("users").find(
+        { role: "student", account_status: "active", course: { $regex: `^\\s*${regexEscape(className)}\\s*$`, $options: "i" } },
+        { projection: { id: 1, _id: 0 } }
+      ).toArray();
+      if (!invitees.length) throw Object.assign(new Error(`No active students were found for ${className}.`), { status: 400 });
+    }
   } else if (type === "faculty") {
     if (!ids.length) throw Object.assign(new Error("Select at least one faculty member."), { status: 400 });
     invitees = await db.collection("users").find({ id: { $in: ids }, role: "faculty", account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
@@ -252,7 +263,7 @@ router.post("/", requireAuth, async (req, res) => {
     const roomId = clean(b.room_id || b.roomId) || crypto.randomBytes(5).toString("hex").toUpperCase();
     const meeting = {
       id: await nextId("meetings"), title, description, host_id: Number(req.user.id), meeting_type: type,
-      class_name: type === "class" ? className : (className || null), start_time: start, end_time: end,
+      class_name: type === "class" ? (className === "__ALL_COURSES__" ? "All Courses" : className) : (className || null), start_time: start, end_time: end,
       status: isAdmin(req) ? "approved" : "pending", room_id: roomId, scheduled_at: start,
       created_at: now, updated_at: now
     };

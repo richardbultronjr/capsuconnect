@@ -2239,9 +2239,8 @@ async function loadMeetingCourses() {
 
 
         select.innerHTML = `
-            <option value="">
-                Select course...
-            </option>
+            <option value="">Select course...</option>
+            <option value="__ALL_COURSES__">All Courses — invite every active student</option>
         `;
 
 
@@ -3123,6 +3122,10 @@ async function saveMeeting(event) {
                 ""
             )
                 .trim();
+
+        if (className === "__ALL_COURSES__") {
+            className = "__ALL_COURSES__";
+        }
 
 
         if (!className) {
