@@ -28,35 +28,6 @@ router.get("/statistics", async (req, res) => {
     return res.json({ success: true, statistics: { announcements, meetings, faculty, messages: memberConversations } });
   } catch (e) { console.error("STUDENT STATISTICS ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load statistics." }); }
 });
-router.get("/students", async (req, res) => {
-  try {
-    const db = await getDb();
-    const search = clean(req.query.search);
-    if (!search) return res.json({ success: true, students: [] });
-    const rx = new RegExp(regexEscape(search), "i");
-    const numericId = /^\\d+$/.test(search) ? Number(search) : null;
-    const query = {
-      role: "student",
-      account_status: "active",
-      id: { $ne: Number(req.user.id) },
-      $or: [
-        { first_name: rx }, { last_name: rx }, { full_name: rx },
-        { username: rx }, { email: rx }, { student_id: rx }
-      ]
-    };
-    if (numericId !== null) query.$or.push({ id: numericId });
-    const students = await db.collection("users")
-      .find(query, { projection: { _id: 0, id: 1, student_id: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, email: 1, course: 1, year_level: 1, section: 1, role: 1 } })
-      .sort({ first_name: 1, last_name: 1 })
-      .limit(50)
-      .toArray();
-    return res.json({ success: true, students });
-  } catch (e) {
-    console.error("STUDENT RECIPIENT SEARCH ERROR:", e);
-    return res.status(500).json({ success: false, message: "Unable to search students." });
-  }
-});
-
 router.get("/faculty", async (req, res) => {
   try {
     const db = await getDb(); const search = clean(req.query.search); const query = { role: "faculty", account_status: "active" };

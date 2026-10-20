@@ -230,6 +230,8 @@
     }
     const initials = avatar.querySelector(".avatar-initials");
     if (initials) initials.textContent = initialsFor(name);
+    const participant = [...(room?.remoteParticipants?.values?.() || [])].find(p => p.identity === wrapper.dataset.participant);
+    if (participant) applyAvatarPhoto(avatar, participant, false);
     const video = wrapper.querySelector("video");
     const hasVideo = Boolean(cameraOn && video && video.readyState >= 1);
     avatar.classList.toggle("avatar-hidden", hasVideo);
@@ -241,6 +243,7 @@
     const avatar = $("localAvatar");
     const initials = $("localAvatarInitials");
     if (initials) initials.textContent = initialsFor(currentName());
+    applyAvatarPhoto(avatar, room?.localParticipant, true);
     const video = $("localVideo");
     const hasVideo = Boolean(cameraEnabled && video && video.srcObject);
     if (avatar) avatar.classList.toggle("avatar-hidden", hasVideo);
@@ -268,6 +271,7 @@
     initials.textContent = initialsFor(participantLabel(participant));
     avatar.appendChild(initials);
     wrapper.appendChild(avatar);
+    applyAvatarPhoto(avatar, participant, false);
     wrapper.classList.add("camera-off");
     const label = document.createElement("div");
     label.className = "video-label";
@@ -317,11 +321,13 @@
     if (publication?.source === LivekitClient.Track.Source.ScreenShareAudio) return;
     track.detach().forEach((element) => element.remove());
     const wrapper = remoteElements.get(participant.identity);
-    if (wrapper && !wrapper.querySelector("video") && !wrapper.querySelector("audio")) {
-      wrapper.remove();
-      remoteElements.delete(participant.identity);
+    if (wrapper && track.kind === LivekitClient.Track.Kind.Video) {
+      wrapper.classList.add("camera-off");
+      syncAvatar(wrapper, participantLabel(participant), false);
     }
+    // Keep the participant tile while they are connected, even if camera/video is unpublished.
     updateParticipantCount();
+    updateVideoGridLayout();
   }
 
   function handleParticipantDisconnected(participant) {
@@ -456,6 +462,67 @@
   function currentName() {
     try { const u=JSON.parse(localStorage.getItem("capsuUser")||localStorage.getItem("user")||sessionStorage.getItem("user")||"{}"); return String(u.name||u.fullName||u.username||u.email||room?.localParticipant?.identity||"You").slice(0,80); } catch (_) { return room?.localParticipant?.identity||"You"; }
   }
+  function currentUserObject() {
+    for (const key of ["capsuUser", "user"]) {
+      try {
+        const value = JSON.parse(localStorage.getItem(key) || sessionStorage.getItem(key) || "{}");
+        if (value && typeof value === "object" && Object.keys(value).length) return value;
+      } catch (_) {}
+    }
+    return {};
+  }
+
+  function profilePhotoUrl(value) {
+    if (typeof value !== "string" || !value) return "";
+    const origin = API_BASE.split("/api")[0];
+    if (/^https?:\/\//i.test(value)) return value;
+    if (value.startsWith("/assets/")) return `${origin}${value}`;
+    return "";
+  }
+
+  function participantPhotoUrl(participant, local = false) {
+    const user = local ? currentUserObject() : (() => {
+      try { return JSON.parse(participant?.metadata || "{}"); } catch (_) { return {}; }
+    })();
+    const direct = user.profile_image || user.profileImage || user.avatar_url || user.avatar || user.photo_url || user.photo;
+    if (direct) return profilePhotoUrl(direct);
+
+    const id = local
+      ? (user.id || user.user_id || user.student_id || user.faculty_id)
+      : (user.id || user.user_id || user.student_id || user.faculty_id || participant?.identity);
+    if (id !== undefined && id !== null && String(id).trim()) {
+      return profilePhotoUrl(`/assets/${encodeURIComponent(String(id).trim())}/profile.jpg`);
+    }
+    return "";
+  }
+
+  function applyAvatarPhoto(avatar, participant, local = false) {
+    if (!avatar) return;
+    let image = avatar.querySelector(".participant-profile-photo");
+    if (!image) {
+      image = document.createElement("img");
+      image.className = "participant-profile-photo";
+      image.alt = "";
+      image.loading = "lazy";
+      image.onerror = () => {
+        image.hidden = true;
+        const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
+        if (initials) initials.hidden = false;
+      };
+      avatar.appendChild(image);
+    }
+    const url = participantPhotoUrl(participant, local);
+    const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
+    if (!url) {
+      image.hidden = true;
+      if (initials) initials.hidden = false;
+      return;
+    }
+    if (initials) initials.hidden = true;
+    image.hidden = false;
+    image.src = `${url}${url.includes("?") ? "&" : "?"}v=1`;
+  }
+
   function addChatLine(name, message, mine=false) {
     const feed=$("liveChatFeed"); if(!feed)return;
     const empty=feed.querySelector('[data-empty]'); if(empty)empty.remove();
@@ -562,13 +629,20 @@
         if (publication.kind !== LivekitClient.Track.Kind.Video) return;
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.add("camera-off"); syncAvatar(wrapper, participantLabel(participant), false); }
+        updateVideoGridLayout();
       });
       room.on(events.TrackUnmuted, (publication, participant) => {
         if (publication.kind !== LivekitClient.Track.Kind.Video) return;
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.remove("camera-off"); syncAvatar(wrapper, participantLabel(participant), true); }
+        updateVideoGridLayout();
       });
-      room.on(events.ParticipantConnected, () => { updateParticipantCount(); updateSpeakingIndicators(room?.activeSpeakers || []); });
+      room.on(events.ParticipantConnected, (participant) => {
+        ensureRemoteWrapper(participant);
+        updateParticipantCount();
+        updateVideoGridLayout();
+        updateSpeakingIndicators(room?.activeSpeakers || []);
+      });
       room.on(events.ParticipantDisconnected, (participant) => { handleParticipantDisconnected(participant); updateSpeakingIndicators(room?.activeSpeakers || []); });
       room.on(events.LocalTrackPublished, (publication) => {
         if (publication.source === LivekitClient.Track.Source.ScreenShare && publication.track) {
@@ -619,6 +693,7 @@
 
       updateParticipantCount();
       room.remoteParticipants.forEach((participant) => {
+        ensureRemoteWrapper(participant);
         participant.trackPublications.forEach((publication) => {
           if (publication.track && publication.isSubscribed) handleTrackSubscribed(publication.track, publication, participant);
         });

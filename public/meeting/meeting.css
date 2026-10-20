@@ -2037,3 +2037,23 @@ MOBILE
     .screen-share-stage { padding-bottom: 76px; }
     .meeting-controls { bottom: 8px; }
 }
+
+
+/* Camera state: show profile photo (or initials fallback) instead of an empty black tile. */
+.participant-avatar-screen .participant-profile-photo {
+    display: block;
+    width: min(100%, 144px);
+    height: min(100%, 144px);
+    max-width: 42%;
+    max-height: 42%;
+    aspect-ratio: 1 / 1;
+    object-fit: cover;
+    border-radius: 50%;
+    border: 2px solid rgba(255, 236, 171, .85);
+    box-shadow: 0 5px 22px rgba(0,0,0,.3);
+}
+.participant-avatar-screen .participant-profile-photo[hidden] { display: none !important; }
+.participant-avatar-screen .avatar-initials[hidden],
+#localAvatarInitials[hidden] { display: none !important; }
+.remote-video-container { min-height: 0 !important; }
+.video-grid { min-height: 0; }
