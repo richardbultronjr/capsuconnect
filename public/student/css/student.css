@@ -3024,3 +3024,16 @@ button:disabled {
     }
 
 }
+
+/* Profile photo upload and avatar rendering */
+.profile-photo-editor{display:flex;align-items:center;gap:20px;padding:18px;margin:0 0 18px;border:1px solid var(--cap-border,#dce2ea);border-radius:15px;background:var(--cap-panel2,#f8fafc);color:var(--cap-text,#182232)}
+.profile-photo-preview{width:104px;height:104px;flex:0 0 104px;object-fit:cover;border-radius:50%;border:3px solid var(--cap-gold,#d9b65c);background:#e9eef5}
+.profile-photo-controls{display:flex;flex-direction:column;align-items:flex-start;gap:8px;min-width:0}
+.profile-photo-controls p{margin:0;font-size:13px;line-height:1.5;color:var(--cap-muted,#68758a)}
+.profile-photo-controls input[type=file]{max-width:100%;font-size:12px}
+.profile-photo-controls small{font-size:12px}
+.avatar.has-profile-photo{overflow:hidden;padding:0}
+.avatar.has-profile-photo img{display:block;width:100%;height:100%;object-fit:cover;border-radius:inherit}
+.conversation-avatar.has-profile-photo,.faculty-avatar.has-profile-photo{overflow:hidden;padding:0}
+.conversation-avatar.has-profile-photo img,.faculty-avatar.has-profile-photo img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
+@media(max-width:600px){.profile-photo-editor{align-items:flex-start;flex-direction:column}.profile-photo-preview{width:88px;height:88px;flex-basis:88px}}

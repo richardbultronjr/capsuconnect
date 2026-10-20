@@ -3518,6 +3518,17 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
                     </div>
 
+                    <div class="profile-photo-editor">
+                        <img id="profilePhotoPreview" class="profile-photo-preview" alt="Profile photo" src="/assets/profile-placeholder.svg">
+                        <div class="profile-photo-controls">
+                            <strong>Profile photo</strong>
+                            <p>Upload a photo for your student panel and meeting avatar. Saved as <code>/assets/your-id/profile.jpg</code>.</p>
+                            <input id="profilePhotoInput" type="file" accept="image/*">
+                            <button id="uploadProfilePhoto" type="button" class="btn-primary">Upload photo</button>
+                            <small id="profilePhotoStatus" role="status"></small>
+                        </div>
+                    </div>
+
                     <form
                         id="profileForm"
                         class="card profile-form"

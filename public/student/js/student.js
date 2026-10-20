@@ -1219,10 +1219,10 @@ function updateUserDisplay() {
     );
 
 
-    setText(
-        "headerInitials",
-        userInitials
-    );
+    setAvatarElement("headerInitials", userInitials, currentUser?.avatar);
+    setAvatarElement("sideAvatar", userInitials, currentUser?.avatar);
+    setAvatarElement("profileAvatar", userInitials, currentUser?.avatar);
+    setAvatarElement("profilePhotoPreview", userInitials, currentUser?.avatar);
 
 
     setText(
@@ -1237,10 +1237,7 @@ function updateUserDisplay() {
     );
 
 
-    setText(
-        "profileAvatar",
-        userInitials
-    );
+
 
 
     const course =
@@ -4462,6 +4459,76 @@ async function loadProfile() {
    UPDATE PROFILE
 ===================================================== */
 
+
+function profileImageUrl(value) {
+    if (!value || typeof value !== "string" || !value.startsWith("/assets/")) return "";
+    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0];
+    const imageUrl = value.startsWith("http://") || value.startsWith("https://") ? value : `${apiOrigin}${value}`;
+    return `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}v=${Date.now()}`;
+}
+
+function setAvatarElement(id, fallbackText, avatarPath) {
+    const element = $(id);
+    if (!element) return;
+    const url = profileImageUrl(avatarPath);
+    if (id === "profilePhotoPreview") {
+        element.src = url || "/assets/profile-placeholder.svg";
+        return;
+    }
+    if (!url) {
+        element.classList.remove("has-profile-photo");
+        element.textContent = fallbackText || "";
+        return;
+    }
+    element.classList.add("has-profile-photo");
+    element.replaceChildren();
+    const img = document.createElement("img");
+    img.src = url;
+    img.alt = "Profile photo";
+    img.onerror = () => { element.classList.remove("has-profile-photo"); element.textContent = fallbackText || ""; };
+    element.appendChild(img);
+}
+
+async function uploadProfilePhoto() {
+    const input = $("profilePhotoInput");
+    const status = $("profilePhotoStatus");
+    const file = input?.files?.[0];
+    if (!file) { if (status) status.textContent = "Choose an image first."; return; }
+    if (!file.type.startsWith("image/")) { if (status) status.textContent = "Please choose an image file."; return; }
+    if (file.size > 12 * 1024 * 1024) { if (status) status.textContent = "Choose an image smaller than 12 MB."; return; }
+    const button = $("uploadProfilePhoto");
+    if (button) { button.disabled = true; button.textContent = "Uploading…"; }
+    if (status) status.textContent = "Preparing photo…";
+    try {
+        const image = await new Promise((resolve, reject) => {
+            const img = new Image();
+            img.onload = () => resolve(img);
+            img.onerror = reject;
+            img.src = URL.createObjectURL(file);
+        });
+        const canvas = document.createElement("canvas");
+        const scale = Math.min(1, 1200 / Math.max(image.naturalWidth, image.naturalHeight));
+        canvas.width = Math.max(1, Math.round(image.naturalWidth * scale));
+        canvas.height = Math.max(1, Math.round(image.naturalHeight * scale));
+        canvas.getContext("2d").drawImage(image, 0, 0, canvas.width, canvas.height);
+        URL.revokeObjectURL(image.src);
+        const response = await api("/student/profile/avatar", { method: "POST", body: JSON.stringify({ image: canvas.toDataURL("image/jpeg", 0.86) }) });
+        currentUser = response.user || { ...currentUser, avatar: response.avatar };
+        currentUser.avatar = response.avatar || currentUser.avatar;
+        setAvatarElement("profileAvatar", initials(currentUser), currentUser.avatar);
+        setAvatarElement("sideAvatar", initials(currentUser), currentUser.avatar);
+        setAvatarElement("profilePhotoPreview", initials(currentUser), currentUser.avatar);
+        if (status) status.textContent = "Profile photo updated.";
+        showToast("Profile photo updated successfully.", "success");
+        input.value = "";
+    } catch (error) {
+        if (status) status.textContent = error.message || "Unable to upload profile photo.";
+        showToast(error.message || "Unable to upload profile photo.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Upload photo"; }
+    }
+}
+
 async function updateProfile(
     event
 ) {
@@ -4848,3 +4915,4 @@ document.addEventListener(
     "DOMContentLoaded",
     initializeStudent
 );
+document.getElementById("uploadProfilePhoto")?.addEventListener("click", uploadProfilePhoto);

@@ -3,6 +3,7 @@ const express = require("express");
 const { getDb, withoutPassword, intId, regexEscape } = require("../database/mongo");
 const { authenticateToken } = require("../middleware/auth");
 const router = express.Router();
+const { saveProfileImage } = require("./profile-image");
 const clean = (v) => String(v ?? "").trim();
 router.use(authenticateToken);
 router.use((req, res, next) => {
@@ -35,6 +36,7 @@ router.get("/faculty", async (req, res) => {
     return res.json({ success: true, faculty });
   } catch (e) { console.error("STUDENT FACULTY ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load faculty directory." }); }
 });
+router.post("/profile/avatar", async (req, res) => saveProfileImage(req, res, ["student"]));
 router.get("/profile", async (req, res) => {
   try { const db = await getDb(); const user = await currentUser(db, req.user.id); if (!user) return res.status(404).json({ success: false, message: "Student profile not found." }); return res.json({ success: true, user }); }
   catch (e) { console.error("STUDENT PROFILE ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load student profile." }); }
