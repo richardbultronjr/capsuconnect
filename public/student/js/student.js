@@ -38,6 +38,8 @@ let conversations = [];
 
 let facultyMembers = [];
 
+let messageRecipientStudents = [];
+let recipientSearchTimer = null;
 let currentConversationId = null;
 
 
@@ -3255,56 +3257,70 @@ function filterFaculty() {
 }
 
 
-function populateFacultySelect() {
+function populateFacultySelect(students = []) {
+    const select = $("facultySelect");
+    if (!select) return;
+    const previous = select.value;
+    select.replaceChildren();
+    const placeholder = document.createElement("option");
+    placeholder.value = "";
+    placeholder.textContent = students.length
+        ? "Select a student..."
+        : "Search by name or ID to see students";
+    select.appendChild(placeholder);
 
-    const select =
-        $("facultySelect");
-
-
-    if (!select) {
-
-        return;
-
-    }
-
-
-    select.innerHTML = `
-        <option value="">
-            Select a faculty member
-        </option>
-    `;
-
-
-    facultyMembers.forEach(
-        user => {
-
-            const option =
-                document.createElement(
-                    "option"
-                );
-
-
-            option.value =
-                user.id;
-
-
-            option.textContent =
-                `${getFullName(user)}${
-                    user.department
-                        ? ` - ${user.department}`
-                        : ""
-                }`;
-
-
-            select.appendChild(
-                option
-            );
-
-        }
-    );
-
+    students.forEach(user => {
+        const option = document.createElement("option");
+        option.value = String(user.id);
+        const name = getFullName(user);
+        const identifier = user.student_id || user.id;
+        const course = [user.course, user.year_level, user.section].filter(Boolean).join(" · ");
+        option.textContent = `${name} — ID: ${identifier}${course ? ` — ${course}` : ""}`;
+        select.appendChild(option);
+    });
+    if (previous && students.some(user => String(user.id) === previous)) select.value = previous;
 }
 
+async function searchMessageRecipientStudents(query) {
+    const select = $("facultySelect");
+    const status = $("studentRecipientSearchStatus");
+    const search = String(query || "").trim();
+    if (!select) return;
+    if (!search) {
+        messageRecipientStudents = [];
+        populateFacultySelect([]);
+        if (status) status.textContent = "Enter a name or student ID to find a recipient.";
+        return;
+    }
+    if (status) status.textContent = "Searching students...";
+    select.replaceChildren();
+    const loading = document.createElement("option");
+    loading.value = "";
+    loading.textContent = "Searching...";
+    select.appendChild(loading);
+    try {
+        const response = await api(`/student/students?search=${encodeURIComponent(search)}`);
+        messageRecipientStudents = response.students || [];
+        populateFacultySelect(messageRecipientStudents);
+        if (status) status.textContent = messageRecipientStudents.length
+            ? `${messageRecipientStudents.length} student${messageRecipientStudents.length === 1 ? "" : "s"} found. Select a recipient from the list.`
+            : "No active students found matching that name or ID.";
+    } catch (error) {
+        console.error("Student recipient search error:", error);
+        populateFacultySelect([]);
+        if (status) status.textContent = error.message || "Unable to search students. Please try again.";
+    }
+}
+
+function setupMessageRecipientSearch() {
+    const input = $("studentRecipientSearch");
+    if (!input || input.dataset.bound === "true") return;
+    input.dataset.bound = "true";
+    input.addEventListener("input", () => {
+        clearTimeout(recipientSearchTimer);
+        recipientSearchTimer = setTimeout(() => searchMessageRecipientStudents(input.value), 250);
+    });
+}
 
 /* =====================================================
    MESSAGES
@@ -4112,15 +4128,11 @@ function openNewConversation() {
         "hidden"
     );
 
-
-    if (
-        !facultyMembers.length
-    ) {
-
-        loadFaculty();
-
-    }
-
+    setupMessageRecipientSearch();
+    if ($("studentRecipientSearch")) $("studentRecipientSearch").value = "";
+    messageRecipientStudents = [];
+    populateFacultySelect([]);
+    if ($("studentRecipientSearchStatus")) $("studentRecipientSearchStatus").textContent = "Enter a name or student ID to find a recipient.";
 }
 
 
@@ -4149,15 +4161,13 @@ function closeNewConversation() {
     }
 
 
-    if (
-        $("facultySelect")
-    ) {
-
-        $("facultySelect")
-            .value = "";
-
+    if ($("facultySelect")) {
+        $("facultySelect").value = "";
     }
-
+    if ($("studentRecipientSearch")) $("studentRecipientSearch").value = "";
+    messageRecipientStudents = [];
+    populateFacultySelect([]);
+    if ($("studentRecipientSearchStatus")) $("studentRecipientSearchStatus").textContent = "Enter a name or student ID to find a recipient.";
 }
 
 
@@ -4201,7 +4211,7 @@ async function createConversation() {
     ) {
 
         showToast(
-            "Select a faculty member."
+            "Select a student recipient."
         );
 
         return;
@@ -4235,7 +4245,7 @@ async function createConversation() {
                     body:
                         JSON.stringify({
 
-                            participant_id:
+                            recipient_id:
                                 facultyId,
 
                             message
@@ -4461,9 +4471,17 @@ async function loadProfile() {
 
 
 function profileImageUrl(value) {
-    if (!value || typeof value !== "string" || !value.startsWith("/assets/")) return "";
-    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0];
-    const imageUrl = value.startsWith("http://") || value.startsWith("https://") ? value : `${apiOrigin}${value}`;
+    if (!value || typeof value !== "string") return "";
+    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0].replace(/\/$/, "");
+    let imageUrl = "";
+    if (/^https?:\/\//i.test(value)) {
+        imageUrl = value;
+    } else if (value.startsWith("/assets/")) {
+        // Profile images and the placeholder are served by the API's public/assets directory.
+        imageUrl = `${apiOrigin}${value}`;
+    } else {
+        return "";
+    }
     return `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}v=${Date.now()}`;
 }
 
@@ -4472,7 +4490,12 @@ function setAvatarElement(id, fallbackText, avatarPath) {
     if (!element) return;
     const url = profileImageUrl(avatarPath);
     if (id === "profilePhotoPreview") {
-        element.src = url || "/assets/profile-placeholder.svg";
+        const fallbackUrl = profileImageUrl("/assets/profile-placeholder.svg");
+        element.onerror = () => {
+            element.onerror = null;
+            element.src = fallbackUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104' viewBox='0 0 104 104'%3E%3Crect width='104' height='104' rx='52' fill='%23e9eef5'/%3E%3Ctext x='52' y='61' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%231f5b9b'%3E%3F%3C/text%3E%3C/svg%3E";
+        };
+        element.src = url || fallbackUrl;
         return;
     }
     if (!url) {
