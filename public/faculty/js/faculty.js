@@ -4078,217 +4078,62 @@ try {
 
 }
 async function loadMeetingCourses() {
-
-    const select =
-        document.getElementById(
-            "meetingClass"
-        );
-
-    console.log(
-        "loadMeetingCourses() called"
-    );
-
-    console.log(
-        "meetingClass element:",
-        select
-    );
-
-
+    const select = document.getElementById("meetingClass");
+    console.log("loadMeetingCourses() called", select);
     if (!select) {
-
-        console.error(
-            "ERROR: #meetingClass was not found."
-        );
-
+        console.error("ERROR: #meetingClass was not found.");
         return;
-
     }
 
-
-    /*
-    Show loading.
-    */
-
-    select.innerHTML = `
-        <option value="">
-            Loading courses...
-        </option>
-    `;
-
+    select.innerHTML = '<option value="">Loading courses...</option>';
 
     try {
+        const response = await api("/faculty/courses");
+        const courses = Array.isArray(response?.courses) ? response.courses : [];
+        meetingCoursesCache = courses;
 
-        console.log(
-            "Fetching /api/faculty/courses..."
-        );
+        select.replaceChildren();
 
+        const defaultOption = document.createElement("option");
+        defaultOption.value = "";
+        defaultOption.textContent = "Select course...";
+        select.appendChild(defaultOption);
 
-        const response =
-            await api(
-                "/faculty/courses"
-            );
+        const allOption = document.createElement("option");
+        allOption.value = "__ALL_COURSES__";
+        allOption.textContent = "All Courses — invite every active student";
+        select.appendChild(allOption);
 
+        let added = 0;
+        courses.forEach(course => {
+            // The course catalog API returns objects such as { code, name, active }.
+            // Support legacy string responses too, so objects never render as "[object Object]".
+            const code = String(typeof course === "string" ? course : (course?.code || "")).trim();
+            const name = String(typeof course === "string" ? "" : (course?.name || "")).trim();
+            if (!code || (typeof course === "object" && course?.active === false)) return;
 
-        console.log(
-            "Courses response:",
-            response
-        );
+            const option = document.createElement("option");
+            option.value = code;
+            option.textContent = name ? `${code} — ${name}` : code;
+            select.appendChild(option);
+            added++;
+        });
 
-
-        const courses =
-            Array.isArray(
-                response.courses
-            )
-                ? response.courses
-                : [];
-
-
-        console.log(
-            "Courses:",
-            courses
-        );
-
-
-        /*
-        Clear loading option.
-        */
-
-        select.innerHTML = "";
-
-
-        /*
-        Default option.
-        */
-
-        const defaultOption =
-            document.createElement(
-                "option"
-            );
-
-
-        defaultOption.value =
-            "";
-
-
-        defaultOption.textContent =
-            "Select course...";
-
-
-        select.appendChild(
-            defaultOption
-        );
-
-
-        /*
-        No courses.
-        */
-
-        if (!courses.length) {
-
-            const emptyOption =
-                document.createElement(
-                    "option"
-                );
-
-
-            emptyOption.value =
-                "";
-
-
-            emptyOption.textContent =
-                "No courses found";
-
-
-            emptyOption.disabled =
-                true;
-
-
-            select.appendChild(
-                emptyOption
-            );
-
-
-            console.warn(
-                "No courses were returned."
-            );
-
-
-            return;
-
+        if (!added) {
+            const emptyOption = document.createElement("option");
+            emptyOption.value = "";
+            emptyOption.textContent = "No courses found — add courses in Admin Settings";
+            emptyOption.disabled = true;
+            select.appendChild(emptyOption);
         }
 
-
-        /*
-        Add every course.
-        */
-
-        courses.forEach(
-            course => {
-
-                const courseName =
-                    String(
-                        course
-                    ).trim();
-
-
-                if (!courseName) {
-
-                    return;
-
-                }
-
-
-                const option =
-                    document.createElement(
-                        "option"
-                    );
-
-
-                option.value =
-                    courseName;
-
-
-                option.textContent =
-                    courseName;
-
-
-                select.appendChild(
-                    option
-                );
-
-            }
-        );
-
-
-        console.log(
-            "Course dropdown populated successfully."
-        );
-
+        console.log("Course dropdown populated successfully.", { count: added, courses });
     } catch (error) {
-
-        console.error(
-            "LOAD MEETING COURSES ERROR:",
-            error
-        );
-
-
-        select.innerHTML = `
-            <option value="">
-                Unable to load courses
-            </option>
-        `;
-
-
-        showToast(
-            error.message ||
-            "Unable to load courses.",
-            "error"
-        );
-
+        console.error("LOAD MEETING COURSES ERROR:", error);
+        select.innerHTML = '<option value="">Unable to load courses</option>';
+        showToast(error.message || "Unable to load courses.", "error");
     }
-
 }
-
 
 window.loadMeetingCourses =
     loadMeetingCourses;
