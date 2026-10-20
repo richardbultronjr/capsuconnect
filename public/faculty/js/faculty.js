@@ -489,74 +489,74 @@ TOAST
 
 */
 
-function showToast(
-message,
-type = "success"
-) {
+function showToast(message, type = "success") {
+    const safeMessage = String(message || "Something went wrong.");
+    const normalizedType = ["error", "warning", "success", "info"].includes(type)
+        ? type
+        : "info";
 
-const safeMessage = String(message || "Something went wrong.");
-const container = document.getElementById("toast");
+    // Centered notification modal styled to match the provided reference.
+    let overlay = document.getElementById("capsu-notification-overlay");
 
-// Keep an accessible fallback if the toast container is missing.
-if (!container) {
-    window.alert(safeMessage);
-    return;
-}
+    if (!overlay) {
+        overlay = document.createElement("div");
+        overlay.id = "capsu-notification-overlay";
+        overlay.className = "capsu-notification-overlay";
+        overlay.innerHTML = `
+            <section class="capsu-notification-modal" role="alertdialog"
+                     aria-modal="true" aria-labelledby="capsu-notification-title"
+                     aria-describedby="capsu-notification-message">
+                <button type="button" class="capsu-notification-close"
+                        aria-label="Close notification">&times;</button>
+                <div class="capsu-notification-icon" aria-hidden="true">
+                    <svg viewBox="0 0 48 48" focusable="false">
+                        <path d="M19.8 5.8c1.9-3.3 6.5-3.3 8.4 0l16.2 28.1c1.9 3.3-.5 7.4-4.2 7.4H7.8c-3.8 0-6.1-4.1-4.2-7.4L19.8 5.8Z" fill="currentColor"/>
+                        <path d="M24 15v11" stroke="#fff" stroke-width="4" stroke-linecap="round"/>
+                        <circle cx="24" cy="33" r="2.3" fill="#fff"/>
+                    </svg>
+                </div>
+                <h2 id="capsu-notification-title">Warning</h2>
+                <p id="capsu-notification-message"></p>
+            </section>`;
+        document.body.appendChild(overlay);
 
-// Make sure the notification is visible even if older markup/styles hide
-// the toast container by default.
-container.style.display = "block";
-container.style.position = "fixed";
-container.style.right = "20px";
-container.style.bottom = "20px";
-container.style.zIndex = "99999";
-container.style.width = "min(420px, calc(100vw - 32px))";
-container.style.pointerEvents = "none";
-
-const item = document.createElement("div");
-const normalizedType = ["error", "warning", "success", "info"].includes(type)
-    ? type
-    : "info";
-
-item.className = `toast ${normalizedType} show`;
-item.setAttribute("role", normalizedType === "error" || normalizedType === "warning" ? "alert" : "status");
-item.setAttribute("aria-live", normalizedType === "error" || normalizedType === "warning" ? "assertive" : "polite");
-item.textContent = safeMessage;
-item.style.display = "block";
-item.style.pointerEvents = "auto";
-item.style.marginTop = "10px";
-item.style.padding = "14px 18px";
-item.style.borderRadius = "10px";
-item.style.fontSize = "14px";
-item.style.fontWeight = "600";
-item.style.lineHeight = "1.45";
-item.style.whiteSpace = "normal";
-item.style.overflowWrap = "anywhere";
-item.style.boxShadow = "0 8px 28px rgba(0, 0, 0, .28)";
-item.style.border = "1px solid rgba(255,255,255,.18)";
-item.style.color = "#fff";
-item.style.background = normalizedType === "error"
-    ? "#b42318"
-    : normalizedType === "warning"
-        ? "#9a6700"
-        : normalizedType === "success"
-            ? "#18794e"
-            : "#245b8f";
-
-container.appendChild(item);
-
-const timeout = normalizedType === "error" || normalizedType === "warning" ? 7000 : 4000;
-window.setTimeout(() => {
-    item.style.opacity = "0";
-    item.style.transition = "opacity .2s ease";
-    window.setTimeout(() => item.remove(), 250);
-    if (!container.querySelector(".toast")) {
-        container.style.display = "none";
+        const close = () => {
+            overlay.classList.remove("is-visible");
+            document.removeEventListener("keydown", overlay._capsuOnKeyDown);
+        };
+        overlay.querySelector(".capsu-notification-close").addEventListener("click", close);
+        overlay.addEventListener("click", (event) => {
+            if (event.target === overlay) close();
+        });
+        overlay._capsuClose = close;
+        overlay._capsuOnKeyDown = (event) => {
+            if (event.key === "Escape") close();
+        };
     }
-}, timeout);
 
+    const title = overlay.querySelector("#capsu-notification-title");
+    const messageElement = overlay.querySelector("#capsu-notification-message");
+    const modal = overlay.querySelector(".capsu-notification-modal");
+    const icon = overlay.querySelector(".capsu-notification-icon");
+    const labels = { error: "Error", warning: "Warning", success: "Success", info: "Notice" };
+
+    title.textContent = labels[normalizedType];
+    messageElement.textContent = safeMessage;
+    modal.className = `capsu-notification-modal type-${normalizedType}`;
+    icon.className = `capsu-notification-icon type-${normalizedType}`;
+
+    overlay.classList.add("is-visible");
+    document.removeEventListener("keydown", overlay._capsuOnKeyDown);
+    document.addEventListener("keydown", overlay._capsuOnKeyDown);
+    overlay.querySelector(".capsu-notification-close").focus();
+
+    // Errors and warnings remain until dismissed; success/info auto-close.
+    if (normalizedType === "success" || normalizedType === "info") {
+        window.setTimeout(() => {
+            if (overlay.classList.contains("is-visible")) overlay._capsuClose();
+        }, 4000);
+    }
 }
-
 window.showToast =
 showToast;
 

@@ -2659,6 +2659,105 @@ label {
    TOAST
 ========================================================= */
 
+
+/* Centered notification modal styled like the supplied warning screenshot */
+.capsu-notification-overlay {
+    position: fixed;
+    inset: 0;
+    z-index: 100000;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    padding: 20px;
+    background: rgba(3, 5, 10, .76);
+    backdrop-filter: blur(3px);
+    -webkit-backdrop-filter: blur(3px);
+    opacity: 0;
+    visibility: hidden;
+    pointer-events: none;
+    transition: opacity .18s ease, visibility .18s ease;
+}
+.capsu-notification-overlay.is-visible {
+    opacity: 1;
+    visibility: visible;
+    pointer-events: auto;
+}
+.capsu-notification-modal {
+    position: relative;
+    width: min(100%, 320px);
+    min-height: 180px;
+    padding: 28px 24px 24px;
+    border: 1px solid rgba(255, 255, 255, .06);
+    border-radius: 13px;
+    background: #301316;
+    color: #f8e9e9;
+    text-align: center;
+    box-shadow: 0 22px 70px rgba(0, 0, 0, .5);
+    transform: translateY(8px) scale(.98);
+    transition: transform .18s ease;
+}
+.capsu-notification-overlay.is-visible .capsu-notification-modal {
+    transform: translateY(0) scale(1);
+}
+.capsu-notification-close {
+    position: absolute;
+    top: 8px;
+    right: 9px;
+    width: 27px;
+    height: 27px;
+    padding: 0;
+    border: 0;
+    border-radius: 6px;
+    background: transparent;
+    color: #f4caca;
+    font-size: 22px;
+    line-height: 1;
+    cursor: pointer;
+}
+.capsu-notification-close:hover {
+    background: rgba(255, 255, 255, .09);
+    color: #fff;
+}
+.capsu-notification-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    margin: 3px auto 17px;
+    color: #ef4444;
+}
+.capsu-notification-icon svg {
+    display: block;
+    width: 39px;
+    height: 39px;
+}
+.capsu-notification-modal h2 {
+    margin: 0 0 9px;
+    color: #fff1f1;
+    font-size: 15px;
+    font-weight: 700;
+    line-height: 1.35;
+}
+.capsu-notification-modal p {
+    margin: 0;
+    color: #e7c9cc;
+    font-size: 12px;
+    font-weight: 400;
+    line-height: 1.55;
+    overflow-wrap: anywhere;
+}
+.capsu-notification-modal.type-warning { background: #302511; }
+.capsu-notification-icon.type-warning { color: #f0b429; }
+.capsu-notification-modal.type-success { background: #102b20; }
+.capsu-notification-icon.type-success { color: #32c47c; }
+.capsu-notification-modal.type-info { background: #14283b; }
+.capsu-notification-icon.type-info { color: #60a5fa; }
+@media (max-width: 480px) {
+    .capsu-notification-modal {
+        width: min(100%, 300px);
+        padding: 27px 20px 22px;
+    }
+}
+
 .toast {
     position: relative;
     display: block;
