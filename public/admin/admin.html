@@ -2552,6 +2552,13 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     id="roles"
     class="page-section"
 >
+<style>
+#roles .role-action-item{list-style:none;margin:0 0 5px}
+#roles .panel ul{padding-left:0;margin:12px 0}
+#roles .role-action-link{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.035);color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
+#roles .role-action-link:hover{background:rgba(212,175,55,.12);border-color:#c8a84e}
+#roles .role-action-link span{color:#c8a84e;font-weight:800}
+</style>
 
     <div class="page-title">
 
@@ -2585,29 +2592,17 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
             <ul>
 
-                <li>
-                    Manage users
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('accounts')" aria-label="Manage users — open management">Manage users<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Approve registrations
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('approvals')" aria-label="Approve registrations — open management">Approve registrations<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Manage roles
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('roles')" aria-label="Manage roles — open management">Manage roles<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Manage meetings
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('meetings')" aria-label="Manage meetings — open management">Manage meetings<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Publish announcements
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('announcements')" aria-label="Publish announcements — open management">Publish announcements<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Manage guest access
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('guests')" aria-label="Manage guest access — open management">Manage guest access<span aria-hidden="true"> →</span></button></li>
 
             </ul>
 
@@ -2626,17 +2621,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
             <ul>
 
-                <li>
-                    Create class meetings
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('meetings')" aria-label="Create class meetings — open management">Create class meetings<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Manage own meetings
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('meetings')" aria-label="Manage own meetings — open management">Manage own meetings<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Communicate with students
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('announcements')" aria-label="Communicate with students — open management">Communicate with students<span aria-hidden="true"> →</span></button></li>
 
             </ul>
 
@@ -2655,17 +2644,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
             <ul>
 
-                <li>
-                    Join meetings
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('meetings')" aria-label="Join meetings — open management">Join meetings<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    View announcements
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('announcements')" aria-label="View announcements — open management">View announcements<span aria-hidden="true"> →</span></button></li>
 
-                <li>
-                    Manage personal account
-                </li>
+                <li class="role-action-item"><button type="button" class="role-action-link" onclick="showSection('settings')" aria-label="Manage personal account — open management">Manage personal account<span aria-hidden="true"> →</span></button></li>
 
             </ul>
 

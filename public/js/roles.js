@@ -52,11 +52,53 @@ async function saveUserRole(id) {
     await loadRoles();
   } catch (error) { showRoleError(error.message); }
 }
+
+const PERMISSION_LABELS = {
+  admin: { manage_users: "Manage users", approve_registrations: "Approve registrations", manage_roles: "Manage roles", manage_meetings: "Manage meetings", publish_announcements: "Publish announcements", manage_guest_access: "Manage guest access", manage_email_lists: "Manage email lists" },
+  faculty: { create_meetings: "Create class meetings", manage_own_meetings: "Manage own meetings", communicate_with_students: "Communicate with students", publish_announcements: "Publish announcements" },
+  student: { join_meetings: "Join meetings", view_announcements: "View announcements", manage_personal_account: "Manage personal account" }
+};
+let rolePermissions = {};
+async function loadRolePermissions() {
+  const editor = document.getElementById("permissionEditor");
+  if (!editor) return;
+  editor.innerHTML = "<p>Loading permissions...</p>";
+  try {
+    const data = await api("/roles/permissions");
+    rolePermissions = data.permissions || {};
+    editor.innerHTML = Object.entries(PERMISSION_LABELS).map(([role, labels]) => {
+      const permissions = rolePermissions[role] || {};
+      return `<section class="permission-role" data-role="${role}"><h3>${escapeHtml(role)}</h3>${Object.entries(labels).map(([key, label]) => `<label class="permission-item"><input type="checkbox" data-permission="${key}" ${permissions[key] ? "checked" : ""}><span>${escapeHtml(label)}</span></label>`).join("")}<button class="btn primary" type="button" onclick="saveRolePermissions('${role}')">Save ${escapeHtml(role)} permissions</button></section>`;
+    }).join("");
+  } catch (error) {
+    editor.innerHTML = `<p>${escapeHtml(error.message)}</p>`;
+  }
+}
+async function saveRolePermissions(role) {
+  const card = document.querySelector(`.permission-role[data-role="${role}"]`);
+  if (!card) return;
+  const permissions = {};
+  card.querySelectorAll("input[data-permission]").forEach(input => { permissions[input.dataset.permission] = input.checked; });
+  const status = document.getElementById("permissionStatus");
+  status.textContent = `Saving ${role} permissions...`;
+  const buttons = card.querySelectorAll("button");
+  buttons.forEach(button => button.disabled = true);
+  try {
+    const result = await api(`/roles/permissions/${encodeURIComponent(role)}`, { method: "PUT", body: JSON.stringify({ permissions }) });
+    rolePermissions[role] = result.permissions || permissions;
+    status.textContent = result.message || `${role} permissions saved.`;
+  } catch (error) {
+    status.textContent = error.message;
+  } finally {
+    buttons.forEach(button => button.disabled = false);
+  }
+}
+
 function logout() {
   const keys = ["capsuToken", "capsu_token", "token", "authToken", "accessToken", "jwt", "jwtToken", "capsuUser", "capsu_user", "user", "currentUser", "capsuRole", "role"];
   for (const storage of [localStorage, sessionStorage]) for (const key of keys) storage.removeItem(key);
   window.location.replace("/staff-login.html");
 }
-window.loadRoles = loadRoles; window.loadRoleUsers = loadRoleUsers; window.saveUserRole = saveUserRole; window.logout = logout;
-document.addEventListener("DOMContentLoaded", () => { loadRoles(); document.getElementById("roleUserSearch")?.addEventListener("input", debounceRoleSearch); });
+window.loadRoles = loadRoles; window.loadRoleUsers = loadRoleUsers; window.saveUserRole = saveUserRole; window.loadRolePermissions = loadRolePermissions; window.saveRolePermissions = saveRolePermissions; window.logout = logout;
+document.addEventListener("DOMContentLoaded", () => { loadRoles(); loadRolePermissions(); document.getElementById("roleUserSearch")?.addEventListener("input", debounceRoleSearch); });
 let roleSearchTimer; function debounceRoleSearch() { clearTimeout(roleSearchTimer); roleSearchTimer = setTimeout(loadRoleUsers, 250); }
