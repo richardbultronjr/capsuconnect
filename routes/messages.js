@@ -111,10 +111,7 @@ router.post("/conversations", async (req, res) => {
     if (typeof ids === "string") { try { ids = JSON.parse(ids); } catch { ids = ids.split(","); } }
     if (!Array.isArray(ids)) ids = [ids];
     ids = [...new Set([Number(req.user.id), ...ids.map(Number).filter(Number.isSafeInteger)])];
-    const singleRecipientId = b.recipient_id || b.recipientId || b.participant_id || b.participantId || b.user_id || b.userId;
-    if (singleRecipientId !== undefined && singleRecipientId !== null && singleRecipientId !== "") {
-      ids.push(Number(singleRecipientId));
-    }
+    if (b.recipient_id || b.recipientId || b.user_id || b.userId) ids.push(Number(b.recipient_id || b.recipientId || b.user_id || b.userId));
     ids = [...new Set(ids)];
     if (ids.length < 2) return res.status(400).json({ success: false, message: "Select at least one other participant." });
     const valid = await db.collection("users").find({ id: { $in: ids }, account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
