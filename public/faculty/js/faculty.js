@@ -494,44 +494,66 @@ message,
 type = "success"
 ) {
 
-const container =
-    document.getElementById("toast");
+const safeMessage = String(message || "Something went wrong.");
+const container = document.getElementById("toast");
 
-
+// Keep an accessible fallback if the toast container is missing.
 if (!container) {
-
-    alert(message);
-
+    window.alert(safeMessage);
     return;
-
 }
 
+// Make sure the notification is visible even if older markup/styles hide
+// the toast container by default.
+container.style.display = "block";
+container.style.position = "fixed";
+container.style.right = "20px";
+container.style.bottom = "20px";
+container.style.zIndex = "99999";
+container.style.width = "min(420px, calc(100vw - 32px))";
+container.style.pointerEvents = "none";
 
-const item =
-    document.createElement("div");
+const item = document.createElement("div");
+const normalizedType = ["error", "warning", "success", "info"].includes(type)
+    ? type
+    : "info";
 
+item.className = `toast ${normalizedType} show`;
+item.setAttribute("role", normalizedType === "error" || normalizedType === "warning" ? "alert" : "status");
+item.setAttribute("aria-live", normalizedType === "error" || normalizedType === "warning" ? "assertive" : "polite");
+item.textContent = safeMessage;
+item.style.display = "block";
+item.style.pointerEvents = "auto";
+item.style.marginTop = "10px";
+item.style.padding = "14px 18px";
+item.style.borderRadius = "10px";
+item.style.fontSize = "14px";
+item.style.fontWeight = "600";
+item.style.lineHeight = "1.45";
+item.style.whiteSpace = "normal";
+item.style.overflowWrap = "anywhere";
+item.style.boxShadow = "0 8px 28px rgba(0, 0, 0, .28)";
+item.style.border = "1px solid rgba(255,255,255,.18)";
+item.style.color = "#fff";
+item.style.background = normalizedType === "error"
+    ? "#b42318"
+    : normalizedType === "warning"
+        ? "#9a6700"
+        : normalizedType === "success"
+            ? "#18794e"
+            : "#245b8f";
 
-item.className =
-    `toast ${type}`;
+container.appendChild(item);
 
-
-item.textContent =
-    message;
-
-
-container.appendChild(
-    item
-);
-
-
-setTimeout(
-    () => {
-
-        item.remove();
-
-    },
-    3500
-);
+const timeout = normalizedType === "error" || normalizedType === "warning" ? 7000 : 4000;
+window.setTimeout(() => {
+    item.style.opacity = "0";
+    item.style.transition = "opacity .2s ease";
+    window.setTimeout(() => item.remove(), 250);
+    if (!container.querySelector(".toast")) {
+        container.style.display = "none";
+    }
+}, timeout);
 
 }
 
