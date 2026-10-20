@@ -2939,6 +2939,34 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
 
 
+        <div class="panel" style="grid-column:1 / -1;">
+            <h2>Course Management</h2>
+            <p>Manage the courses available in the faculty meeting form. Changes are saved to the server and shared across the platform.</p>
+            <form id="courseEditorForm" class="form-grid" style="margin:16px 0;">
+                <input id="courseOriginalCode" type="hidden" value="">
+                <div class="form-group">
+                    <label for="courseCode">Course code</label>
+                    <input id="courseCode" maxlength="12" placeholder="e.g. BSCS" required>
+                </div>
+                <div class="form-group">
+                    <label for="courseName">Full course name</label>
+                    <input id="courseName" maxlength="160" placeholder="e.g. BACHELOR OF SCIENCE IN COMPUTER SCIENCE" required>
+                </div>
+                <div style="display:flex;gap:8px;align-items:center;flex-wrap:wrap;">
+                    <button id="saveCourseButton" type="submit" class="btn primary">Add Course</button>
+                    <button id="cancelCourseEdit" type="button" class="btn" hidden>Cancel Edit</button>
+                    <button id="reloadCoursesButton" type="button" class="btn">Refresh</button>
+                </div>
+            </form>
+            <div style="overflow-x:auto;">
+                <table>
+                    <thead><tr><th>Code</th><th>Full course name</th><th>Status</th><th>Actions</th></tr></thead>
+                    <tbody id="coursesTable"><tr><td colspan="4">Loading courses…</td></tr></tbody>
+                </table>
+            </div>
+            <small>Removing a course hides it from new meeting options. Existing student records and past meetings are not deleted.</small>
+        </div>
+
         <div class="panel">
 
             <h2>

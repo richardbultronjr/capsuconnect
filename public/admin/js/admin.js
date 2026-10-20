@@ -3132,6 +3132,118 @@ window.getLocalSettings =
     getLocalSettings;
 
 
+
+/* =====================================================
+   COURSE CATALOG MANAGEMENT
+===================================================== */
+let adminCourses = [];
+
+function resetCourseEditor() {
+    $("courseOriginalCode").value = "";
+    $("courseCode").value = "";
+    $("courseName").value = "";
+    $("saveCourseButton").textContent = "Add Course";
+    $("cancelCourseEdit").hidden = true;
+}
+
+async function loadCourseCatalog() {
+    const table = $("coursesTable");
+    if (!table) return;
+    table.innerHTML = '<tr><td colspan="4">Loading courses…</td></tr>';
+    try {
+        const response = await api("/courses");
+        adminCourses = response.courses || [];
+        if (!adminCourses.length) {
+            table.innerHTML = '<tr><td colspan="4">No courses configured.</td></tr>';
+            return;
+        }
+        table.replaceChildren();
+        adminCourses.forEach(course => {
+            const row = document.createElement("tr");
+            const code = document.createElement("td"); code.textContent = course.code;
+            const name = document.createElement("td"); name.textContent = course.name;
+            const status = document.createElement("td"); status.textContent = course.active === false ? "Inactive" : "Active";
+            const actions = document.createElement("td");
+            const edit = document.createElement("button");
+            edit.type = "button"; edit.className = "btn"; edit.textContent = "Edit";
+            edit.addEventListener("click", () => {
+                $("courseOriginalCode").value = course.code;
+                $("courseCode").value = course.code;
+                $("courseName").value = course.name;
+                $("saveCourseButton").textContent = "Save Changes";
+                $("cancelCourseEdit").hidden = false;
+                $("courseCode").focus();
+            });
+            const remove = document.createElement("button");
+            remove.type = "button"; remove.className = "btn"; remove.style.marginLeft = "6px";
+            remove.textContent = course.active === false ? "Removed" : "Remove";
+            remove.disabled = course.active === false;
+            remove.addEventListener("click", async () => {
+                if (!confirm(`Remove ${course.code} from new meeting options?`)) return;
+                try {
+                    const result = await api(`/courses/${encodeURIComponent(course.code)}`, { method: "DELETE" });
+                    showAdminNotice(result.message || "Course removed.", "success");
+                    await loadCourseCatalog();
+                } catch (error) { showAdminNotice(error.message || "Unable to remove course.", "error"); }
+            });
+            actions.append(edit, remove);
+            row.append(code, name, status, actions);
+            table.appendChild(row);
+        });
+    } catch (error) {
+        table.innerHTML = '<tr><td colspan="4">Unable to load courses. Check admin access and API deployment.</td></tr>';
+        showAdminNotice(error.message || "Unable to load courses.", "error");
+    }
+}
+
+function showAdminNotice(message, type = "info") {
+    // Reuse the existing admin toast if present; otherwise use an accessible alert.
+    if (typeof showToast === "function") return showToast(message, type);
+    let notice = $("courseManagementNotice");
+    if (!notice) {
+        notice = document.createElement("div");
+        notice.id = "courseManagementNotice";
+        notice.setAttribute("role", "status");
+        notice.style.cssText = "position:fixed;right:20px;bottom:20px;z-index:99999;max-width:420px;padding:14px 18px;border-radius:10px;color:#fff;background:#245b8f;box-shadow:0 8px 28px #0005";
+        document.body.appendChild(notice);
+    }
+    notice.style.background = type === "error" ? "#b42318" : type === "success" ? "#18794e" : "#245b8f";
+    notice.textContent = message;
+    notice.hidden = false;
+    window.setTimeout(() => { if (notice) notice.hidden = true; }, 5000);
+}
+
+function setupCourseManagement() {
+    $("courseEditorForm")?.addEventListener("submit", async event => {
+        event.preventDefault();
+        const originalCode = $("courseOriginalCode").value.trim();
+        const code = $("courseCode").value.trim().toUpperCase();
+        const name = $("courseName").value.trim();
+        if (!code || !name) {
+            showAdminNotice("Enter both a course code and full course name.", "error");
+            return;
+        }
+        const button = $("saveCourseButton");
+        button.disabled = true;
+        try {
+            const endpoint = originalCode ? `/courses/${encodeURIComponent(originalCode)}` : "/courses";
+            const response = await api(endpoint, {
+                method: originalCode ? "PUT" : "POST",
+                body: JSON.stringify({ code, name })
+            });
+            showAdminNotice(response.message || "Course saved.", "success");
+            resetCourseEditor();
+            await loadCourseCatalog();
+        } catch (error) {
+            showAdminNotice(error.message || "Unable to save course.", "error");
+        } finally {
+            button.disabled = false;
+        }
+    });
+    $("cancelCourseEdit")?.addEventListener("click", resetCourseEditor);
+    $("reloadCoursesButton")?.addEventListener("click", loadCourseCatalog);
+}
+
 /*
 =========================================================
 STUDENTS
@@ -7071,6 +7183,8 @@ document.addEventListener(
         */
 
         setupMeetingEvents();
+        setupCourseManagement();
+        loadCourseCatalog().catch(error => console.warn("Course catalog initialization failed:", error));
 
 
         /*

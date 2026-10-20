@@ -2233,53 +2233,23 @@ async function loadMeetingCourses() {
             );
 
 
-        meetingCoursesCache =
-            response.courses ||
-            [];
-
+        meetingCoursesCache = response.courses || [];
 
         select.innerHTML = `
             <option value="">Select course...</option>
             <option value="__ALL_COURSES__">All Courses — invite every active student</option>
         `;
 
+        meetingCoursesCache.forEach(course => {
+            const value = String(typeof course === "string" ? course : (course?.code || "")).trim();
+            if (!value || course?.active === false) return;
 
-        meetingCoursesCache.forEach(
-            course => {
-
-                const value =
-                    String(
-                        course || ""
-                    ).trim();
-
-
-                if (!value) {
-
-                    return;
-
-                }
-
-
-                const option =
-                    document.createElement(
-                        "option"
-                    );
-
-
-                option.value =
-                    value;
-
-
-                option.textContent =
-                    value;
-
-
-                select.appendChild(
-                    option
-                );
-
-            }
-        );
+            const option = document.createElement("option");
+            option.value = value;
+            const courseName = typeof course === "string" ? "" : String(course?.name || "").trim();
+            option.textContent = courseName ? `${value} — ${courseName}` : value;
+            select.appendChild(option);
+        });
 
 
         console.log(

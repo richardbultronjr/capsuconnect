@@ -4,6 +4,7 @@ const { getDb, withoutPassword, userDisplayName, intId, regexEscape } = require(
 const { authenticateToken, requireFaculty } = require("../middleware/auth");
 const router = express.Router();
 const { saveProfileImage } = require("./profile-image");
+const { getActiveCourses } = require("../services/course-catalog");
 const clean = (v) => String(v ?? "").trim();
 router.use(authenticateToken, requireFaculty);
 async function currentUser(db, id) { return db.collection("users").findOne({ id: intId(id) }, { projection: { _id: 0, password: 0 } }); }
@@ -65,9 +66,11 @@ router.put("/profile", async (req, res) => {
 router.get("/courses", async (req, res) => {
   try {
     const db = await getDb();
-    const docs = await db.collection("users").find({ role: "student", course: { $type: "string", $ne: "" } }, { projection: { course: 1, _id: 0 } }).toArray();
-    const courses = [...new Set(docs.map(x => clean(x.course)).filter(Boolean))].sort((a, b) => a.localeCompare(b));
+    const courses = await getActiveCourses(db);
     return res.json({ success: true, courses });
-  } catch (e) { console.error("FACULTY COURSES ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load courses." }); }
+  } catch (e) {
+    console.error("FACULTY COURSES ERROR:", e);
+    return res.status(500).json({ success: false, message: "Unable to load courses." });
+  }
 });
 module.exports = router;
