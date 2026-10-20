@@ -29,6 +29,7 @@ This is the ONLY meeting Socket.IO implementation.
 
 const jwt = require("jsonwebtoken");
 const { getDb, intId } = require("../database/mongo");
+const { isEmailConfigured, sendMeetingAttendanceConfirmation } = require("../services/email");
 
 const rooms =
     new Map();
@@ -97,6 +98,72 @@ function getUserName(
 
 }
 
+
+
+async function sendAttendanceConfirmationOnce(db, user, meeting) {
+    if (!isEmailConfigured()) {
+        console.info("Attendance confirmation email skipped: configure BREVO_API_KEY and BREVO_FROM_EMAIL.");
+        return;
+    }
+
+    const email = clean(user?.email);
+    if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+        console.warn(`Attendance confirmation skipped: account ${user?.id} has no valid email address.`);
+        return;
+    }
+
+    const participantCollection = db.collection("meeting_participants");
+    const meetingId = Number(meeting.id);
+    const userId = Number(user.id);
+
+    // Atomic claim prevents duplicate confirmations from multiple sockets/reconnects.
+    const claim = await participantCollection.updateOne(
+        {
+            meeting_id: meetingId,
+            user_id: userId,
+            attendance_email_sent_at: { $exists: false },
+            attendance_email_status: { $ne: "sending" }
+        },
+        {
+            $set: {
+                attendance_email_status: "sending",
+                attendance_email_attempted_at: new Date()
+            }
+        }
+    );
+
+    if (!claim.modifiedCount) return;
+
+    try {
+        const result = await sendMeetingAttendanceConfirmation(email, getUserName(user), meeting, {
+            idempotencyKey: `attendance-${meetingId}-${userId}`
+        });
+        await participantCollection.updateOne(
+            { meeting_id: meetingId, user_id: userId },
+            {
+                $set: {
+                    attendance_email_status: "sent",
+                    attendance_email_sent_at: new Date(),
+                    attendance_email_provider_id: result?.messageId || result?.id || null
+                },
+                $unset: { attendance_email_error: "" }
+            }
+        );
+        console.info(`Attendance confirmation email accepted for meeting ${meetingId}, user ${userId}.`);
+    } catch (error) {
+        // A later rejoin can retry if the provider temporarily fails.
+        await participantCollection.updateOne(
+            { meeting_id: meetingId, user_id: userId },
+            {
+                $set: {
+                    attendance_email_status: "failed",
+                    attendance_email_error: String(error.message || "Email provider error").slice(0, 300)
+                }
+            }
+        );
+        console.error(`Attendance confirmation email failed for meeting ${meetingId}, user ${userId}:`, error.message);
+    }
+}
 
 function getUserId(
     user
@@ -532,6 +599,11 @@ function initializeMeetingSocket(
                             { $set: { attendance_status: "joined", joined_at: new Date(), left_at: null } },
                             { upsert: host || role === "admin" }
                         );
+
+                        // Confirm actual attendance only after authentication, authorization, and room join succeed.
+                        void sendAttendanceConfirmationOnce(db, user, meeting).catch(error => {
+                            console.error("ATTENDANCE CONFIRMATION TASK ERROR:", error.message);
+                        });
 
                         socket.emit("meeting:joined", { roomId, participant: publicParticipant(participant), participants: existingParticipants });
                         socket.to(roomId).emit("meeting:user-joined", publicParticipant(participant));

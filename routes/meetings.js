@@ -3,7 +3,7 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { getDb, nextId, intId, withoutPassword, userDisplayName, regexEscape } = require("../database/mongo");
-const { isEmailConfigured, sendMeetingEmail, cancelScheduledEmail } = require("../services/email");
+const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, cancelScheduledEmail } = require("../services/email");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 function requireAuth(req, res, next) {
@@ -42,6 +42,57 @@ async function enrichMeeting(db, meeting) {
   const participants = await db.collection("meeting_participants").find({ meeting_id: Number(meeting.id) }, { projection: { _id: 0 } }).toArray();
   return { ...meeting, host_name: userDisplayName(host), host_username: host?.username || null, participant_count: participants.length };
 }
+
+async function sendAttendanceConfirmationOnce(db, user, meeting) {
+  if (!isEmailConfigured()) {
+    console.info("Attendance confirmation email skipped: configure BREVO_API_KEY and BREVO_FROM_EMAIL.");
+    return;
+  }
+  const email = clean(user?.email);
+  if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    console.warn(`Attendance confirmation skipped: account ${user?.id} has no valid email address.`);
+    return;
+  }
+
+  const collection = db.collection("meeting_participants");
+  const meetingId = Number(meeting.id);
+  const userId = Number(user.id);
+  const claim = await collection.updateOne(
+    {
+      meeting_id: meetingId,
+      user_id: userId,
+      attendance_email_sent_at: { $exists: false },
+      attendance_email_status: { $ne: "sending" }
+    },
+    { $set: { attendance_email_status: "sending", attendance_email_attempted_at: new Date() } }
+  );
+  if (!claim.modifiedCount) return;
+
+  try {
+    const result = await sendMeetingAttendanceConfirmation(email, userDisplayName(user), meeting, {
+      idempotencyKey: `attendance-${meetingId}-${userId}`
+    });
+    await collection.updateOne(
+      { meeting_id: meetingId, user_id: userId },
+      {
+        $set: {
+          attendance_email_status: "sent",
+          attendance_email_sent_at: new Date(),
+          attendance_email_provider_id: result?.messageId || result?.id || null
+        },
+        $unset: { attendance_email_error: "" }
+      }
+    );
+    console.info(`Attendance confirmation email accepted for meeting ${meetingId}, user ${userId}.`);
+  } catch (error) {
+    await collection.updateOne(
+      { meeting_id: meetingId, user_id: userId },
+      { $set: { attendance_email_status: "failed", attendance_email_error: String(error.message || "Email provider error").slice(0, 300) } }
+    );
+    console.error(`Attendance confirmation email failed for meeting ${meetingId}, user ${userId}:`, error.message);
+  }
+}
+
 async function createInvitations(db, meeting, inviteeIds) {
   const ids = [...new Set([Number(meeting.host_id), ...inviteeIds].filter(Number.isFinite))];
   const participants = db.collection("meeting_participants");
@@ -227,6 +278,51 @@ router.get("/room/:roomId", requireAuth, async (req, res) => {
   } catch (error) {
     console.error("GET meeting room ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to load meeting room." });
+  }
+});
+
+router.post("/:id/attendance", requireAuth, async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid meeting ID." });
+
+    const db = await getDb();
+    const meeting = await findMeeting(db, id);
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (["cancelled", "completed"].includes(String(meeting.status || "").toLowerCase())) {
+      return res.status(403).json({ success: false, message: "This meeting is no longer available." });
+    }
+
+    const userId = Number(req.user.id);
+    const host = Number(meeting.host_id) === userId;
+    const admin = isAdmin(req);
+    if (!admin && !host && !(await isInvited(db, meeting, userId))) {
+      return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
+    }
+
+    const user = await db.collection("users").findOne(
+      { id: userId, account_status: "active" },
+      { projection: { _id: 0, password: 0 } }
+    );
+    if (!user) return res.status(401).json({ success: false, message: "Your account is not active." });
+
+    await db.collection("meeting_participants").updateOne(
+      { meeting_id: Number(meeting.id), user_id: userId },
+      {
+        $set: { attendance_status: "joined", joined_at: new Date(), left_at: null },
+        $setOnInsert: { id: await nextId("meeting_participants"), created_at: new Date() }
+      },
+      { upsert: host || admin }
+    );
+
+    void sendAttendanceConfirmationOnce(db, user, meeting).catch(error => {
+      console.error("ATTENDANCE CONFIRMATION TASK ERROR:", error.message);
+    });
+
+    return res.json({ success: true, message: "Attendance recorded." });
+  } catch (error) {
+    console.error("RECORD MEETING ATTENDANCE ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to record meeting attendance." });
   }
 });
 

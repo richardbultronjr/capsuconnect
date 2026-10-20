@@ -488,6 +488,18 @@
       });
 
       await room.connect(credentials.livekitUrl, credentials.token, { autoSubscribe: true });
+
+      // Record attendance only after the participant has actually connected to LiveKit.
+      // Email delivery is handled asynchronously by the authenticated backend.
+      try {
+        await requestJson(`${API_BASE}/meetings/${encodeURIComponent(meeting.id)}/attendance`, {
+          method: "POST",
+          body: JSON.stringify({})
+        });
+      } catch (attendanceError) {
+        console.warn("Meeting attendance confirmation could not be recorded:", attendanceError.message);
+      }
+
       setStatus("Connected", "connected");
       const loading = $("loadingScreen");
       const errorScreen = $("errorScreen");

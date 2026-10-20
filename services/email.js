@@ -143,6 +143,46 @@ async function sendMeetingEmail(email, userName, meeting, eventType, options = {
   return sendEmail({ to: email, ...meetingEmailContent(meeting, eventType, userName), scheduledAt: options.scheduledAt, idempotencyKey: options.idempotencyKey });
 }
 
+
+async function sendMeetingAttendanceConfirmation(email, userName, meeting, options = {}) {
+  const appName = process.env.APP_NAME || "CAPSU Connect";
+  const meetingTitle = String(meeting?.title || "Video meeting");
+  const meetingDate = formatDate(meeting?.start_time || meeting?.scheduled_at || new Date());
+  const subject = `Meeting Attendance Confirmation - ${meetingTitle}`;
+  const text = [
+    "Thank you for attending the video meeting.",
+    "",
+    "This email serves as official confirmation and proof of your attendance for the session. Please retain this message for your personal, academic, or professional records.",
+    "",
+    `Meeting: ${meetingTitle}`,
+    `Session date: ${meetingDate}`,
+    "",
+    "Best regards,",
+    "CapSU Connect Team"
+  ].join("\\n");
+  const html = `
+    <div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:28px;color:#1f2937;border:1px solid #e5e7eb;border-radius:14px">
+      <div style="border-bottom:3px solid #f4c400;padding-bottom:14px;margin-bottom:24px">
+        <h2 style="margin:0;color:#073b82">${escapeHtml(appName)}</h2>
+        <div style="margin-top:5px;color:#64748b;font-size:13px">Official meeting attendance confirmation</div>
+      </div>
+      <p>Thank you for attending the video meeting.</p>
+      <p>This email serves as official confirmation and proof of your attendance for the session. Please retain this message for your personal, academic, or professional records.</p>
+      <div style="margin:22px 0;padding:16px 18px;background:#f8fafc;border:1px solid #e2e8f0;border-radius:10px">
+        <p style="margin:0 0 8px"><strong>Meeting:</strong> ${escapeHtml(meetingTitle)}</p>
+        <p style="margin:0"><strong>Session date:</strong> ${escapeHtml(meetingDate)}</p>
+      </div>
+      <p>Best regards,<br><strong>CapSU Connect Team</strong></p>
+    </div>`;
+  return sendEmail({
+    to: email,
+    subject,
+    text,
+    html,
+    idempotencyKey: options.idempotencyKey
+  });
+}
+
 async function cancelScheduledEmail(emailId) {
   if (!process.env.BREVO_API_KEY || !emailId) return false;
   const response = await fetch(`${BREVO_CANCEL_ENDPOINT}/${encodeURIComponent(emailId)}`, {
@@ -158,4 +198,4 @@ async function cancelScheduledEmail(emailId) {
   throw error;
 }
 
-module.exports = { isEmailConfigured, sendEmail, sendRegistrationOtp, sendMeetingEmail, cancelScheduledEmail, meetingEmailContent, formatDate, escapeHtml };
+module.exports = { isEmailConfigured, sendEmail, sendRegistrationOtp, sendMeetingEmail, sendMeetingAttendanceConfirmation, cancelScheduledEmail, meetingEmailContent, formatDate, escapeHtml };
