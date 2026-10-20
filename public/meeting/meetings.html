@@ -152,9 +152,18 @@
                  VIDEO GRID
             ========================================== -->
 
+            <div id="screenShareStage" class="screen-share-stage hidden" aria-label="Pinned screen share">
+                <div class="screen-share-stage-header">
+                    <span id="screenShareStageLabel">Screen sharing</span>
+                    <span class="screen-share-live-indicator">LIVE</span>
+                </div>
+                <div id="screenShareVideoHost" class="screen-share-video-host"></div>
+            </div>
+
             <div
                 id="videoGrid"
                 class="video-grid"
+                aria-label="Meeting participants"
             >
 
                 <!--

@@ -16,6 +16,8 @@
   let cameraEnabled = false;
   let screenShareEnabled = false;
   const remoteElements = new Map();
+  let pinnedScreenShare = null;
+  let localScreenShareTrack = null;
 
   function getToken() {
     return String(
@@ -96,6 +98,86 @@
     if (hostPanel && (Number(user?.id) === Number(data.host_id) || role === "admin")) hostPanel.classList.remove("hidden");
   }
 
+
+  function isScreenSharePublication(publication) {
+    return Boolean(publication && (
+      publication.source === LivekitClient.Track.Source.ScreenShare ||
+      publication.source === LivekitClient.Track.Source.ScreenShareAudio
+    ));
+  }
+
+  function updateVideoGridLayout() {
+    const grid = $("videoGrid");
+    if (!grid) return;
+    const tiles = [...grid.querySelectorAll(".video-container, .remote-video-container")];
+    const count = Math.max(1, tiles.length);
+    grid.classList.remove("layout-three");
+    if (pinnedScreenShare) {
+      grid.classList.add("screen-share-active");
+      return;
+    }
+    grid.classList.remove("screen-share-active");
+    let columns = 1;
+    if (count === 2) columns = 2;
+    else if (count === 3) columns = 2;
+    else if (count <= 4) columns = 2;
+    else if (count <= 9) columns = 3;
+    else if (count <= 16) columns = 4;
+    else columns = 5;
+    const rows = Math.ceil(count / columns);
+    grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
+    grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
+    if (count === 3) grid.classList.add("layout-three");
+    tiles.forEach(tile => {
+      tile.style.gridColumn = "";
+      tile.style.gridRow = "";
+    });
+    if (count === 3 && tiles[0]) tiles[0].style.gridRow = "span 2";
+  }
+
+  function showPinnedScreenShare(track, participant, isLocal = false) {
+    if (!track) return;
+    const stage = $("screenShareStage");
+    const host = $("screenShareVideoHost");
+    const grid = $("videoGrid");
+    if (!stage || !host || !grid) return;
+
+    const identity = isLocal ? (room?.localParticipant?.identity || "local") : (participant?.identity || "remote");
+    const key = `${identity}:${track.sid || track.mediaStreamTrack?.id || "screen"}`;
+    if (pinnedScreenShare?.key === key) return;
+
+    clearPinnedScreenShare(false);
+    const video = track.attach();
+    video.autoplay = true;
+    video.playsInline = true;
+    video.muted = true;
+    video.className = "pinned-screen-share-video";
+    video.setAttribute("aria-label", `${isLocal ? "Your" : participantLabel(participant) + "'s"} shared screen`);
+    host.replaceChildren(video);
+    const label = $("screenShareStageLabel");
+    if (label) label.textContent = isLocal ? "Your screen is being shared" : `${participantLabel(participant)} is sharing their screen`;
+    stage.classList.remove("hidden");
+    pinnedScreenShare = { key, track, participant, isLocal, video };
+    grid.classList.add("screen-share-active");
+    updateVideoGridLayout();
+    video.play?.().catch(() => {});
+  }
+
+  function clearPinnedScreenShare(updateLayout = true, track = null) {
+    if (!pinnedScreenShare) return;
+    if (track && pinnedScreenShare.track !== track) return;
+    try {
+      pinnedScreenShare.track.detach().forEach(element => {
+        if (element !== $("localVideo")) element.remove();
+      });
+    } catch (_) {}
+    const host = $("screenShareVideoHost");
+    if (host) host.replaceChildren();
+    $("screenShareStage")?.classList.add("hidden");
+    pinnedScreenShare = null;
+    if (updateLayout) updateVideoGridLayout();
+  }
+
   function updateParticipantCount() {
     const count = 1 + (room?.remoteParticipants?.size || 0);
     const el = $("participantCount");
@@ -103,6 +185,7 @@
     const empty = $("emptyMeeting");
     if (empty) empty.classList.toggle("hidden", count > 1);
     renderParticipants();
+    updateVideoGridLayout();
   }
 
   function renderParticipants() {
@@ -196,6 +279,11 @@
   }
 
   function handleTrackSubscribed(track, publication, participant) {
+    if (publication?.source === LivekitClient.Track.Source.ScreenShare) {
+      showPinnedScreenShare(track, participant, false);
+      return;
+    }
+    if (publication?.source === LivekitClient.Track.Source.ScreenShareAudio) return;
     const wrapper = ensureRemoteWrapper(participant);
     const element = track.attach();
     if (track.kind === LivekitClient.Track.Kind.Video) {
@@ -222,6 +310,11 @@
   }
 
   function handleTrackUnsubscribed(track, publication, participant) {
+    if (publication?.source === LivekitClient.Track.Source.ScreenShare) {
+      clearPinnedScreenShare(true, track);
+      return;
+    }
+    if (publication?.source === LivekitClient.Track.Source.ScreenShareAudio) return;
     track.detach().forEach((element) => element.remove());
     const wrapper = remoteElements.get(participant.identity);
     if (wrapper && !wrapper.querySelector("video") && !wrapper.querySelector("audio")) {
@@ -302,6 +395,10 @@
     try {
       await room.localParticipant.setScreenShareEnabled(!screenShareEnabled);
       screenShareEnabled = !screenShareEnabled;
+      if (!screenShareEnabled && localScreenShareTrack) {
+        clearPinnedScreenShare(true, localScreenShareTrack);
+        localScreenShareTrack = null;
+      }
     } catch (error) {
       console.warn("LiveKit screen share error:", error);
       alert("Screen sharing was blocked or is not supported in this browser.");
@@ -474,11 +571,23 @@
       room.on(events.ParticipantConnected, () => { updateParticipantCount(); updateSpeakingIndicators(room?.activeSpeakers || []); });
       room.on(events.ParticipantDisconnected, (participant) => { handleParticipantDisconnected(participant); updateSpeakingIndicators(room?.activeSpeakers || []); });
       room.on(events.LocalTrackPublished, (publication) => {
+        if (publication.source === LivekitClient.Track.Source.ScreenShare && publication.track) {
+          localScreenShareTrack = publication.track;
+          showPinnedScreenShare(publication.track, room.localParticipant, true);
+          return;
+        }
         if (publication.source === LivekitClient.Track.Source.Camera || publication.kind === LivekitClient.Track.Kind.Video) {
           if (publication.source !== LivekitClient.Track.Source.ScreenShare) attachLocalVideo(publication);
         }
       });
       room.on(events.LocalTrackUnpublished, (publication) => {
+        if (publication.source === LivekitClient.Track.Source.ScreenShare) {
+          if (localScreenShareTrack === publication.track || !publication.track) {
+            clearPinnedScreenShare(true, publication.track || null);
+            localScreenShareTrack = null;
+          }
+          return;
+        }
         if (publication.track) publication.track.detach().forEach((element) => {
           if (element.id !== "localVideo") element.remove();
         });
@@ -514,6 +623,7 @@
           if (publication.track && publication.isSubscribed) handleTrackSubscribed(publication.track, publication, participant);
         });
       });
+      updateVideoGridLayout();
 
       // Joining must not fail just because a device is missing or permission is denied.
       try {
