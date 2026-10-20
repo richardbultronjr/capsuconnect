@@ -3634,3 +3634,47 @@ Multi-select
 .conversation-avatar.has-profile-photo,.faculty-avatar.has-profile-photo{overflow:hidden;padding:0}
 .conversation-avatar.has-profile-photo img,.faculty-avatar.has-profile-photo img{width:100%;height:100%;object-fit:cover;border-radius:inherit}
 @media(max-width:600px){.profile-photo-editor{align-items:flex-start;flex-direction:column}.profile-photo-preview{width:88px;height:88px;flex-basis:88px}}
+
+
+/* Refined faculty branding: one university logo in the top bar, no duplicate sidebar logo */
+.cap-su-logo {
+    display: block;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 40px;
+    object-fit: contain;
+    border-radius: 9px;
+    background: transparent;
+}
+.brand-copy {
+    min-width: 0;
+}
+.brand-copy strong {
+    display: block;
+    line-height: 1.2;
+}
+.brand-copy small {
+    display: block;
+    margin-top: 3px;
+    line-height: 1.2;
+}
+.sidebar-head {
+    min-height: 48px;
+    padding: 10px 4px 14px !important;
+    justify-content: space-between;
+}
+.sidebar-section-title strong {
+    display: block;
+    font-size: 14px;
+    letter-spacing: .01em;
+}
+.sidebar-section-title small {
+    display: block;
+    margin-top: 3px;
+    font-size: 11px;
+    color: var(--cap-muted, #9aa6ba);
+}
+@media (max-width: 640px) {
+    .cap-su-logo { width: 36px; height: 36px; flex-basis: 36px; }
+    .topbar { padding-left: 14px; padding-right: 14px; }
+}
