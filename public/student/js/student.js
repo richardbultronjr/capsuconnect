@@ -4245,7 +4245,7 @@ async function createConversation() {
                     body:
                         JSON.stringify({
 
-                            participant_id:
+                            recipient_id:
                                 facultyId,
 
                             message
