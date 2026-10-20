@@ -3354,7 +3354,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
                             <div>
                                 <strong>Conversations</strong>
-                                <small>Your faculty chats</small>
+                                <small>Your conversations</small>
                             </div>
 
                             <button
@@ -3747,20 +3747,32 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
                 <div class="form-group">
 
-                    <label for="facultySelect">
-                        Faculty
+                    <label for="studentRecipientSearch">
+                        Find student
+                    </label>
+
+                    <input
+                        id="studentRecipientSearch"
+                        type="search"
+                        placeholder="Type a student name or ID..."
+                        autocomplete="off"
+                        aria-controls="facultySelect"
+                    >
+
+                    <label for="facultySelect" style="margin-top:10px">
+                        Student recipient
                     </label>
 
                     <select
                         id="facultySelect"
                         required
                     >
-
-                        <option value="">
-                            Select faculty...
-                        </option>
-
+                        <option value="">Search by name or ID to see students</option>
                     </select>
+
+                    <small id="studentRecipientSearchStatus" class="form-help" role="status" aria-live="polite">
+                        Enter a name or student ID to find a recipient.
+                    </small>
 
                 </div>
 
