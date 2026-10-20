@@ -1651,6 +1651,126 @@ OPEN ANNOUNCEMENT MODAL
 
 */
 
+
+let announcementRecipientsCache = [];
+let announcementCoursesCache = [];
+let announcementSelectedParticipantIds = new Set();
+
+function announcementParticipantName(user) {
+    const fullName = [user.first_name, user.last_name].filter(Boolean).join(" ").trim();
+    return fullName || user.full_name || user.name || user.username || user.email || `User ${user.id}`;
+}
+
+function updateAnnouncementAudienceVisibility() {
+    const audience = getValue("announcementAudience") || "all";
+    const courseGroup = document.getElementById("announcementCourseGroup");
+    const participantsGroup = document.getElementById("announcementParticipantsGroup");
+    if (courseGroup) courseGroup.hidden = audience !== "students";
+    if (participantsGroup) participantsGroup.hidden = audience !== "selected";
+    if (audience === "selected" && !announcementRecipientsCache.length) {
+        loadAnnouncementRecipients();
+    }
+}
+
+async function loadAnnouncementCourses(selectedCourse = "__ALL_COURSES__") {
+    const select = document.getElementById("announcementTargetCourse");
+    if (!select) return;
+    try {
+        const response = await api("/faculty/courses");
+        announcementCoursesCache = Array.isArray(response?.courses) ? response.courses : [];
+        select.replaceChildren();
+        const all = document.createElement("option");
+        all.value = "__ALL_COURSES__";
+        all.textContent = "All Courses";
+        select.appendChild(all);
+        announcementCoursesCache.forEach(course => {
+            const code = String(typeof course === "string" ? course : (course?.code || "")).trim();
+            if (!code || (typeof course === "object" && course?.active === false)) return;
+            const name = typeof course === "string" ? "" : String(course?.name || "").trim();
+            const option = document.createElement("option");
+            option.value = code;
+            option.textContent = name ? `${code} — ${name}` : code;
+            select.appendChild(option);
+        });
+        select.value = selectedCourse || "__ALL_COURSES__";
+        if (!select.value) select.value = "__ALL_COURSES__";
+    } catch (error) {
+        console.error("ANNOUNCEMENT COURSES ERROR:", error);
+        select.innerHTML = '<option value="__ALL_COURSES__">All Courses</option>';
+        showToast(error.message || "Unable to load course list.", "error");
+    }
+}
+
+async function loadAnnouncementRecipients(search = "") {
+    const list = document.getElementById("announcementParticipantList");
+    if (list) list.innerHTML = "<small>Loading participants...</small>";
+    try {
+        const query = search.trim();
+        const response = await api(`/announcements/recipients${query ? `?search=${encodeURIComponent(query)}` : ""}`);
+        announcementRecipientsCache = Array.isArray(response?.users) ? response.users : [];
+        renderAnnouncementRecipients();
+    } catch (error) {
+        console.error("ANNOUNCEMENT RECIPIENTS ERROR:", error);
+        if (list) list.innerHTML = "<small>Unable to load participants. Please try again.</small>";
+        showToast(error.message || "Unable to load participants.", "error");
+    }
+}
+
+function renderAnnouncementRecipients() {
+    const list = document.getElementById("announcementParticipantList");
+    if (!list) return;
+    list.replaceChildren();
+    if (!announcementRecipientsCache.length) {
+        list.innerHTML = "<small>No active participants found.</small>";
+        updateAnnouncementParticipantCount();
+        return;
+    }
+    announcementRecipientsCache.forEach(user => {
+        const id = Number(user.id);
+        const label = document.createElement("label");
+        label.className = "announcement-participant-option";
+        const checkbox = document.createElement("input");
+        checkbox.type = "checkbox";
+        checkbox.value = String(id);
+        checkbox.checked = announcementSelectedParticipantIds.has(id);
+        checkbox.addEventListener("change", () => {
+            if (checkbox.checked) announcementSelectedParticipantIds.add(id);
+            else announcementSelectedParticipantIds.delete(id);
+            updateAnnouncementParticipantCount();
+        });
+        const details = document.createElement("span");
+        details.className = "announcement-participant-details";
+        const name = document.createElement("strong");
+        name.textContent = announcementParticipantName(user);
+        const metadata = document.createElement("small");
+        metadata.textContent = [user.role, user.course || user.department, user.email].filter(Boolean).join(" · ");
+        details.append(name, metadata);
+        label.append(checkbox, details);
+        list.appendChild(label);
+    });
+    updateAnnouncementParticipantCount();
+}
+
+function updateAnnouncementParticipantCount() {
+    const count = document.getElementById("announcementParticipantCount");
+    if (count) count.textContent = `${announcementSelectedParticipantIds.size} participant${announcementSelectedParticipantIds.size === 1 ? "" : "s"} selected`;
+}
+
+function setupAnnouncementAudience() {
+    const audience = document.getElementById("announcementAudience");
+    if (!audience || audience.dataset.bound === "true") return;
+    audience.dataset.bound = "true";
+    audience.addEventListener("change", updateAnnouncementAudienceVisibility);
+    const search = document.getElementById("announcementParticipantSearch");
+    let searchTimeout;
+    search?.addEventListener("input", () => {
+        clearTimeout(searchTimeout);
+        searchTimeout = setTimeout(() => loadAnnouncementRecipients(search.value), 250);
+    });
+    loadAnnouncementCourses();
+    updateAnnouncementAudienceVisibility();
+}
+
 function openAnnouncementModal() {
 
 editingAnnouncementId =
@@ -1664,11 +1784,16 @@ const form =
 
 
 if (form) {
-
     form.reset();
-
 }
 
+announcementSelectedParticipantIds = new Set();
+const audienceSelect = document.getElementById("announcementAudience");
+if (audienceSelect) audienceSelect.value = "all";
+const participantSearch = document.getElementById("announcementParticipantSearch");
+if (participantSearch) participantSearch.value = "";
+updateAnnouncementAudienceVisibility();
+loadAnnouncementCourses("__ALL_COURSES__");
 
 setValue(
     "announcementId",
@@ -1725,7 +1850,7 @@ EDIT ANNOUNCEMENT
 
 */
 
-function editAnnouncement(id) {
+async function editAnnouncement(id) {
 
 const announcement =
     announcementsCache.find(
@@ -1810,6 +1935,14 @@ setValue(
     "normal"
 );
 
+const audienceSelect = document.getElementById("announcementAudience");
+if (audienceSelect) audienceSelect.value = announcement.audience || "all";
+announcementSelectedParticipantIds = new Set((announcement.participant_ids || []).map(Number));
+updateAnnouncementAudienceVisibility();
+loadAnnouncementCourses(announcement.target_course || "__ALL_COURSES__");
+if ((announcement.audience || "all") === "selected") {
+    await loadAnnouncementRecipients(document.getElementById("announcementParticipantSearch")?.value || "");
+}
 
 const published =
     document.getElementById(
@@ -1924,17 +2057,23 @@ if (!content) {
 }
 
 
+const audience = getValue("announcementAudience") || "all";
+const targetCourse = getValue("announcementTargetCourse") || "__ALL_COURSES__";
+const participantIds = Array.from(announcementSelectedParticipantIds);
+
+if (audience === "selected" && participantIds.length === 0) {
+    showToast("Select at least one participant.", "error");
+    return;
+}
+
 const payload = {
-
     title,
-
     content,
-
     priority,
-
-    is_published:
-        published
-
+    is_published: published,
+    audience,
+    target_course: audience === "students" ? targetCourse : null,
+    participant_ids: audience === "selected" ? participantIds : []
 };
 
 
@@ -6471,6 +6610,8 @@ ANNOUNCEMENT FORM
 */
 
 function setupAnnouncementForm() {
+
+setupAnnouncementAudience();
 
 const form =
     document.getElementById(

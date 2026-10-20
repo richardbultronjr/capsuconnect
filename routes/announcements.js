@@ -8,6 +8,34 @@ const clean = (v) => String(v ?? "").trim();
 const roleOf = (req) => String(req.user?.role || "").toLowerCase();
 const canManage = (req, doc) => roleOf(req) === "admin" || (roleOf(req) === "faculty" && Number(doc?.author_id) === Number(req.user.id));
 
+function normalizeAudience(value) {
+  const audience = clean(value || "all").toLowerCase();
+  return ["all", "students", "faculty_staff", "selected"].includes(audience) ? audience : null;
+}
+
+async function canReceiveAnnouncement(db, user, doc) {
+  const role = roleOf({ user });
+  if (role === "admin") return true;
+  if (Number(doc.author_id) === Number(user.id)) return true;
+
+  const audience = normalizeAudience(doc.audience || "all") || "all";
+  const userId = Number(user.id);
+  if (audience === "selected") {
+    return Array.isArray(doc.participant_ids) && doc.participant_ids.some(id => Number(id) === userId);
+  }
+  if (audience === "faculty_staff") {
+    return ["faculty", "staff", "admin"].includes(role);
+  }
+  if (audience === "students") {
+    if (role !== "student") return false;
+    const targetCourse = clean(doc.target_course || "__ALL_COURSES__");
+    if (!targetCourse || targetCourse === "__ALL_COURSES__" || targetCourse.toLowerCase() === "all courses") return true;
+    const freshUser = await db.collection("users").findOne({ id: userId }, { projection: { course: 1, _id: 0 } });
+    return clean(freshUser?.course).toLowerCase() === targetCourse.toLowerCase();
+  }
+  return ["student", "faculty", "staff", "admin"].includes(role);
+}
+
 async function populateAuthor(db, announcement) {
   if (!announcement) return null;
   const user = await db.collection("users").findOne({ id: Number(announcement.author_id) }, { projection: { _id: 0, password: 0 } });
@@ -17,13 +45,45 @@ async function populateAuthor(db, announcement) {
 router.get("/", async (req, res) => {
   try {
     const db = await getDb();
-    const query = roleOf(req) === "admin" || roleOf(req) === "faculty" ? {} : { is_published: { $in: [1, true] } };
+    const query = roleOf(req) === "admin" || roleOf(req) === "faculty"
+      ? {}
+      : { is_published: { $in: [1, true] } };
     const docs = await db.collection("announcements").find(query, { projection: { _id: 0 } }).sort({ created_at: -1 }).toArray();
-    const announcements = await Promise.all(docs.map(doc => populateAuthor(db, doc)));
+    const user = await db.collection("users").findOne({ id: Number(req.user.id) }, { projection: { _id: 0, password: 0 } }) || req.user;
+    const visibleDocs = [];
+    for (const doc of docs) {
+      if (await canReceiveAnnouncement(db, user, doc)) visibleDocs.push(doc);
+    }
+    const announcements = await Promise.all(visibleDocs.map(doc => populateAuthor(db, doc)));
     return res.json({ success: true, announcements });
   } catch (error) {
     console.error("GET /api/announcements ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to load announcements." });
+  }
+});
+
+router.get("/recipients", async (req, res) => {
+  try {
+    if (!["admin", "faculty"].includes(roleOf(req))) {
+      return res.status(403).json({ success: false, message: "Only faculty and administrators can search participants." });
+    }
+    const db = await getDb();
+    const search = clean(req.query.search);
+    const query = {
+      account_status: "active",
+      role: { $in: ["student", "faculty", "staff", "admin"] }
+    };
+    if (search) {
+      const rx = new RegExp(regexEscape(search), "i");
+      query.$or = ["first_name", "last_name", "full_name", "username", "email", "role", "course", "department"].map(key => ({ [key]: rx }));
+    }
+    const users = await db.collection("users")
+      .find(query, { projection: { _id: 0, id: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, email: 1, role: 1, course: 1, department: 1 } })
+      .sort({ first_name: 1, last_name: 1 }).limit(500).toArray();
+    return res.json({ success: true, users });
+  } catch (error) {
+    console.error("GET ANNOUNCEMENT RECIPIENTS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load announcement participants." });
   }
 });
 
@@ -49,13 +109,26 @@ router.post("/", async (req, res) => {
     const title = clean(req.body?.title);
     const content = clean(req.body?.content);
     const priority = clean(req.body?.priority || "normal").toLowerCase();
+    const audience = normalizeAudience(req.body?.audience || "all");
+    const target_course = clean(req.body?.target_course || "__ALL_COURSES__");
+    const participant_ids = Array.isArray(req.body?.participant_ids)
+      ? [...new Set(req.body.participant_ids.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))]
+      : [];
     const is_published = req.body?.is_published === undefined ? 1 : (req.body.is_published === true || Number(req.body.is_published) === 1 ? 1 : 0);
+    if (!audience) return res.status(400).json({ success: false, message: "Choose a valid announcement audience." });
+    if (audience === "selected" && !participant_ids.length) return res.status(400).json({ success: false, message: "Select at least one participant." });
     if (!title) return res.status(400).json({ success: false, message: "Announcement title is required." });
     if (title.length > 255) return res.status(400).json({ success: false, message: "Announcement title must not exceed 255 characters." });
     if (!content) return res.status(400).json({ success: false, message: "Announcement content is required." });
     const db = await getDb();
     const now = new Date();
-    const doc = { id: await nextId("announcements"), title, content, author_id: Number(req.user.id), priority, is_published, created_at: now, updated_at: now };
+    const doc = {
+      id: await nextId("announcements"), title, content, author_id: Number(req.user.id),
+      priority, is_published, audience,
+      target_course: audience === "students" ? target_course : null,
+      participant_ids: audience === "selected" ? participant_ids : [],
+      created_at: now, updated_at: now
+    };
     for (const key of ["category", "audience", "attachment_url", "image_url", "expires_at"]) if (req.body?.[key] !== undefined) doc[key] = req.body[key];
     await db.collection("announcements").insertOne(doc);
     return res.status(201).json({ success: true, message: "Announcement created successfully.", announcement: await populateAuthor(db, doc) });
@@ -73,9 +146,23 @@ router.put("/:id", async (req, res) => {
     const current = await db.collection("announcements").findOne({ id });
     if (!current) return res.status(404).json({ success: false, message: "Announcement not found." });
     if (!canManage(req, current)) return res.status(403).json({ success: false, message: "You cannot update this announcement." });
-    const allowed = ["title", "content", "priority", "is_published", "category", "audience", "attachment_url", "image_url", "expires_at"];
+    const allowed = ["title", "content", "priority", "is_published", "category", "audience", "target_course", "participant_ids", "attachment_url", "image_url", "expires_at"];
     const set = { updated_at: new Date() };
-    for (const key of allowed) if (req.body?.[key] !== undefined) set[key] = key === "is_published" ? (req.body[key] === true || Number(req.body[key]) === 1 ? 1 : 0) : req.body[key];
+    for (const key of allowed) {
+      if (req.body?.[key] === undefined) continue;
+      if (key === "is_published") set[key] = req.body[key] === true || Number(req.body[key]) === 1 ? 1 : 0;
+      else if (key === "audience") {
+        const audience = normalizeAudience(req.body[key]);
+        if (!audience) return res.status(400).json({ success: false, message: "Choose a valid announcement audience." });
+        set[key] = audience;
+      } else if (key === "participant_ids") {
+        if (!Array.isArray(req.body[key])) return res.status(400).json({ success: false, message: "Participant selection is invalid." });
+        set[key] = [...new Set(req.body[key].map(Number).filter(id => Number.isSafeInteger(id) && id > 0))];
+      } else set[key] = req.body[key];
+    }
+    if ((set.audience || current.audience) === "selected" && !((set.participant_ids || current.participant_ids || []).length)) {
+      return res.status(400).json({ success: false, message: "Select at least one participant." });
+    }
     if (set.title !== undefined && !clean(set.title)) return res.status(400).json({ success: false, message: "Announcement title is required." });
     if (set.content !== undefined && !clean(set.content)) return res.status(400).json({ success: false, message: "Announcement content is required." });
     await db.collection("announcements").updateOne({ id }, { $set: set });

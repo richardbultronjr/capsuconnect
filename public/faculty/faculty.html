@@ -1308,6 +1308,33 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
 
 
+                <div class="announcement-audience-settings">
+                    <label for="announcementAudience">Send announcement to</label>
+                    <select id="announcementAudience" name="audience">
+                        <option value="all">All — students, faculty &amp; staff</option>
+                        <option value="students">Students — choose course</option>
+                        <option value="faculty_staff">Faculty &amp; staff only</option>
+                        <option value="selected">Select participants</option>
+                    </select>
+
+                    <div id="announcementCourseGroup" class="announcement-audience-subgroup" hidden>
+                        <label for="announcementTargetCourse">Student course</label>
+                        <select id="announcementTargetCourse" name="target_course">
+                            <option value="__ALL_COURSES__">All courses</option>
+                        </select>
+                        <small>Choose All Courses or target students in one course.</small>
+                    </div>
+
+                    <div id="announcementParticipantsGroup" class="announcement-audience-subgroup" hidden>
+                        <label for="announcementParticipantSearch">Select participants</label>
+                        <input id="announcementParticipantSearch" type="search" placeholder="Search by name, email, role, or course..." autocomplete="off">
+                        <div id="announcementParticipantList" class="announcement-participant-list" aria-live="polite">
+                            <small>Loading participants...</small>
+                        </div>
+                        <small id="announcementParticipantCount">0 participants selected</small>
+                    </div>
+                </div>
+
                 <label>
 
                     Priority
