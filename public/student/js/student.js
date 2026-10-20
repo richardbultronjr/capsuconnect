@@ -4471,9 +4471,17 @@ async function loadProfile() {
 
 
 function profileImageUrl(value) {
-    if (!value || typeof value !== "string" || !value.startsWith("/assets/")) return "";
-    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0];
-    const imageUrl = value.startsWith("http://") || value.startsWith("https://") ? value : `${apiOrigin}${value}`;
+    if (!value || typeof value !== "string") return "";
+    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0].replace(/\/$/, "");
+    let imageUrl = "";
+    if (/^https?:\/\//i.test(value)) {
+        imageUrl = value;
+    } else if (value.startsWith("/assets/")) {
+        // Profile images and the placeholder are served by the API's public/assets directory.
+        imageUrl = `${apiOrigin}${value}`;
+    } else {
+        return "";
+    }
     return `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}v=${Date.now()}`;
 }
 
@@ -4482,7 +4490,12 @@ function setAvatarElement(id, fallbackText, avatarPath) {
     if (!element) return;
     const url = profileImageUrl(avatarPath);
     if (id === "profilePhotoPreview") {
-        element.src = url || "/assets/profile-placeholder.svg";
+        const fallbackUrl = profileImageUrl("/assets/profile-placeholder.svg");
+        element.onerror = () => {
+            element.onerror = null;
+            element.src = fallbackUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104' viewBox='0 0 104 104'%3E%3Crect width='104' height='104' rx='52' fill='%23e9eef5'/%3E%3Ctext x='52' y='61' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%231f5b9b'%3E%3F%3C/text%3E%3C/svg%3E";
+        };
+        element.src = url || fallbackUrl;
         return;
     }
     if (!url) {
