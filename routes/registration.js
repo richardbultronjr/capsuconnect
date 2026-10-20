@@ -75,6 +75,18 @@ async function saveSchoolIdImage(image, studentId, side) {
   };
 }
 
+async function isEmailDomainAllowed(db, email) {
+  const at = String(email || "").lastIndexOf("@");
+  const domain = at >= 0 ? String(email).slice(at + 1).toLowerCase() : "";
+  if (!domain) return { allowed: false, configured: true };
+  const collection = db.collection("email_domains");
+  const configuredCount = await collection.countDocuments({});
+  // Preserve current behavior until an administrator configures the allowlist.
+  if (configuredCount === 0) return { allowed: true, configured: false };
+  const entry = await collection.findOne({ domain });
+  return { allowed: Boolean(entry && (entry.is_allowed === 1 || entry.is_allowed === true)), configured: true };
+}
+
 async function emailAvailable(db, email) {
   const user = await db.collection("users").findOne({ email });
   if (!user || user.account_status === "rejected") return { available: true, existing: user || null };
@@ -94,6 +106,8 @@ router.post("/check-email", async (req, res) => {
     if (!email) return res.status(400).json({ success: false, message: "Email address is required." });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: "Invalid email address." });
     const db = await getDb();
+    const domainStatus = await isEmailDomainAllowed(db, email);
+    if (!domainStatus.allowed) return res.status(403).json({ success: false, message: "This email domain is not approved for CAPSU Connect registration. Please use an approved school email address." });
     const result = await emailAvailable(db, email);
     if (!result.available) return res.status(409).json({ success: false, message: result.message });
     return res.json({ success: true, available: true, message: "Email is available." });
@@ -113,6 +127,8 @@ router.post("/send-otp", async (req, res) => {
     }
 
     const db = await getDb();
+    const domainStatus = await isEmailDomainAllowed(db, email);
+    if (!domainStatus.allowed) return res.status(403).json({ success: false, message: "This email domain is not approved for CAPSU Connect registration. Please use an approved school email address." });
     const availability = await emailAvailable(db, email);
     if (!availability.available) return res.status(409).json({ success: false, message: availability.message });
 
@@ -253,6 +269,8 @@ router.post("/register", async (req, res) => {
     if (password.length < 8) return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." });
 
     const db = await getDb();
+    const domainStatus = await isEmailDomainAllowed(db, email);
+    if (!domainStatus.allowed) return res.status(403).json({ success: false, message: "This email domain is not approved for CAPSU Connect registration. Please use an approved school email address." });
     const verification = await db.collection("registration_otps").findOne({
       email,
       verifiedAt: { $type: "date" },

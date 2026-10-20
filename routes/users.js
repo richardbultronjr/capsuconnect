@@ -151,7 +151,14 @@ router.put("/:id/role", async (req, res) => {
     const role = clean(req.body?.role).toLowerCase();
     if (!id) return res.status(400).json({ success: false, message: "Invalid user ID." });
     if (!ALLOWED_ROLES.includes(role)) return res.status(400).json({ success: false, message: "Invalid role. Allowed roles: student, faculty, admin." });
+    if (Number(req.user?.id) === id) return res.status(400).json({ success: false, message: "You cannot change your own role." });
     const db = await getDb();
+    const target = await db.collection("users").findOne({ id }, { projection: { role: 1, _id: 0 } });
+    if (!target) return res.status(404).json({ success: false, message: "User not found." });
+    if (target.role === "admin" && role !== "admin") {
+      const adminCount = await db.collection("users").countDocuments({ role: "admin" });
+      if (adminCount <= 1) return res.status(400).json({ success: false, message: "You cannot remove the last administrator." });
+    }
     const result = await db.collection("users").updateOne({ id }, { $set: { role, updated_at: new Date() } });
     if (!result.matchedCount) return res.status(404).json({ success: false, message: "User not found." });
     return res.json({ success: true, message: "User role updated successfully.", role });
