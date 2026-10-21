@@ -1274,6 +1274,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
 
       <!--  <button
+        <button
             class="nav-item"
             data-section="guests"
             type="button"
@@ -1282,6 +1283,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             <span>♙</span>
             Guest Access
         </button>-->
+        </button>
 
 
         <button
@@ -1306,7 +1308,6 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         </button>
 
 
-       <!-- <button
             class="nav-item"
             data-section="email-lists"
             type="button"
@@ -1314,7 +1315,6 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         >
             <span>✉</span>
             Email Lists
-        </button>-->
 
 
         <button
@@ -2243,6 +2243,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         <th>Email</th>
                         <th>Role</th>
                         <th>Department</th>
+                        <th>Student ID Photos</th>
                         <th>Registered</th>
                         <th>Actions</th>
 
@@ -2264,6 +2265,40 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 </section>
 
 
+
+<!-- Student school-ID photo review modal -->
+<div id="studentIdReviewModal" class="id-review-overlay" hidden role="dialog" aria-modal="true" aria-labelledby="studentIdReviewTitle">
+    <div class="id-review-dialog">
+        <div class="id-review-header">
+            <div>
+                <h2 id="studentIdReviewTitle">Student ID verification</h2>
+                <p id="studentIdReviewStudent"></p>
+            </div>
+            <button type="button" class="btn light" onclick="closeStudentIdReview()" aria-label="Close ID review">✕</button>
+        </div>
+        <div class="id-review-images">
+            <section class="id-review-image-card">
+                <h3>Front of school ID</h3>
+                <a id="studentIdFrontOpen" href="#" target="_blank" rel="noopener noreferrer">
+                    <img id="studentIdFrontImage" alt="Front of student's school ID" />
+                </a>
+                <p id="studentIdFrontMissing" hidden>Front photo not uploaded.</p>
+                <a id="studentIdFrontLink" href="#" target="_blank" rel="noopener noreferrer">Open full-size image</a>
+            </section>
+            <section class="id-review-image-card">
+                <h3>Back of school ID</h3>
+                <a id="studentIdBackOpen" href="#" target="_blank" rel="noopener noreferrer">
+                    <img id="studentIdBackImage" alt="Back of student's school ID" />
+                </a>
+                <p id="studentIdBackMissing" hidden>Back photo not uploaded.</p>
+                <a id="studentIdBackLink" href="#" target="_blank" rel="noopener noreferrer">Open full-size image</a>
+            </section>
+        </div>
+        <div class="id-review-footer">
+            <button type="button" class="btn light" onclick="closeStudentIdReview()">Close</button>
+        </div>
+    </div>
+</div>
 
 <!-- =====================================================
      ACCOUNT MANAGEMENT
@@ -2558,6 +2593,29 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 #roles .role-action-link{display:flex;align-items:center;justify-content:space-between;gap:14px;width:100%;text-align:left;padding:8px 10px;border:1px solid var(--border);border-radius:8px;background:rgba(255,255,255,.035);color:inherit;font:inherit;cursor:pointer;transition:background .15s,border-color .15s}
 #roles .role-action-link:hover{background:rgba(212,175,55,.12);border-color:#c8a84e}
 #roles .role-action-link span{color:#c8a84e;font-weight:800}
+
+/* Student ID verification preview */
+.id-review-overlay { position:fixed; inset:0; z-index:2000; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(0,0,0,.72); }
+.id-review-overlay[hidden] { display:none !important; }
+.id-review-dialog { width:min(980px,100%); max-height:calc(100dvh - 40px); overflow:auto; border:1px solid #30394a; border-radius:16px; background:#101622; color:#f3f4f6; box-shadow:0 24px 80px rgba(0,0,0,.45); padding:20px; }
+.id-review-header { display:flex; justify-content:space-between; align-items:flex-start; gap:14px; border-bottom:1px solid #30394a; padding-bottom:14px; margin-bottom:16px; }
+.id-review-header h2 { margin:0 0 5px; font-size:20px; }
+.id-review-header p { margin:0; color:#a8b3c5; font-size:13px; }
+.id-review-images { display:grid; grid-template-columns:repeat(2,minmax(0,1fr)); gap:16px; }
+.id-review-image-card { min-width:0; border:1px solid #30394a; border-radius:12px; padding:12px; background:#151c29; }
+.id-review-image-card h3 { margin:0 0 10px; font-size:14px; }
+.id-review-image-card img { display:block; width:100%; height:clamp(180px,35vh,360px); object-fit:contain; border-radius:8px; background:#080b11; }
+.id-review-image-card a { color:#e7c76e; }
+.id-review-image-card p { color:#fca5a5; }
+.id-review-image-card > a:last-child { display:inline-block; margin-top:10px; font-size:13px; }
+.id-review-footer { display:flex; justify-content:flex-end; margin-top:16px; padding-top:14px; border-top:1px solid #30394a; }
+.id-review-button { white-space:nowrap; }
+@media (max-width:640px) {
+  .id-review-overlay { padding:8px; }
+  .id-review-dialog { padding:12px; max-height:calc(100dvh - 16px); }
+  .id-review-images { grid-template-columns:minmax(0,1fr); }
+  .id-review-image-card img { height:220px; }
+}
 </style>
 
     <div class="page-title">

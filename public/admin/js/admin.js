@@ -11,6 +11,7 @@ const API_BASE = "https://capsuconnect-api.onrender.com/api";
 
 let currentUser = null;
 let adminMeetings = [];
+let pendingApprovalUsers = [];
 
 
 /*
@@ -4682,7 +4683,7 @@ async function loadApprovals() {
 
     table.innerHTML =
         emptyRow(
-            7,
+            8,
             "Loading approvals..."
         );
 
@@ -4700,6 +4701,7 @@ async function loadApprovals() {
             response.data ||
             [];
 
+        pendingApprovalUsers = users;
 
         if (!users.length) {
 
@@ -4757,6 +4759,14 @@ async function loadApprovals() {
                                         user.department ||
                                         "-"
                                     )}
+                                </td>
+
+                                <td>
+                                    ${
+                                        user.role === "student"
+                                            ? `<button type="button" class="btn light id-review-button" onclick="viewStudentIdPhotos(${id})">View ID photos</button>`
+                                            : `<span class="muted">Not required</span>`
+                                    }
                                 </td>
 
                                 <td>
@@ -4818,6 +4828,71 @@ async function loadApprovals() {
 
 }
 
+
+
+function studentIdImageUrl(photo) {
+    if (!photo || typeof photo.path !== "string" || !photo.path.startsWith("/assets/")) return "";
+    const origin = API_BASE.replace(/\/api\/?$/, "");
+    return `${origin}${photo.path}`;
+}
+
+function viewStudentIdPhotos(userId) {
+    const user = pendingApprovalUsers.find(item => Number(item.id) === Number(userId));
+    if (!user) {
+        alert("Student registration details could not be found. Refresh the approvals list and try again.");
+        return;
+    }
+
+    const modal = $("studentIdReviewModal");
+    if (!modal) return;
+    const front = user.school_id_photos?.front;
+    const back = user.school_id_photos?.back;
+    const studentName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `Student ${user.id}`;
+    $("studentIdReviewStudent").textContent = `${studentName} · Student ID: ${user.student_id || "Not provided"} · ${user.course || ""}`.trim();
+
+    const setPhoto = (side, photo) => {
+        const image = $(`studentId${side}Image`);
+        const open = $(`studentId${side}Open`);
+        const link = $(`studentId${side}Link`);
+        const missing = $(`studentId${side}Missing`);
+        const url = studentIdImageUrl(photo);
+        image.hidden = !url;
+        open.hidden = !url;
+        link.hidden = !url;
+        missing.hidden = Boolean(url);
+        if (url) {
+            image.onerror = () => {
+                image.hidden = true;
+                open.hidden = true;
+                link.hidden = true;
+                missing.hidden = false;
+                missing.textContent = "Unable to load this photo. Check that the uploaded file exists on the API server.";
+            };
+            image.src = url;
+            open.href = url;
+            link.href = url;
+        } else {
+            image.removeAttribute("src");
+            open.removeAttribute("href");
+            link.removeAttribute("href");
+            missing.textContent = "Photo not uploaded.";
+        }
+    };
+    setPhoto("Front", front);
+    setPhoto("Back", back);
+    modal.hidden = false;
+    document.body.style.overflow = "hidden";
+}
+
+function closeStudentIdReview() {
+    const modal = $("studentIdReviewModal");
+    if (modal) modal.hidden = true;
+    document.body.style.overflow = "";
+}
+
+document.addEventListener("keydown", event => {
+    if (event.key === "Escape" && !$("studentIdReviewModal")?.hidden) closeStudentIdReview();
+});
 
 window.loadApprovals =
     loadApprovals;
