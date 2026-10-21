@@ -3087,3 +3087,46 @@ button:disabled {
     .profile-photo-editor { align-items: flex-start; flex-direction: column; }
     .profile-form .form-grid { grid-template-columns: minmax(0, 1fr); }
 }
+
+
+/* Mobile UI refinement: Student Portal */
+@media (max-width: 900px) {
+  .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 1200 !important;
+    width: min(300px, 86vw) !important;
+    max-width: 86vw !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    box-shadow: 18px 0 44px rgba(0,0,0,.35);
+  }
+  .sidebar.open, .sidebar.active, .sidebar.is-open { transform: translateX(0); }
+  .main { width: 100% !important; min-width: 0 !important; margin-left: 0 !important; }
+  .mobile-menu, .mobile-close { display: inline-flex !important; }
+  .topbar { gap: 8px; padding: 10px 12px; }
+  .topbar-user-info { max-width: 36vw; overflow: hidden; }
+  .topbar-user-info strong, .topbar-user-info span { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .content, .section, .page-content { min-width: 0; }
+  .dashboard-grid, .stats-grid, .stat-grid, .card-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .table-wrap, .table-container { max-width: 100%; overflow-x: auto; }
+  table { min-width: 600px; }
+}
+@media (max-width: 600px) {
+  .topbar { padding: 8px 10px; }
+  .topbar h1 { font-size: 19px; }
+  .topbar-user { max-width: 44vw; }
+  .topbar-user-info { display: none; }
+  .main { padding: 12px 10px !important; }
+  .page-header { align-items: flex-start; flex-direction: column; gap: 8px; }
+  .dashboard-grid, .stats-grid, .stat-grid, .card-grid, .profile-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .profile-main-column { width: 100%; min-width: 0; }
+  .profile-form .form-grid, .form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .profile-photo-editor { flex-wrap: wrap; }
+  input, select, textarea, button { max-width: 100%; }
+  .modal, .modal-content, .dialog { width: calc(100vw - 20px) !important; max-width: calc(100vw - 20px); max-height: calc(100dvh - 20px); overflow-y: auto; }
+  .modal-actions, .form-actions { flex-wrap: wrap; }
+  .conversation-layout { grid-template-columns: minmax(0, 1fr) !important; }
+}

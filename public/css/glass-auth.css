@@ -255,3 +255,14 @@ button:disabled { cursor: not-allowed; opacity: .62; transform: none !important;
   .button-row { align-items: stretch; }
 }
 @media (prefers-reduced-motion: reduce) { *, *::before, *::after { scroll-behavior: auto !important; animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+
+/* Shared mobile overflow and form usability safeguards */
+@media (max-width: 600px) {
+  html, body { max-width: 100%; overflow-x: hidden; }
+  img, video, canvas, iframe { max-width: 100%; }
+  input, select, textarea, button { max-width: 100%; }
+  .container, .content, .main, .auth-card, .login-card, .register-card { min-width: 0; }
+  .auth-card, .login-card, .register-card { width: calc(100% - 24px); margin-left: auto; margin-right: auto; }
+  .form-row, .form-grid, .button-row, .actions { flex-wrap: wrap; }
+}

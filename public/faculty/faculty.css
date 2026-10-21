@@ -3734,3 +3734,47 @@ Multi-select
 .announcement-participant-details { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
 .announcement-participant-details strong { font-size: 13px; overflow-wrap: anywhere; }
 .announcement-participant-details small { font-size: 11px; }
+
+
+/* Mobile UI refinement: Faculty Portal */
+@media (max-width: 900px) {
+  .layout { grid-template-columns: minmax(0, 1fr) !important; }
+  .sidebar {
+    position: fixed !important;
+    inset: 0 auto 0 0 !important;
+    z-index: 1200 !important;
+    width: min(300px, 86vw) !important;
+    max-width: 86vw !important;
+    height: 100dvh !important;
+    overflow-y: auto !important;
+    transform: translateX(-105%);
+    transition: transform .22s ease;
+    box-shadow: 18px 0 44px rgba(0,0,0,.35);
+  }
+  .sidebar.open, .sidebar.active, .sidebar.is-open { transform: translateX(0); }
+  .main { width: 100% !important; min-width: 0 !important; margin-left: 0 !important; }
+  .mobile-menu { display: inline-flex !important; }
+  .topbar { gap: 10px; padding: 10px 14px; }
+  .top-actions { gap: 8px; }
+  .user-mini { max-width: 42vw; }
+  .user-mini strong, .user-mini small { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+  .section, .page-header, .content { min-width: 0; }
+  .stats-grid, .stat-grid, .dashboard-grid, .card-grid, .management-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+  .table-wrap, .table-container { max-width: 100%; overflow-x: auto; }
+  table { min-width: 620px; }
+  .modal, .modal-content, .dialog { max-width: calc(100vw - 24px); }
+}
+@media (max-width: 600px) {
+  .topbar { padding: 9px 10px; }
+  .brand strong { font-size: 14px; }
+  .brand small { font-size: 10px; }
+  .user-mini { display: none; }
+  .main { padding: 14px 10px !important; }
+  .page-header { align-items: flex-start; flex-direction: column; gap: 10px; }
+  .page-header h1 { font-size: clamp(20px, 6vw, 27px); }
+  .stats-grid, .stat-grid, .dashboard-grid, .card-grid, .management-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  .form-grid, .profile-form .form-grid { grid-template-columns: minmax(0, 1fr) !important; }
+  input, select, textarea, button { max-width: 100%; }
+  .modal, .modal-content, .dialog { width: calc(100vw - 20px) !important; max-height: calc(100dvh - 20px); overflow-y: auto; }
+  .modal-actions, .form-actions { flex-wrap: wrap; }
+}
