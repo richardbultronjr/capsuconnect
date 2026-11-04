@@ -1,0 +1,59 @@
+
+/* CAPSU Connect UI repair layer — presentation only; API/DOM contracts untouched */
+:root{--ui-glass:rgba(24,25,27,.62);--ui-glass2:rgba(38,37,34,.52);--ui-stroke:rgba(255,255,255,.16);--ui-gold:#e7c47a;--ui-text:#f8f5ee;--ui-muted:#b9b5ae;--ui-shadow:0 16px 42px rgba(0,0,0,.28}
+html,body{background-color:#080a0b!important;color:var(--ui-text)!important}
+body{background-image:linear-gradient(120deg,rgba(5,8,10,.66),rgba(7,8,9,.52)),url("https://wallpaper.dog/thumbnail/823249.jpg")!important;background-size:cover!important;background-position:center!important;background-attachment:fixed!important}
+body:before{content:"";position:fixed;inset:0;pointer-events:none;background:linear-gradient(180deg,rgba(7,12,13,.22),rgba(0,0,0,.45));z-index:-1}
+.card,.panel,.stat-card,.content-card,.section-card,.dashboard-card,.welcome,.welcome-card,.modal-content,.meeting-card,.announcement-card,.profile-card,.table-container,.sidebar,.topbar,.top-header,.meeting-header,.header,.app-header,.admin-header,.faculty-header,.student-profile,.profile-summary{background:var(--ui-glass)!important;border:1px solid var(--ui-stroke)!important;backdrop-filter:blur(22px) saturate(135%)!important;-webkit-backdrop-filter:blur(22px) saturate(135%)!important;box-shadow:var(--ui-shadow)!important;color:var(--ui-text)!important}
+button,.btn,.nav-item,.sidebar a,input,select,textarea{border-color:var(--ui-stroke)!important}
+button,.btn{transition:transform .16s ease,background .16s ease,border-color .16s ease}
+button:hover,.btn:hover{transform:translateY(-1px)}
+input,select,textarea{background:rgba(255,255,255,.075)!important;color:var(--ui-text)!important;border:1px solid var(--ui-stroke)!important;border-radius:10px!important}
+input::placeholder,textarea::placeholder{color:rgba(245,242,235,.55)!important}
+option{background:#22211f;color:#fff}
+a{color:inherit}
+h1,h2,h3,h4,label{color:var(--ui-text)}
+small,.muted,.page-subtitle,.subtitle{color:var(--ui-muted)!important}
+:focus-visible{outline:2px solid var(--ui-gold)!important;outline-offset:2px}
+/* Light mode: readable, restrained, no white-out overlays */
+html[data-cap-theme="light"]{--ui-glass:rgba(245,243,237,.76);--ui-glass2:rgba(255,255,255,.68);--ui-stroke:rgba(65,51,31,.16);--ui-text:#25221d;--ui-muted:#665f54;--ui-shadow:0 12px 32px rgba(25,20,10,.12}
+html[data-cap-theme="light"] body{background-image:linear-gradient(120deg,rgba(225,217,201,.45),rgba(242,237,226,.48)),url("https://wallpaper.dog/thumbnail/823249.jpg")!important}
+html[data-cap-theme="light"] .card,html[data-cap-theme="light"] .panel,html[data-cap-theme="light"] .stat-card,html[data-cap-theme="light"] .content-card,html[data-cap-theme="light"] .section-card,html[data-cap-theme="light"] .dashboard-card,html[data-cap-theme="light"] .welcome,html[data-cap-theme="light"] .welcome-card,html[data-cap-theme="light"] .modal-content,html[data-cap-theme="light"] .meeting-card,html[data-cap-theme="light"] .announcement-card,html[data-cap-theme="light"] .profile-card,html[data-cap-theme="light"] .table-container,html[data-cap-theme="light"] .sidebar,html[data-cap-theme="light"] .topbar,html[data-cap-theme="light"] .top-header,html[data-cap-theme="light"] .meeting-header{color:var(--ui-text)!important}
+html[data-cap-theme="light"] input,html[data-cap-theme="light"] select,html[data-cap-theme="light"] textarea{color:#24211d!important;background:rgba(255,255,255,.55)!important}
+/* Student shell: remove harsh header strip; profile card uses warm, friendly glass */
+.student-app .topbar,.app .topbar{border-radius:0 0 18px 18px!important;border:0!important;border-bottom:1px solid var(--ui-stroke)!important}
+.student-app .sidebar,.app .sidebar{background:rgba(15,17,19,.64)!important}
+.sidebar .side-profile,.sidebar .side-profile-row{background:linear-gradient(135deg,rgba(246,211,142,.28),rgba(255,255,255,.10))!important;border:1px solid rgba(255,220,155,.32)!important;border-radius:16px!important;color:#fff!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important;padding:10px!important}\n.sidebar .side-profile .name,.sidebar .side-profile .role{color:#fff!important}\nhtml[data-cap-theme="light"] .sidebar .side-profile .name,html[data-cap-theme="light"] .sidebar .side-profile .role{color:#29231a!important}\n#dashboardMeetings,#meetingList{min-width:0;overflow-x:hidden}\n#dashboardMeetings .meeting-card,#meetingList .meeting-card,#dashboardMeetings article,#meetingList article{max-width:100%;min-width:0;overflow-wrap:anywhere}\n.student-app .sidebar .profile-card,.student-app .sidebar .user-card,.student-app .sidebar .student-profile,.app .sidebar .profile-card,.app .sidebar .user-card{background:linear-gradient(135deg,rgba(246,211,142,.28),rgba(255,255,255,.10))!important;border:1px solid rgba(255,220,155,.32)!important;border-radius:16px!important;color:#fff!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important}
+html[data-cap-theme="light"] .sidebar .side-profile,.sidebar .side-profile-row{background:linear-gradient(135deg,rgba(246,211,142,.28),rgba(255,255,255,.10))!important;border:1px solid rgba(255,220,155,.32)!important;border-radius:16px!important;color:#fff!important;box-shadow:0 8px 25px rgba(0,0,0,.18)!important;padding:10px!important}\n.sidebar .side-profile .name,.sidebar .side-profile .role{color:#fff!important}\nhtml[data-cap-theme="light"] .sidebar .side-profile .name,html[data-cap-theme="light"] .sidebar .side-profile .role{color:#29231a!important}\n#dashboardMeetings,#meetingList{min-width:0;overflow-x:hidden}\n#dashboardMeetings .meeting-card,#meetingList .meeting-card,#dashboardMeetings article,#meetingList article{max-width:100%;min-width:0;overflow-wrap:anywhere}\n.student-app .sidebar .profile-card,html[data-cap-theme="light"] .student-app .sidebar .user-card,html[data-cap-theme="light"] .student-app .sidebar .student-profile{color:#29231a!important}
+/* Upcoming meetings: responsive text wrapping and bounded cards */
+#upcomingMeetings,.upcoming-meetings,.meetings-list{min-width:0;max-width:100%;overflow-x:hidden}
+#upcomingMeetings>* ,.upcoming-meetings>* ,.meetings-list>*{min-width:0;max-width:100%}
+.meeting-item,.upcoming-meeting,.meeting-list-item,#upcomingMeetings .card{min-width:0!important;max-width:100%!important;overflow-wrap:anywhere;word-break:normal;white-space:normal}
+.meeting-item *,.upcoming-meeting *,.meeting-list-item *,#upcomingMeetings .card *{min-width:0;max-width:100%;white-space:normal;overflow-wrap:anywhere}
+.meeting-item button,.upcoming-meeting button,.meeting-list-item button{max-width:100%;white-space:normal}
+/* Meeting room layout: clean full-screen stage and compact glass controls */
+.meeting-app{min-height:100dvh;background:transparent!important;color:var(--ui-text)!important}
+.meeting-header{min-height:64px!important;padding:12px 20px!important;border-radius:0 0 18px 18px!important}
+.meeting-app .control-bar,.meeting-controls,.controls-bar,.meeting-toolbar{background:rgba(22,22,24,.72)!important;border:1px solid var(--ui-stroke)!important;backdrop-filter:blur(20px)!important;border-radius:22px!important;box-shadow:var(--ui-shadow)!important}
+.meeting-app video,.video-tile,.participant-tile{border-radius:16px!important;overflow:hidden}
+.meeting-app button{border-radius:12px}
+/* Registration form: remove opaque brown block and align form fields cleanly */
+.register-page,.registration-page{background:transparent!important}
+.register-card,.registration-card,.register-container{background:rgba(20,21,22,.66)!important;border:1px solid var(--ui-stroke)!important;backdrop-filter:blur(24px)!important;border-radius:24px!important;box-shadow:var(--ui-shadow)!important}
+.register-card form,.registration-card form,.register-container form,#registrationForm{background:transparent!important;background-color:transparent!important;box-shadow:none!important;border:0!important;padding:0!important}
+.register-card form>* ,.registration-card form>*{max-width:100%}
+.register-card input,.register-card select,.registration-card input,.registration-card select{width:100%;min-height:46px}
+.register-card button,.registration-card button{min-height:46px;border-radius:12px!important}
+/* Mobile menu button / floating settings tray */
+#capMobileMenu{display:none}
+#capMobileTray{display:none}
+@media(max-width:768px){
+ body{background-attachment:scroll!important}
+ .topbar,.top-header{padding-left:14px!important;padding-right:14px!important}
+ #capThemeSwitch{display:none!important}
+ #capMobileMenu{display:flex;position:fixed;right:16px;bottom:18px;z-index:15000;width:54px;height:54px;align-items:center;justify-content:center;border-radius:18px;background:rgba(25,25,26,.76);color:#fff;border:1px solid rgba(255,255,255,.22);backdrop-filter:blur(22px);box-shadow:0 8px 28px #0005;font-size:23px}
+ #capMobileTray{position:fixed;right:16px;bottom:82px;z-index:15000;display:none;min-width:190px;padding:10px;border-radius:16px;background:rgba(25,25,26,.82);border:1px solid rgba(255,255,255,.2);backdrop-filter:blur(24px);box-shadow:0 12px 35px #0005;color:#fff}
+ #capMobileTray.open{display:grid;gap:8px}
+ #capMobileTray button{display:flex;gap:10px;align-items:center;text-align:left;width:100%;padding:11px 12px;border-radius:10px;background:rgba(255,255,255,.08);border:1px solid rgba(255,255,255,.12);color:inherit}
+ .meeting-item,.upcoming-meeting,.meeting-list-item{padding:12px!important}
+}

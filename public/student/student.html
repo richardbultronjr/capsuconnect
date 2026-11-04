@@ -2810,7 +2810,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <meta name="theme-color" content="#17110d">
 
 <link rel="stylesheet" href="/css/crm-frosted.css">
-<link rel="stylesheet" href="/css/capsu-glass-redesign.css">
+<link rel="stylesheet" href="/css/ui-repair.css">
 </head>
 
 <body>
@@ -4565,6 +4565,21 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/theme-toggle.js"></script>
 <script id="capsu-premium-theme">(()=>{const k='capsu-theme';const apply=t=>{document.documentElement.setAttribute('data-cap-theme',t);const b=document.getElementById('capThemeSwitch');if(b){b.textContent=t==='dark'?'☼':'◐';b.title='Switch to '+(t==='dark'?'light':'dark')+' theme';}};let t=localStorage.getItem(k)||'dark';apply(t);const add=()=>{if(document.getElementById('capThemeSwitch'))return;const b=document.createElement('button');b.id='capThemeSwitch';b.className='theme-switch';b.type='button';b.setAttribute('aria-label','Toggle light/dark theme');b.addEventListener('click',()=>{t=document.documentElement.getAttribute('data-cap-theme')==='dark'?'light':'dark';localStorage.setItem(k,t);apply(t)});document.body.appendChild(b);apply(t)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();</script>
 <script src="/js/push-notifications.js" defer></script>
-<nav class="mobile-glass-nav" aria-label="Mobile navigation"><a href="/dashboard.html" class="active"><span class="nav-glyph" aria-hidden="true">⌂</span><span>Home</span></a><a href="/announcements.html" class=""><span class="nav-glyph" aria-hidden="true">✓</span><span>Tasks</span></a><a href="/messages.html" class=""><span class="nav-glyph" aria-hidden="true">◌</span><span>Chat</span></a><a href="/profile.html" class=""><span class="nav-glyph" aria-hidden="true">▱</span><span>Library</span></a></nav>
+
+<script id="cap-mobile-settings">
+(function(){
+  if(document.getElementById('capMobileMenu'))return;
+  const menu=document.createElement('button');menu.id='capMobileMenu';menu.type='button';menu.setAttribute('aria-label','Open quick settings');menu.title='Quick settings';menu.textContent='☰';
+  const tray=document.createElement('div');tray.id='capMobileTray';tray.setAttribute('aria-label','Quick settings');
+  tray.innerHTML='<button type="button" data-action="notifications"><span>♧</span><span>Notifications</span></button><button type="button" data-action="theme"><span>◐</span><span id="capMobileThemeLabel">Dark mode</span></button>';
+  document.body.append(menu,tray);
+  const updateLabel=()=>{const light=document.documentElement.getAttribute('data-cap-theme')==='light';const label=document.getElementById('capMobileThemeLabel');if(label)label.textContent=light?'Light mode':'Dark mode';};
+  menu.addEventListener('click',()=>{const open=tray.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
+  tray.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action==='theme'){const old=document.getElementById('capThemeSwitch');if(old)old.click();else{const t=document.documentElement.getAttribute('data-cap-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-cap-theme',t);localStorage.setItem('capsu-theme',t);}updateLabel();}else{const n=document.getElementById('notificationButton');if(n)n.click();else if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}tray.classList.remove('open');menu.textContent='☰';menu.setAttribute('aria-expanded','false');});
+  new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['data-cap-theme']});updateLabel();
+  document.addEventListener('click',e=>{if(!tray.contains(e.target)&&e.target!==menu){tray.classList.remove('open');menu.textContent='☰';menu.setAttribute('aria-expanded','false');}});
+})();
+</script>
+
 </body>
 </html>
