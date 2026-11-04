@@ -248,6 +248,9 @@ router.post("/register", async (req, res) => {
     if (!["student", "faculty"].includes(role)) return res.status(400).json({ success: false, message: "Choose Student or Faculty / Teacher registration." });
     const first_name = clean(b.first_name || b.firstName);
     const last_name = clean(b.last_name || b.lastName);
+    const phoneRaw = clean(b.phone_number || b.phone || b.mobile_number);
+    const phoneDigits = phoneRaw.replace(/[^\d+]/g, "");
+    const phone_number = phoneDigits.startsWith("+63") ? phoneDigits : phoneDigits.startsWith("09") ? `+63${phoneDigits.slice(1)}` : phoneDigits.startsWith("9") && phoneDigits.length === 10 ? `+63${phoneDigits}` : phoneDigits;
     const student_id = clean(b.student_id || b.studentId);
     const course = clean(b.course);
     const year_level = clean(b.year_level || b.yearLevel);
@@ -258,6 +261,7 @@ router.post("/register", async (req, res) => {
     const allowedCourses = new Set(["BSCS", "BSFT", "BSOA", "BAEL"]);
 
     if (!email || !first_name || !last_name || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
+    if (phone_number && !/^\+639\d{9}$/.test(phone_number)) return res.status(400).json({ success: false, message: "Enter a valid Philippine mobile number in +639XXXXXXXXX format." });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: "Please enter a valid email address." });
     if (role === "student") {
       if (!student_id || !course || !year_level || !section) return res.status(400).json({ success: false, message: "Complete your student ID, course, year and section." });
@@ -308,7 +312,7 @@ router.post("/register", async (req, res) => {
       id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12),
       first_name, last_name, role, campus: clean(b.campus), department: clean(b.department),
       ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor), school_id_photos: schoolIdPhotos } : { faculty_id: clean(b.faculty_id) }),
-      address: clean(b.address), birth_date: b.birth_date || null, age: Number(b.age) || null,
+      address: clean(b.address), phone_number: phone_number || null, birth_date: b.birth_date || null, age: Number(b.age) || null,
       account_status: "pending", email_verified: 1, avatar: null, is_online: 0,
       last_seen: null, created_at: now, updated_at: now
     };

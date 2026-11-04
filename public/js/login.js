@@ -417,6 +417,12 @@ if (loginForm) {
                    ROLE
                 ----------------------------------------- */
 
+                const meetingRedirect = new URLSearchParams(window.location.search).get("redirect") || "";
+                if (meetingRedirect.startsWith("/meeting/") && !meetingRedirect.startsWith("//")) {
+                    window.location.replace(meetingRedirect);
+                    return;
+                }
+
                 const role =
                     String(
                         user.role || ""

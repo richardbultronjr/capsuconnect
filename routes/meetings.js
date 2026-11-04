@@ -4,6 +4,7 @@ const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
 const { getDb, nextId, intId, withoutPassword, userDisplayName, regexEscape } = require("../database/mongo");
 const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, cancelScheduledEmail } = require("../services/email");
+const { sendPushToUser } = require("../services/push-notifications");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 function requireAuth(req, res, next) {
@@ -124,10 +125,6 @@ async function cancelMeetingReminders(db, meetingId) {
 }
 
 async function notifyMeetingParticipants(db, meeting, eventType, { scheduleReminder = false } = {}) {
-  if (!isEmailConfigured()) {
-    console.info("Meeting email skipped: set BREVO_API_KEY and BREVO_FROM_EMAIL in Render.");
-    return;
-  }
   try {
     const links = await db.collection("meeting_participants").find({
       meeting_id: Number(meeting.id),
@@ -135,7 +132,7 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
     }, { projection: { user_id: 1, _id: 0 } }).toArray();
     const ids = [...new Set(links.map(link => Number(link.user_id)).filter(id => Number.isSafeInteger(id) && id > 0))];
     if (!ids.length) return;
-    const users = await db.collection("users").find({ id: { $in: ids }, email: { $type: "string" } }, {
+    const users = await db.collection("users").find({ id: { $in: ids } }, {
       projection: { id: 1, email: 1, first_name: 1, last_name: 1, username: 1, _id: 0 }
     }).toArray();
     const reminderAt = new Date(new Date(meeting.start_time || meeting.scheduled_at).getTime() - REMINDER_LEAD_MS);
@@ -143,21 +140,33 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
     const canScheduleReminder = scheduleReminder && reminderAt > now && reminderAt.getTime() <= now.getTime() + MAX_SCHEDULE_AHEAD_MS;
     const reminderCollection = db.collection("meeting_email_reminders");
 
+    // Push notifications are delivered independently from email and remain available when Brevo is not configured.
+    for (const user of users) {
+      const pushTitle = eventType === "reminder" ? "Meeting starting soon" : eventType === "cancelled" ? "Meeting cancelled" : eventType === "updated" ? "Meeting updated" : eventType === "approved" ? "Meeting approved" : "New CAPSU meeting";
+      const pushBody = eventType === "reminder" ? "Starts in about one hour" : eventType === "cancelled" ? "This meeting has been cancelled" : eventType === "updated" ? "Meeting details have changed" : "You have been invited to a meeting";
+      await sendPushToUser(db, user.id, {
+        title: pushTitle,
+        body: `${meeting.title || "CAPSU meeting"} · ${pushBody}`,
+        url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}/meeting/${encodeURIComponent(meeting.room_id || "")}`,
+        tag: `capsu-meeting-${meeting.id}-${user.id}`
+      });
+    }
+
     // Limit parallel sends to avoid bursts when an entire course is invited.
     for (let index = 0; index < users.length; index += 5) {
       const batch = users.slice(index, index + 5);
       await Promise.all(batch.map(async (user) => {
         const email = String(user.email || "").trim();
-        if (!email || !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) return;
+        const validEmail = Boolean(email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email));
         const name = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || "student";
-        try {
+        if (validEmail && isEmailConfigured()) try {
           await sendMeetingEmail(email, name, meeting, eventType, {
             idempotencyKey: `capsu-meeting-${meeting.id}-${eventType}-${user.id}-${new Date(meeting.updated_at || meeting.created_at || Date.now()).getTime()}`
           });
         } catch (error) {
           console.warn(`MEETING EMAIL FAILED (meeting ${meeting.id}, user ${user.id}):`, error.message);
         }
-        if (canScheduleReminder && meeting.status === "approved") {
+        if (validEmail && isEmailConfigured() && canScheduleReminder && meeting.status === "approved") {
           try {
             // One reminder per invitee. Brevo schedules the transactional reminder independently of Render uptime.
             const scheduled = await sendMeetingEmail(email, name, meeting, "reminder", {
@@ -234,7 +243,7 @@ router.get("/", requireAuth, async (req, res) => {
       const invitedIds = links.map(x => Number(x.meeting_id));
       query = { $or: [{ host_id: Number(req.user.id) }, { id: { $in: invitedIds } }] };
     }
-    const docs = await db.collection("meetings").find(query, { projection: { _id: 0 } }).sort({ start_time: 1, created_at: -1 }).toArray();
+    const docs = await db.collection("meetings").find(query, { projection: { _id: 0 } }).sort({ created_at: -1, start_time: -1 }).toArray();
     const meetings = await Promise.all(docs.map(m => enrichMeeting(db, m)));
     return res.json({ success: true, meetings });
   } catch (error) {
@@ -376,6 +385,11 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
     const accessToken = new AccessToken(livekitApiKey, livekitApiSecret, {
       identity,
       name: String(displayName).slice(0, 120),
+      metadata: JSON.stringify({
+        id: Number(user.id),
+        profile_image: user.profile_image || user.profileImage || `/assets/${encodeURIComponent(String(user.id))}/profile.jpg`,
+        role: user.role || ""
+      }),
       ttl: "1h"
     });
     accessToken.addGrant({

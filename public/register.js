@@ -307,6 +307,7 @@ function handlePersonalInformation(
             "lastName"
         );
 
+    const phoneNumber = getValue("phoneNumber").replace(/[\s()-]/g, "");
 
     const age =
         Number(
@@ -757,6 +758,11 @@ async function handleRegistration(
 
     }
 
+    if (phoneNumber && !/^\+639\d{9}$/.test(phoneNumber)) {
+        showMessage("registrationError", "Enter a valid Philippine mobile number, for example +639171234567.");
+        focusElement("phoneNumber");
+        return;
+    }
 
     if (
         !age ||
@@ -969,6 +975,8 @@ async function handleRegistration(
 
         last_name:
             lastName,
+
+        phone_number: phoneNumber,
 
         age:
             age,

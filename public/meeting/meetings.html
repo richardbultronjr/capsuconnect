@@ -21,6 +21,8 @@
 
 
 <link rel="stylesheet" href="/css/glass-app.css">
+<link rel="manifest" href="/manifest.webmanifest">
+<meta name="theme-color" content="#17110d">
 </head>
 
 <body>
@@ -188,6 +190,7 @@
                         <span id="localAvatarInitials">Y</span>
                     </div>
 
+                    <div class="camera-off-indicator" hidden>📷 Camera off</div>
                     <div class="video-label">
                         You
                     </div>
@@ -260,6 +263,14 @@
                     📹
                 </button>
 
+
+                <button
+                    id="switchCameraButton"
+                    class="control-button"
+                    type="button"
+                    title="Switch front/rear camera"
+                    aria-label="Switch front/rear camera"
+                >🔄</button>
 
                 <button
                     id="screenShareButton"
@@ -435,6 +446,7 @@
 <script src="/meeting/livekit-meeting.js"></script>
 
 
+<script src="/js/push-notifications.js" defer></script>
 </body>
 
 </html>

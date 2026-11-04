@@ -2396,6 +2396,14 @@ async function loadMeetingHistory() {
             [];
 
 
+        const sortOrder = $("meetingHistorySort")?.value || "newest";
+        meetings.sort((a, b) => {
+            if (sortOrder === "title") return String(a.title || "").localeCompare(String(b.title || ""));
+            const dateA = new Date(a.start_time || a.scheduled_at || a.created_at || 0).getTime();
+            const dateB = new Date(b.start_time || b.scheduled_at || b.created_at || 0).getTime();
+            return sortOrder === "oldest" ? dateA - dateB : dateB - dateA;
+        });
+
         table.innerHTML =
             "";
 

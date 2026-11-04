@@ -51,6 +51,9 @@ const messageRoutes =
 const courseRoutes =
     require("./routes/courses");
 
+const notificationRoutes =
+    require("./routes/notifications");
+
 
 /*
 =========================================================
@@ -349,6 +352,11 @@ app.use(
 app.use(
     "/api/courses",
     courseRoutes
+);
+
+app.use(
+    "/api/notifications",
+    notificationRoutes
 );
 
 

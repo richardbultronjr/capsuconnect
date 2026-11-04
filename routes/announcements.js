@@ -1,6 +1,8 @@
 "use strict";
 const express = require("express");
-const { getDb, nextId, intId, userDisplayName } = require("../database/mongo");
+const { getDb, nextId, intId, userDisplayName, regexEscape } = require("../database/mongo");
+const { sendAnnouncementNotifications } = require("../services/announcement-notifications");
+const { sendPushToUser } = require("../services/push-notifications");
 const { authenticateToken } = require("../middleware/auth");
 const router = express.Router();
 router.use(authenticateToken);
@@ -131,7 +133,28 @@ router.post("/", async (req, res) => {
     };
     for (const key of ["category", "audience", "attachment_url", "image_url", "expires_at"]) if (req.body?.[key] !== undefined) doc[key] = req.body[key];
     await db.collection("announcements").insertOne(doc);
-    return res.status(201).json({ success: true, message: "Announcement created successfully.", announcement: await populateAuthor(db, doc) });
+    let delivery = { emailSent: 0, smsSent: 0, failed: 0 };
+    if (is_published) {
+      const activeUsers = await db.collection("users").find(
+        { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
+        { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1, mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
+      ).toArray();
+      const recipients = [];
+      for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, doc)) recipients.push(user);
+      delivery = await sendAnnouncementNotifications(recipients, doc);
+      for (const recipient of recipients) {
+        const role = String(recipient.role || "student").toLowerCase();
+        const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
+        const push = await sendPushToUser(db, recipient.id, {
+          title: `CAPSU Announcement: ${title}`,
+          body: content.slice(0, 180),
+          url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}${target}`,
+          tag: `capsu-announcement-${doc.id}`
+        });
+        if (push.sent) delivery.pushSent = (delivery.pushSent || 0) + push.sent;
+      }
+    }
+    return res.status(201).json({ success: true, message: "Announcement created successfully.", announcement: await populateAuthor(db, doc), delivery });
   } catch (error) {
     console.error("CREATE ANNOUNCEMENT ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to create announcement." });
@@ -167,7 +190,23 @@ router.put("/:id", async (req, res) => {
     if (set.content !== undefined && !clean(set.content)) return res.status(400).json({ success: false, message: "Announcement content is required." });
     await db.collection("announcements").updateOne({ id }, { $set: set });
     const updated = await db.collection("announcements").findOne({ id }, { projection: { _id: 0 } });
-    return res.json({ success: true, message: "Announcement updated successfully.", announcement: await populateAuthor(db, updated) });
+    let delivery = null;
+    if (Number(set.is_published) === 1 && !current.is_published) {
+      const activeUsers = await db.collection("users").find(
+        { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
+        { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1, mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
+      ).toArray();
+      const recipients = [];
+      for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, updated)) recipients.push(user);
+      delivery = await sendAnnouncementNotifications(recipients, updated);
+      for (const recipient of recipients) {
+        const role = String(recipient.role || "student").toLowerCase();
+        const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
+        const push = await sendPushToUser(db, recipient.id, { title: `CAPSU Announcement: ${updated.title}`, body: String(updated.content || "").slice(0, 180), url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}${target}`, tag: `capsu-announcement-${updated.id}` });
+        if (push.sent) delivery.pushSent = (delivery.pushSent || 0) + push.sent;
+      }
+    }
+    return res.json({ success: true, message: "Announcement updated successfully.", announcement: await populateAuthor(db, updated), delivery });
   } catch (error) {
     console.error("UPDATE ANNOUNCEMENT ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to update announcement." });

@@ -550,6 +550,12 @@ async function handleStaffLogin(
         |--------------------------------------------------------------------------
         */
 
+        const meetingRedirect = new URLSearchParams(window.location.search).get("redirect") || "";
+        if (meetingRedirect.startsWith("/meeting/") && !meetingRedirect.startsWith("//")) {
+            window.location.replace(meetingRedirect);
+            return;
+        }
+
         switch (role) {
 
 

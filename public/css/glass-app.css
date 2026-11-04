@@ -5,19 +5,19 @@
  * IDs, layouts, and interaction classes untouched.
  */
 :root {
-  --cc-bg: #070910;
-  --cc-bg-soft: #0c1120;
-  --cc-panel: rgba(15, 20, 34, .78);
-  --cc-panel-strong: rgba(13, 17, 29, .94);
+  --cc-bg: #090807;
+  --cc-bg-soft: #17110d;
+  --cc-panel: rgba(28, 20, 15, .78);
+  --cc-panel-strong: rgba(20, 15, 12, .94);
   --cc-glass: rgba(255, 255, 255, .055);
   --cc-glass-hover: rgba(255, 255, 255, .09);
-  --cc-border: rgba(228, 190, 92, .22);
+  --cc-border: rgba(238, 153, 69, .25);
   --cc-border-soft: rgba(191, 205, 234, .13);
-  --cc-gold: #d8b45a;
-  --cc-gold-light: #f1d991;
-  --cc-gold-deep: #a77a24;
-  --cc-blue: #16294d;
-  --cc-blue-bright: #294878;
+  --cc-gold: #e99a45;
+  --cc-gold-light: #ffd18a;
+  --cc-gold-deep: #9a5426;
+  --cc-blue: #392319;
+  --cc-blue-bright: #754222;
   --cc-text: #f4f1e8;
   --cc-muted: #a5adc0;
   --cc-success: #68d8a3;
@@ -33,9 +33,9 @@ body {
   margin: 0;
   color: var(--cc-text);
   background:
-    radial-gradient(ellipse at 12% 4%, rgba(33, 57, 101, .40), transparent 38%),
-    radial-gradient(ellipse at 92% 18%, rgba(168, 125, 37, .13), transparent 34%),
-    linear-gradient(145deg, #05060b 0%, #0a0d17 48%, #090d18 100%);
+    radial-gradient(ellipse at 12% 4%, rgba(125, 70, 36, .32), transparent 38%),
+    radial-gradient(ellipse at 92% 18%, rgba(238, 153, 69, .16), transparent 34%),
+    linear-gradient(145deg, #070605 0%, #15100d 48%, #090807 100%);
   font-family: Inter, ui-sans-serif, system-ui, -apple-system, BlinkMacSystemFont, "Segoe UI", sans-serif;
   color-scheme: dark;
 }
@@ -298,3 +298,20 @@ hr { border: 0; border-top: 1px solid rgba(185,198,224,.14); }
   .auth-card, .login-card, .register-card { width: calc(100% - 24px); margin-left: auto; margin-right: auto; }
   .form-row, .form-grid, .button-row, .actions { flex-wrap: wrap; }
 }
+
+/* Glass dashboard V7 refinements: warm amber highlights and compact history controls. */
+.meeting-history-actions { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.meeting-history-actions select {
+  min-height: 40px; padding: 8px 34px 8px 12px; color: var(--cc-text);
+  background: rgba(255,255,255,.06); border: 1px solid rgba(233,154,69,.28);
+  border-radius: 12px; backdrop-filter: blur(14px);
+}
+.cc-push-enable {
+  position: fixed; z-index: 1000; right: 18px; bottom: 18px;
+  max-width: calc(100vw - 36px); padding: 11px 16px; border-radius: 999px;
+  color: #fff8ec; background: linear-gradient(135deg,#8e4d24,#e99a45 55%,#a85d29);
+  border: 1px solid rgba(255,218,164,.48); box-shadow: 0 12px 34px rgba(0,0,0,.38);
+  font-weight: 700; cursor: pointer; backdrop-filter: blur(16px);
+}
+.cc-push-enable:hover { filter: brightness(1.08); transform: translateY(-2px); }
+@media (max-width: 600px) { .cc-push-enable { right: 12px; bottom: 12px; font-size: 12px; } }
