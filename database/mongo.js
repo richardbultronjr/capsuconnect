@@ -61,7 +61,8 @@ async function ensureIndexes() {
     db.collection("messages").createIndex({ id: 1 }, { unique: true }),
     db.collection("registration_otps").createIndex({ email: 1 }, { unique: true }),
     db.collection("registration_otps").createIndex({ expiresAt: 1 }, { expireAfterSeconds: 0 }),
-    db.collection("meeting_email_reminders").createIndex({ meeting_id: 1, user_id: 1 }, { unique: true })
+    db.collection("meeting_email_reminders").createIndex({ meeting_id: 1, user_id: 1 }, { unique: true }),
+    db.collection("profile_images").createIndex({ user_id: 1 }, { unique: true })
   ]);
 }
 

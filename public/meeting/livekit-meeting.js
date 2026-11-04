@@ -202,11 +202,13 @@
     }
     people.forEach((person) => {
       const row = document.createElement("div"); row.className = "participant-row";
-      const avatar = document.createElement("span"); avatar.className = "participant-avatar"; avatar.textContent = (person.name || "?").trim().slice(0,1).toUpperCase();
+      const avatar = document.createElement("span"); avatar.className = "participant-avatar";
+const ini = document.createElement("span"); ini.className = "avatar-initials";
+ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       const participant = person.local ? room?.localParticipant : room?.remoteParticipants?.get(person.identity);
       applyAvatarPhoto(avatar, participant, Boolean(person.local));
       const meta = document.createElement("span"); meta.className = "participant-meta";
-      const name = document.createElement("strong"); name.textContent = person.name || "Participant";
+      
       const sub = document.createElement("small"); sub.textContent = person.local ? "You · Meeting participant" : "Meeting participant";
       meta.append(name, sub); row.append(avatar, meta); list.appendChild(row);
     });
@@ -514,9 +516,43 @@
   const CHAT_TOPIC = "capsu-live-chat-v1";
   const ACTIVITY_TOPIC = "capsu-live-activity-v1";
   let handRaised = false;
-  function currentName() {
+  //function currentName() {
     try { const u=JSON.parse(localStorage.getItem("capsuUser")||localStorage.getItem("user")||sessionStorage.getItem("user")||"{}"); return String(u.name||u.fullName||u.username||u.email||room?.localParticipant?.identity||"You").slice(0,80); } catch (_) { return room?.localParticipant?.identity||"You"; }
+  //}
+  function currentName() {
+  const u = currentUserObject();
+  const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
+  return String(room?.localParticipant?.name || full || u.name || u.fullName || u.username || u.email || "You").slice(0, 80);
+}
+
+function participantPhotoUrl(participant, local = false) {
+  let meta = {};
+  try { meta = JSON.parse(participant?.metadata || "{}"); } catch (_) {}
+  const stored = local ? currentUserObject() : {};
+  // No photo => "" => initials. No more guessing /assets/<id>/profile.jpg.
+  return profilePhotoUrl(meta.profile_image || stored.avatar || "");
+}
+
+function applyAvatarPhoto(avatar, participant, local = false) {
+  if (!avatar) return;
+  const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
+  const url = participantPhotoUrl(participant, local);
+  let image = avatar.querySelector(".participant-profile-photo");
+  const showInitials = () => { if (image) image.hidden = true; if (initials) initials.hidden = false; };
+  if (!url) return showInitials();
+  if (!image) {
+    image = document.createElement("img");
+    image.className = "participant-profile-photo";
+    image.alt = "";
+    image.hidden = true;
+    image.onload = () => { image.hidden = false; if (initials) initials.hidden = true; };
+    image.onerror = () => { image.dataset.failed = image.dataset.url; showInitials(); };
+    avatar.appendChild(image);
   }
+  if (image.dataset.failed === url) return showInitials();
+  if (image.dataset.url !== url) { image.dataset.url = url; image.hidden = true; image.src = url; }
+  else if (image.complete && image.naturalWidth) { image.hidden = false; if (initials) initials.hidden = true; }
+}
   function currentUserObject() {
     for (const key of ["capsuUser", "user"]) {
       try {

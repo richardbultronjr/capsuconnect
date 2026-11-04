@@ -722,37 +722,30 @@ window.location.href =
 }
 
 
-function profileImageUrl(value) {
-    if (!value || typeof value !== "string") return "";
-    if (!value.startsWith("/assets/")) return "";
-    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0];
-    const imageUrl = value.startsWith("http://") || value.startsWith("https://") ? value : `${apiOrigin}${value}`;
-    return `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}v=${Date.now()}`;
+function setAvatarElement(id, fallbackText, avatarPath) {
+    CapsuAvatar.render(document.getElementById(id), fallbackText, avatarPath);
 }
 
-function setAvatarElement(id, fallbackText, avatarPath) {
-    const element = document.getElementById(id);
-    if (!element) return;
-    const url = profileImageUrl(avatarPath);
-    if (id === "profilePhotoPreview") {
-        element.src = url || "/assets/profile-placeholder.svg";
-        return;
+async function uploadProfilePhoto() {
+    const input = document.getElementById("profilePhotoInput");
+    const status = document.getElementById("profilePhotoStatus");
+    const button = document.getElementById("uploadProfilePhoto");
+    if (!input?.files?.[0]) { if (status) status.textContent = "Choose an image first."; return; }
+    if (button) { button.disabled = true; button.textContent = "Uploading…"; }
+    if (status) status.textContent = "Uploading…";
+    try {
+        const result = await CapsuAvatar.upload(input.files[0]);
+        currentUser = { ...currentUser, ...(result.user || {}), avatar: result.avatar };
+        updateUserDisplay();                       // refreshes sidebar/header/profile avatars
+        if (status) status.textContent = "Profile photo updated.";
+        showToast("Profile photo updated successfully.", "success");
+        input.value = "";
+    } catch (error) {
+        if (status) status.textContent = error.message;
+        showToast(error.message || "Unable to upload profile photo.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Upload photo"; }
     }
-    if (!url) {
-        element.classList.remove("has-profile-photo");
-        element.textContent = fallbackText || "";
-        return;
-    }
-    element.classList.add("has-profile-photo");
-    element.replaceChildren();
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = "Profile photo";
-    img.onerror = () => {
-        element.classList.remove("has-profile-photo");
-        element.textContent = fallbackText || "";
-    };
-    element.appendChild(img);
 }
 
 async function uploadProfilePhoto() {

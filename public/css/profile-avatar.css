@@ -1,0 +1,17 @@
+.avatar, .profile-avatar, .profile-big-avatar, .conversation-avatar,
+.chat-avatar, .faculty-avatar, .participant-avatar { overflow: hidden; }
+.has-profile-photo { padding: 0 !important; overflow: hidden !important; }
+.has-profile-photo > img { display: block; width: 100%; height: 100%; object-fit: cover; border-radius: inherit; }
+
+.profile-main-column { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.profile-photo-editor { display: flex; align-items: center; gap: 20px; padding: 18px; margin: 0 0 18px;
+  border: 1px solid var(--cap-border, #dce2ea); border-radius: 15px; background: var(--cap-panel2, #f8fafc); color: var(--cap-text, #182232); }
+.profile-photo-preview { width: 104px; height: 104px; flex: 0 0 104px; object-fit: cover; border-radius: 50%;
+  border: 3px solid var(--cap-gold, #d9b65c); background: #e9eef5; }
+.profile-photo-controls { display: flex; flex-direction: column; align-items: flex-start; gap: 8px; min-width: 0; }
+.profile-photo-controls p { margin: 0; font-size: 13px; line-height: 1.5; color: var(--cap-muted, #68758a); }
+.profile-photo-controls input[type=file] { max-width: 100%; font-size: 12px; }
+@media (max-width: 600px) {
+  .profile-photo-editor { flex-direction: column; align-items: flex-start; }
+  .profile-photo-preview { width: 88px; height: 88px; flex-basis: 88px; }
+}

@@ -1030,6 +1030,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 .theme-switch{position:fixed!important;right:18px!important;top:14px!important;z-index:10000!important;width:44px;height:40px;border:1px solid var(--cap-border)!important;border-radius:12px!important;background:var(--cap-panel)!important;color:var(--cap-gold2)!important;box-shadow:var(--cap-shadow);font-size:18px;cursor:pointer}
 @media(max-width:700px){.theme-switch{top:10px;right:10px}}
 </style>
+  <link rel="stylesheet" href="/css/profile-avatar.css">
 <link rel="manifest" href="/manifest.webmanifest">
 <meta name="theme-color" content="#17110d">
 
@@ -1305,7 +1306,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             <span>✉</span>
             Email Lists
         </button>-->
-
+          <button class="nav-item" data-section="adminProfile" type="button" onclick="showSection('adminProfile')"><span>☺</span>My Profile</button>
 
         <button
             class="nav-item"
@@ -3156,7 +3157,19 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     </div>
 
 </section>
-
+  <section id="adminProfile" class="page-section">
+    <div class="page-title"><div><h1>My Profile</h1><p>Upload a photo for your account and meetings.</p></div></div>
+    <div class="panel profile-photo-editor">
+      <img id="adminProfilePhotoPreview" class="profile-photo-preview" alt="Profile photo">
+      <div class="profile-photo-controls">
+        <strong>Profile photo</strong>
+        <p>Without a photo, your initials are shown instead.</p>
+        <input id="adminProfilePhotoInput" type="file" accept="image/*">
+        <button id="adminUploadPhoto" type="button" class="btn primary">Upload photo</button>
+        <small id="adminProfilePhotoStatus" role="status"></small>
+      </div>
+    </div>
+  </section>
 
 </main>
 
@@ -5054,6 +5067,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script
     src="/admin/js/admin.js"
 ></script>
+  <script src="/js/profile-avatar.js"></script>
 
 
 

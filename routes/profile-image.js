@@ -1,6 +1,4 @@
 "use strict";
-const fs = require("fs/promises");
-const path = require("path");
 const { getDb } = require("../database/mongo");
 
 async function saveProfileImage(req, res, allowedRoles) {
@@ -9,17 +7,13 @@ async function saveProfileImage(req, res, allowedRoles) {
     if (!allowedRoles.includes(role)) {
       return res.status(403).json({ success: false, message: "You cannot change this profile image." });
     }
-
     const id = Number(req.user?.id);
     if (!Number.isSafeInteger(id) || id <= 0) {
       return res.status(400).json({ success: false, message: "Invalid account ID." });
     }
 
-    const dataUrl = String(req.body?.image || "");
-    const match = dataUrl.match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
-    if (!match) {
-      return res.status(400).json({ success: false, message: "Choose a valid image. Images are saved as JPEG." });
-    }
+    const match = String(req.body?.image || "").match(/^data:image\/jpeg;base64,([A-Za-z0-9+/=]+)$/);
+    if (!match) return res.status(400).json({ success: false, message: "Choose a valid image. Images are saved as JPEG." });
 
     const buffer = Buffer.from(match[1], "base64");
     if (buffer.length < 4 || buffer.length > 5 * 1024 * 1024) {
@@ -35,13 +29,17 @@ async function saveProfileImage(req, res, allowedRoles) {
       return res.status(404).json({ success: false, message: "Account not found." });
     }
 
-    const relativePath = `/assets/${id}/profile.jpg`;
-    const targetDir = path.join(__dirname, "..", "public", "assets", String(id));
-    await fs.mkdir(targetDir, { recursive: true });
-    await fs.writeFile(path.join(targetDir, "profile.jpg"), buffer);
+    // Stored in MongoDB so it survives Render restarts/redeploys.
+    await db.collection("profile_images").updateOne(
+      { user_id: id },
+      { $set: { user_id: id, content_type: "image/jpeg", data_base64: match[1], size: buffer.length, updated_at: new Date() } },
+      { upsert: true }
+    );
 
-    await db.collection("users").updateOne({ id }, { $set: { avatar: relativePath, updated_at: new Date() } });
-    return res.json({ success: true, message: "Profile photo updated successfully.", avatar: relativePath, user: { ...user, avatar: relativePath } });
+    // ?v= makes browsers fetch the new photo instead of a cached old one.
+    const avatar = `/assets/${id}/profile.jpg?v=${Date.now()}`;
+    await db.collection("users").updateOne({ id }, { $set: { avatar, updated_at: new Date() } });
+    return res.json({ success: true, message: "Profile photo updated successfully.", avatar, user: { ...user, avatar } });
   } catch (error) {
     console.error("PROFILE IMAGE UPLOAD ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to upload profile photo." });

@@ -2,13 +2,14 @@
 
 require("dotenv").config();
 
+
 const express = require("express");
 const http = require("http");
 const cors = require("cors");
 const path = require("path");
 const { Server } = require("socket.io");
 
-
+const profileRoutes = require("./routes/profile");
 /*
 =========================================================
 ROUTES
@@ -210,6 +211,22 @@ app.use(
 STATIC FILES
 =========================================================
 */
+app.get("/assets/:id/profile.jpg", async (req, res, next) => {
+    try {
+        const id = Number(req.params.id);
+        if (!Number.isSafeInteger(id) || id <= 0) return next();
+        const { getDb } = require("./database/mongo");
+        const db = await getDb();
+        const doc = await db.collection("profile_images").findOne({ user_id: id }, { projection: { _id: 0, data_base64: 1, content_type: 1 } });
+        if (!doc?.data_base64) return next();
+        res.set({
+            "Content-Type": doc.content_type || "image/jpeg",
+            "Cache-Control": "public, max-age=3600",
+            "Cross-Origin-Resource-Policy": "cross-origin"
+        });
+        return res.send(Buffer.from(doc.data_base64, "base64"));
+    } catch (e) { return next(); }
+});
 
 app.use(
     express.static(
@@ -331,6 +348,7 @@ app.use(
     guestRoutes
 );
 
+app.use("/api/profile", profileRoutes);
 
 app.use(
     "/api/messages",

@@ -4470,46 +4470,30 @@ async function loadProfile() {
 ===================================================== */
 
 
-function profileImageUrl(value) {
-    if (!value || typeof value !== "string") return "";
-    const apiOrigin = (typeof API_BASE === "string" ? API_BASE : "").split("/api")[0].replace(/\/$/, "");
-    let imageUrl = "";
-    if (/^https?:\/\//i.test(value)) {
-        imageUrl = value;
-    } else if (value.startsWith("/assets/")) {
-        // Profile images and the placeholder are served by the API's public/assets directory.
-        imageUrl = `${apiOrigin}${value}`;
-    } else {
-        return "";
-    }
-    return `${imageUrl}${imageUrl.includes("?") ? "&" : "?"}v=${Date.now()}`;
+function setAvatarElement(id, fallbackText, avatarPath) {
+    CapsuAvatar.render(document.getElementById(id), fallbackText, avatarPath);
 }
 
-function setAvatarElement(id, fallbackText, avatarPath) {
-    const element = $(id);
-    if (!element) return;
-    const url = profileImageUrl(avatarPath);
-    if (id === "profilePhotoPreview") {
-        const fallbackUrl = profileImageUrl("/assets/profile-placeholder.svg");
-        element.onerror = () => {
-            element.onerror = null;
-            element.src = fallbackUrl || "data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='104' height='104' viewBox='0 0 104 104'%3E%3Crect width='104' height='104' rx='52' fill='%23e9eef5'/%3E%3Ctext x='52' y='61' text-anchor='middle' font-size='38' font-family='Arial' font-weight='700' fill='%231f5b9b'%3E%3F%3C/text%3E%3C/svg%3E";
-        };
-        element.src = url || fallbackUrl;
-        return;
+async function uploadProfilePhoto() {
+    const input = document.getElementById("profilePhotoInput");
+    const status = document.getElementById("profilePhotoStatus");
+    const button = document.getElementById("uploadProfilePhoto");
+    if (!input?.files?.[0]) { if (status) status.textContent = "Choose an image first."; return; }
+    if (button) { button.disabled = true; button.textContent = "Uploading…"; }
+    if (status) status.textContent = "Uploading…";
+    try {
+        const result = await CapsuAvatar.upload(input.files[0]);
+        currentUser = { ...currentUser, ...(result.user || {}), avatar: result.avatar };
+        updateUserDisplay();                       // refreshes sidebar/header/profile avatars
+        if (status) status.textContent = "Profile photo updated.";
+        showToast("Profile photo updated successfully.", "success");
+        input.value = "";
+    } catch (error) {
+        if (status) status.textContent = error.message;
+        showToast(error.message || "Unable to upload profile photo.", "error");
+    } finally {
+        if (button) { button.disabled = false; button.textContent = "Upload photo"; }
     }
-    if (!url) {
-        element.classList.remove("has-profile-photo");
-        element.textContent = fallbackText || "";
-        return;
-    }
-    element.classList.add("has-profile-photo");
-    element.replaceChildren();
-    const img = document.createElement("img");
-    img.src = url;
-    img.alt = "Profile photo";
-    img.onerror = () => { element.classList.remove("has-profile-photo"); element.textContent = fallbackText || ""; };
-    element.appendChild(img);
 }
 
 async function uploadProfilePhoto() {
