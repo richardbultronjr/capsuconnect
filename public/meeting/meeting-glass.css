@@ -1,0 +1,518 @@
+/* =====================================================================
+   CAPSU Connect - Meeting room: frosted glassmorphism theme
+   UI only. No markup IDs/classes used by livekit-meeting.js were changed.
+   Load LAST (after meeting.css, glass-app.css, crm-frosted.css, ui-repair.css)
+   ===================================================================== */
+
+:root{
+  --g-text:#f4f6fb;
+  --g-muted:rgba(244,246,251,.66);
+  --g-surface:rgba(255,255,255,.09);
+  --g-surface-hi:rgba(255,255,255,.16);
+  --g-border:rgba(255,255,255,.20);
+  --g-border-soft:rgba(255,255,255,.12);
+  --g-accent:#8aa8ff;
+  --g-accent-2:#b79cff;
+  --g-danger:#ff5d73;
+  --g-ok:#3ddc97;
+  --g-warn:#ffc857;
+  --g-blur:blur(22px) saturate(170%);
+  --g-shadow:0 12px 40px rgba(2,6,23,.38);
+  --g-radius:22px;
+  --g-tile-bg:linear-gradient(145deg,rgba(30,41,82,.85),rgba(14,20,44,.9));
+  --g-page:
+    radial-gradient(900px 600px at 12% 8%,rgba(99,102,241,.45),transparent 60%),
+    radial-gradient(800px 600px at 90% 12%,rgba(14,165,233,.32),transparent 60%),
+    radial-gradient(900px 700px at 70% 100%,rgba(168,85,247,.34),transparent 60%),
+    radial-gradient(700px 500px at 0% 100%,rgba(20,184,166,.25),transparent 60%),
+    #0a0f1f;
+}
+html[data-cap-theme="light"]{
+  --g-text:#17203a;
+  --g-muted:rgba(23,32,58,.62);
+  --g-surface:rgba(255,255,255,.55);
+  --g-surface-hi:rgba(255,255,255,.80);
+  --g-border:rgba(255,255,255,.85);
+  --g-border-soft:rgba(23,32,58,.10);
+  --g-accent:#4f6df5;
+  --g-accent-2:#8b5cf6;
+  --g-shadow:0 12px 40px rgba(60,75,140,.18);
+  --g-page:
+    radial-gradient(900px 600px at 10% 8%,rgba(129,140,248,.55),transparent 60%),
+    radial-gradient(800px 600px at 92% 10%,rgba(56,189,248,.40),transparent 60%),
+    radial-gradient(900px 700px at 70% 100%,rgba(196,148,255,.42),transparent 60%),
+    radial-gradient(700px 500px at 0% 100%,rgba(94,234,212,.35),transparent 60%),
+    #eef2ff;
+}
+
+/* never let a display rule below resurrect something the page hides */
+html body .hidden,
+html body [hidden]{ display:none!important; }
+
+/* ---------- page ---------- */
+html body{
+  background:var(--g-page)!important;
+  background-attachment:fixed!important;
+  color:var(--g-text)!important;
+  font-family:Inter,ui-sans-serif,system-ui,-apple-system,"Segoe UI",Roboto,sans-serif!important;
+  min-height:100vh;
+}
+html body .meeting-app{ min-height:100vh; display:flex; flex-direction:column; background:transparent!important; }
+html body .meeting-main{ flex:1; position:relative; display:flex; flex-direction:column; min-height:0; background:transparent!important; }
+html body .meeting-screen{
+  flex:1; position:relative; display:flex; flex-direction:column; gap:14px;
+  padding:18px 18px 116px; background:transparent!important; min-height:0;
+}
+
+/* ---------- shared glass ---------- */
+html body .meeting-header,
+html body .meeting-info,
+html body .host-panel,
+html body .state-screen,
+html body .cap-dock,
+html body .reaction-menu,
+html body .meeting-popover,
+html body .mobile-more-menu,
+html body .participant-counter,
+html body .meeting-tools .tool-panel,
+html body .screen-share-stage{
+  background:var(--g-surface)!important;
+  border:1px solid var(--g-border)!important;
+  -webkit-backdrop-filter:var(--g-blur)!important;
+  backdrop-filter:var(--g-blur)!important;
+  box-shadow:var(--g-shadow), inset 0 1px 0 rgba(255,255,255,.22)!important;
+  color:var(--g-text)!important;
+}
+
+/* ---------- header ---------- */
+html body .meeting-header{
+  position:relative; z-index:50;
+  display:flex; align-items:center; justify-content:space-between; gap:16px;
+  margin:14px 18px 0; padding:12px 18px; border-radius:var(--g-radius)!important;
+  height:auto!important;
+}
+html body .meeting-header .brand{ display:flex; align-items:center; gap:12px; min-width:0; }
+html body .meeting-header .brand-logo{
+  width:42px; height:42px; border-radius:13px; display:grid; place-items:center;
+  font-weight:800; font-size:18px; color:#fff!important;
+  background:linear-gradient(135deg,var(--g-accent),var(--g-accent-2))!important;
+  box-shadow:0 6px 18px rgba(99,102,241,.45), inset 0 1px 0 rgba(255,255,255,.4);
+}
+html body .meeting-header .brand-name{ font-weight:700; font-size:15px; color:var(--g-text)!important; letter-spacing:.2px; }
+html body .meeting-header .meeting-title{
+  font-size:12.5px; color:var(--g-muted)!important; margin-top:2px;
+  max-width:46vw; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+}
+html body .header-actions{ display:flex; align-items:center; gap:10px; }
+
+html body .connection-status{
+  padding:6px 12px; border-radius:999px; font-size:12px; font-weight:600;
+  color:var(--g-text)!important; background:var(--g-surface-hi)!important;
+  border:1px solid var(--g-border-soft)!important; display:inline-flex; align-items:center; gap:7px;
+}
+html body .connection-status::before{ content:""; width:8px; height:8px; border-radius:50%; background:var(--g-warn); box-shadow:0 0 10px var(--g-warn); }
+html body .connection-status.connected::before{ background:var(--g-ok); box-shadow:0 0 10px var(--g-ok); }
+html body .connection-status.disconnected::before,
+html body .connection-status.error::before,
+html body .connection-status.failed::before{ background:var(--g-danger); box-shadow:0 0 10px var(--g-danger); }
+html body .connection-status.connecting::before{ animation:gPulse 1.2s ease-in-out infinite; }
+
+/* generic buttons in this page */
+html body .btn{
+  font:inherit; font-weight:600; font-size:13.5px; cursor:pointer;
+  padding:10px 18px; border-radius:14px!important;
+  color:var(--g-text)!important; background:var(--g-surface-hi)!important;
+  border:1px solid var(--g-border)!important; box-shadow:none!important;
+  transition:transform .15s ease, background .15s ease, box-shadow .15s ease;
+}
+html body .btn:hover{ transform:translateY(-1px); background:var(--g-surface-hi)!important; box-shadow:0 8px 20px rgba(2,6,23,.25)!important; }
+html body .btn-danger{
+  color:#fff!important; border-color:rgba(255,255,255,.28)!important;
+  background:linear-gradient(135deg,rgba(255,93,115,.92),rgba(225,50,90,.92))!important;
+}
+html body .btn-primary{
+  color:#fff!important; border-color:rgba(255,255,255,.28)!important;
+  background:linear-gradient(135deg,var(--g-accent),var(--g-accent-2))!important;
+}
+
+/* ---------- room / status chip (top-left) ---------- */
+html body .meeting-info{
+  position:fixed; top:98px; left:18px; z-index:40;
+  display:flex; align-items:center; gap:16px; padding:8px 16px; border-radius:999px!important; font-size:12.5px;
+}
+html body .meeting-info strong{ color:var(--g-muted)!important; font-weight:600; margin-right:6px; text-transform:uppercase; font-size:10.5px; letter-spacing:.08em; }
+html body .meeting-info span{ color:var(--g-text)!important; font-weight:600; }
+
+/* ---------- host controls (bottom-left) ---------- */
+html body .host-panel{
+  position:fixed; left:18px; bottom:22px; top:auto!important; right:auto!important; z-index:60;
+  padding:12px 14px; border-radius:18px!important; width:auto; max-width:240px;
+}
+html body .host-panel-title{
+  font-size:10.5px; font-weight:700; letter-spacing:.12em; text-transform:uppercase;
+  color:var(--g-muted)!important; margin-bottom:8px;
+}
+html body .host-panel-buttons .btn{ width:100%; padding:9px 14px; font-size:12.5px; }
+
+/* ---------- loading / error ---------- */
+html body .state-screen{
+  margin:auto; display:flex; flex-direction:column; align-items:center; gap:10px; text-align:center;
+  padding:40px 48px; border-radius:28px!important; max-width:440px; width:calc(100% - 36px);
+}
+html body .state-screen h2{ margin:6px 0 0; font-size:20px; color:var(--g-text)!important; }
+html body .state-screen p{ margin:0; font-size:13.5px; color:var(--g-muted)!important; }
+html body .spinner{
+  width:42px; height:42px; border-radius:50%;
+  border:3px solid var(--g-border-soft)!important; border-top-color:var(--g-accent)!important;
+  animation:gSpin .9s linear infinite;
+}
+html body .error-icon{
+  width:48px; height:48px; border-radius:50%; display:grid; place-items:center; font-weight:800; font-size:22px;
+  color:#fff!important; background:linear-gradient(135deg,#ff5d73,#e11d48)!important; box-shadow:0 8px 24px rgba(225,29,72,.45);
+}
+
+/* ---------- video grid & tiles ---------- */
+html body .video-grid{
+  flex:1; min-height:0; display:grid; gap:14px; align-content:center; justify-content:center;
+  grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));
+  background:transparent!important; padding:0!important;
+}
+html body .video-container{
+  position:relative; overflow:hidden; width:100%;
+  max-width:min(100%,calc((100vh - 270px) * 1.7778)); justify-self:center;
+  aspect-ratio:16/9; border-radius:var(--g-radius)!important;
+  background:var(--g-tile-bg)!important;
+  border:1px solid var(--g-border)!important;
+  box-shadow:var(--g-shadow), inset 0 1px 0 rgba(255,255,255,.18)!important;
+  transition:box-shadow .2s ease, border-color .2s ease;
+}
+html body .video-container.speaking,
+html body .video-container.active-speaker,
+html body .video-container.is-speaking{
+  border-color:var(--g-ok)!important; box-shadow:0 0 0 2px rgba(61,220,151,.55), 0 12px 40px rgba(2,6,23,.4)!important;
+}
+html body .video-container video,
+html body .meeting-video{ width:100%; height:100%; object-fit:cover; background:transparent!important; border-radius:inherit; }
+
+html body .participant-avatar-screen{
+  background:linear-gradient(145deg,rgba(60,72,140,.55),rgba(20,28,60,.75))!important; color:#fff!important;
+}
+html body .participant-avatar-screen span{
+  width:92px; height:92px; border-radius:50%; display:grid; place-items:center;
+  font-size:32px; font-weight:700; color:#fff!important;
+  background:linear-gradient(135deg,var(--g-accent),var(--g-accent-2))!important;
+  border:1px solid rgba(255,255,255,.35); box-shadow:0 12px 34px rgba(99,102,241,.5), inset 0 1px 0 rgba(255,255,255,.4);
+}
+html body .camera-off-indicator{
+  position:absolute; top:12px; left:12px; z-index:3; padding:5px 11px; border-radius:999px!important; font-size:11.5px; font-weight:600;
+  color:#fff!important; background:rgba(255,93,115,.30)!important; border:1px solid rgba(255,93,115,.55)!important;
+  -webkit-backdrop-filter:blur(12px); backdrop-filter:blur(12px);
+}
+html body .video-label{
+  position:absolute; left:12px; bottom:12px; z-index:3; padding:6px 13px; border-radius:999px!important;
+  font-size:12.5px; font-weight:600; color:#fff!important; max-width:70%; overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  background:rgba(10,15,31,.42)!important; border:1px solid rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(14px) saturate(160%); backdrop-filter:blur(14px) saturate(160%);
+}
+html body .video-status{
+  position:absolute; right:12px; bottom:12px; z-index:3; min-width:32px; height:32px; padding:0 8px; border-radius:999px!important;
+  display:grid; place-items:center; font-size:14px; color:#fff!important;
+  background:rgba(10,15,31,.42)!important; border:1px solid rgba(255,255,255,.18)!important;
+  -webkit-backdrop-filter:blur(14px); backdrop-filter:blur(14px);
+}
+
+/* ---------- empty state: floating pill, no longer on top of the tile ---------- */
+html body .empty-meeting{
+  position:absolute; top:12px; left:50%; transform:translateX(-50%); z-index:20;
+  display:flex; align-items:center; gap:12px; text-align:left;
+  padding:10px 20px 10px 14px; border-radius:999px!important; width:max-content; max-width:calc(100% - 36px);
+  background:var(--g-surface)!important; border:1px solid var(--g-border)!important;
+  -webkit-backdrop-filter:var(--g-blur); backdrop-filter:var(--g-blur);
+  box-shadow:var(--g-shadow)!important; color:var(--g-text)!important; pointer-events:none;
+}
+html body .empty-meeting-icon{ font-size:22px; width:38px; height:38px; display:grid; place-items:center; border-radius:50%; background:var(--g-surface-hi); }
+html body .empty-meeting h2{ margin:0; font-size:14px; font-weight:700; color:var(--g-text)!important; }
+html body .empty-meeting p{ margin:2px 0 0; font-size:12px; color:var(--g-muted)!important; }
+
+/* ---------- screen share stage ---------- */
+html body .screen-share-stage{
+  flex:3; min-height:0; display:flex; flex-direction:column; overflow:hidden; border-radius:var(--g-radius)!important; padding:0!important;
+}
+html body .screen-share-stage-header{
+  display:flex; align-items:center; justify-content:space-between; padding:10px 16px; font-size:13px; font-weight:600;
+  border-bottom:1px solid var(--g-border-soft); color:var(--g-text)!important;
+}
+html body .screen-share-live-indicator{
+  font-size:10.5px; font-weight:800; letter-spacing:.1em; padding:3px 10px; border-radius:999px;
+  color:#fff!important; background:linear-gradient(135deg,#ff5d73,#e11d48)!important;
+}
+html body .screen-share-video-host{ flex:1; min-height:0; display:grid; place-items:center; background:rgba(0,0,0,.35); }
+html body .screen-share-video-host video{ width:100%; height:100%; object-fit:contain; }
+/* while someone shares: participants become a thumbnail strip */
+html body .screen-share-stage:not(.hidden) ~ .video-grid{
+  flex:0 0 auto; grid-auto-flow:column; grid-template-columns:none; grid-auto-columns:200px;
+  justify-content:start; overflow-x:auto; padding:2px 2px 8px!important;
+}
+html body .screen-share-stage:not(.hidden) ~ .video-grid .video-container{ max-width:none; }
+
+/* =====================================================================
+   BOTTOM DOCK  (mic / camera / switch / share / more | reactions / chat | leave)
+   ===================================================================== */
+html body .cap-dock{
+  position:fixed; left:50%; bottom:22px; transform:translateX(-50%); z-index:200;
+  display:flex; align-items:center; gap:10px; padding:10px 14px;
+  border-radius:999px!important; max-width:calc(100vw - 24px);
+}
+/* the two original bars dissolve into the dock so every button is a direct flex item */
+html body .cap-dock .meeting-controls,
+html body .cap-dock .toolbar-extra{ display:contents!important; }
+html body .cap-dock .toolbar-extra::before{
+  content:""; order:20; width:1px; height:28px; background:var(--g-border-soft); margin:0 2px;
+}
+
+/* round media buttons */
+html body .cap-dock .control-button{
+  order:10; flex:0 0 auto; position:relative; width:48px; height:48px; padding:0!important; margin:0!important;
+  display:inline-grid; place-items:center; overflow:hidden; white-space:nowrap;
+  font-size:20px; line-height:1; color:var(--g-text)!important;
+  background:var(--g-surface-hi)!important; border:1px solid var(--g-border)!important;
+  border-radius:50%!important; box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
+  cursor:pointer; transition:transform .16s ease, background .16s ease, box-shadow .16s ease, border-color .16s ease;
+}
+html body .cap-dock .control-button:hover{ transform:translateY(-3px); box-shadow:0 10px 22px rgba(2,6,23,.32), inset 0 1px 0 rgba(255,255,255,.3)!important; }
+html body .cap-dock .control-button:active{ transform:translateY(0) scale(.94); }
+html body .cap-dock .control-button:focus-visible,
+html body .cap-dock .toolbar-extra button:focus-visible,
+html body .reaction-menu button:focus-visible{ outline:2px solid var(--g-accent); outline-offset:3px; }
+
+/* order inside dock */
+html body .cap-dock #microphoneButton{ order:1; }
+html body .cap-dock #cameraButton{ order:2; }
+html body .cap-dock #switchCameraButton{ order:3; }
+html body .cap-dock #screenShareButton{ order:4; }
+html body .cap-dock #mobileMoreButton{ order:5; }
+html body .cap-dock #toggleReactionsButton{ order:21; }
+html body .cap-dock #toggleChatButton{ order:22; }
+html body .cap-dock #leaveMeetingButton{ order:30; }
+
+/* the share button was rendering a text label; force a clean icon-only button */
+html body .cap-dock #screenShareButton{ font-size:0!important; }
+html body .cap-dock #screenShareButton::before{ content:"\1F5A5\FE0F"; font-size:20px; line-height:1; }
+html body .cap-dock #screenShareButton::after{ content:none!important; }
+
+/* on/off states (class names covered defensively) */
+html body .cap-dock .control-button.off,
+html body .cap-dock .control-button.is-off,
+html body .cap-dock .control-button.muted,
+html body .cap-dock .control-button.disabled-state,
+html body .cap-dock .control-button[aria-pressed="false"].toggle{
+  background:rgba(255,93,115,.30)!important; border-color:rgba(255,93,115,.65)!important; color:#fff!important;
+}
+html body .cap-dock .control-button.active,
+html body .cap-dock .control-button.is-active,
+html body .cap-dock .control-button.on,
+html body .cap-dock .control-button.sharing,
+html body .cap-dock .control-button.is-sharing,
+html body .cap-dock .control-button[aria-pressed="true"]{
+  background:linear-gradient(135deg,rgba(138,168,255,.55),rgba(183,156,255,.55))!important;
+  border-color:rgba(255,255,255,.5)!important; color:#fff!important;
+}
+html body .cap-dock .control-button:disabled{ opacity:.45; cursor:not-allowed; transform:none; }
+
+/* leave */
+html body .cap-dock .control-button.leave-control{
+  width:auto; min-width:56px; padding:0 20px!important; border-radius:999px!important; color:#fff!important;
+  background:linear-gradient(135deg,#ff5d73,#e11d48)!important; border-color:rgba(255,255,255,.35)!important;
+  box-shadow:0 8px 22px rgba(225,29,72,.45), inset 0 1px 0 rgba(255,255,255,.35)!important;
+}
+html body .cap-dock .control-button.leave-control:hover{ box-shadow:0 12px 28px rgba(225,29,72,.6), inset 0 1px 0 rgba(255,255,255,.4)!important; }
+
+/* labelled pills: Reactions / Chat */
+html body .cap-dock .toolbar-extra button{
+  height:48px; padding:0 18px; display:inline-flex; align-items:center; gap:7px; white-space:nowrap;
+  font:inherit; font-size:13.5px; font-weight:600; cursor:pointer;
+  color:var(--g-text)!important; background:var(--g-surface-hi)!important;
+  border:1px solid var(--g-border)!important; border-radius:999px!important;
+  box-shadow:inset 0 1px 0 rgba(255,255,255,.22)!important;
+  transition:transform .16s ease, background .16s ease, box-shadow .16s ease;
+}
+html body .cap-dock .toolbar-extra button:hover{ transform:translateY(-3px); box-shadow:0 10px 22px rgba(2,6,23,.32), inset 0 1px 0 rgba(255,255,255,.3)!important; }
+html body .cap-dock .toolbar-extra button[aria-pressed="true"],
+html body .cap-dock .toolbar-extra button.active{
+  background:linear-gradient(135deg,rgba(138,168,255,.55),rgba(183,156,255,.55))!important; border-color:rgba(255,255,255,.5)!important;
+}
+
+/* desktop: the "more" button is only for phones (its items already live in the dock) */
+@media (min-width:761px){ html body .cap-dock #mobileMoreButton{ display:none!important; } }
+
+/* ---------- reaction picker ---------- */
+html body .reaction-menu{
+  position:fixed; left:50%; bottom:104px; transform:translateX(-50%); z-index:210;
+  display:flex; align-items:center; gap:8px; padding:8px 10px; border-radius:999px!important;
+  animation:gRise .18s ease-out;
+}
+html body .reaction-menu button{
+  width:46px; height:46px; padding:0!important; display:grid; place-items:center; font-size:23px; line-height:1;
+  color:var(--g-text)!important; background:transparent!important; border:1px solid transparent!important; border-radius:50%!important;
+  cursor:pointer; transition:transform .16s cubic-bezier(.3,1.6,.5,1), background .16s ease;
+}
+html body .reaction-menu button:hover{ transform:translateY(-6px) scale(1.25); background:var(--g-surface-hi)!important; }
+html body .reaction-menu button:active{ transform:scale(.95); }
+html body .reaction-menu #toolbarRaiseHandButton{ border-left:1px solid var(--g-border-soft)!important; border-radius:50%!important; margin-left:4px; }
+html body .reaction-menu #toolbarRaiseHandButton.hand-on{ background:linear-gradient(135deg,#ffd36a,#ffb020)!important; }
+
+/* ---------- participants counter & list ---------- */
+html body .participant-counter{
+  position:fixed; right:18px; bottom:30px; z-index:150; display:inline-flex; align-items:center; gap:8px;
+  height:44px; padding:0 16px; border-radius:999px!important; font:inherit; font-size:14px; font-weight:700; cursor:pointer;
+  transition:transform .16s ease;
+}
+html body .participant-counter:hover{ transform:translateY(-2px); }
+html body .meeting-popover{
+  position:fixed; right:18px; bottom:86px; z-index:230; width:min(320px,calc(100vw - 36px)); padding:14px; border-radius:20px!important;
+  animation:gRise .18s ease-out;
+}
+html body .popover-heading{ display:flex; align-items:center; justify-content:space-between; margin-bottom:10px; font-size:14px; color:var(--g-text)!important; }
+html body .popover-heading button{
+  width:30px; height:30px; display:grid; place-items:center; font-size:20px; cursor:pointer;
+  color:var(--g-text)!important; background:var(--g-surface)!important; border:1px solid var(--g-border-soft)!important; border-radius:50%!important;
+}
+html body .participants-list{ display:grid; gap:8px; max-height:280px; overflow:auto; }
+html body .participant-row{
+  display:flex; align-items:center; gap:10px; padding:8px 10px; border-radius:14px;
+  background:var(--g-surface)!important; border:1px solid var(--g-border-soft);
+}
+html body .participant-avatar{
+  width:34px; height:34px; display:grid; place-items:center; border-radius:50%; font-weight:700; font-size:13px; color:#fff!important;
+  background:linear-gradient(135deg,var(--g-accent),var(--g-accent-2))!important;
+}
+html body .participant-meta{ display:flex; flex-direction:column; min-width:0; color:var(--g-text)!important; font-size:13px; font-weight:600; }
+html body .participant-meta small{ color:var(--g-muted)!important; font-weight:500; font-size:11.5px; }
+
+/* ---------- mobile "more" menu ---------- */
+html body .mobile-more-menu{
+  position:fixed; left:50%; bottom:100px; transform:translateX(-50%); z-index:220;
+  display:grid; gap:6px; padding:10px; width:min(300px,calc(100vw - 28px)); border-radius:20px!important; animation:gRise .18s ease-out;
+}
+html body .mobile-more-menu button{
+  text-align:left; padding:12px 14px; font:inherit; font-size:14px; font-weight:600; cursor:pointer;
+  color:var(--g-text)!important; background:var(--g-surface)!important; border:1px solid var(--g-border-soft)!important; border-radius:14px!important;
+}
+html body .mobile-more-menu button:active{ background:var(--g-surface-hi)!important; }
+
+/* ---------- media status toast ---------- */
+html body .media-status{
+  position:fixed; left:50%; bottom:112px; transform:translateX(-50%); z-index:205; max-width:calc(100vw - 36px);
+  padding:8px 16px; border-radius:999px; font-size:12.5px; font-weight:600; color:var(--g-text)!important;
+  background:var(--g-surface-hi)!important; border:1px solid var(--g-border)!important;
+  -webkit-backdrop-filter:var(--g-blur); backdrop-filter:var(--g-blur); box-shadow:var(--g-shadow);
+}
+html body .media-status:empty{ display:none!important; }
+
+/* =====================================================================
+   CHAT + REACTIONS SIDE PANEL
+   ===================================================================== */
+html body .meeting-tools{
+  position:fixed; right:18px; top:98px; bottom:104px; width:min(370px,calc(100vw - 36px)); z-index:180;
+  display:flex; flex-direction:column; gap:12px; overflow:auto; padding:0; background:transparent!important; border:0!important; box-shadow:none!important;
+  -webkit-backdrop-filter:none!important; backdrop-filter:none!important; animation:gRise .2s ease-out;
+}
+html body .meeting-tools .tool-panel{ border-radius:22px!important; overflow:hidden; min-width:0; }
+html body .meeting-tools .tool-panel:first-child{ flex:1; min-height:220px; display:flex; flex-direction:column; }
+html body .meeting-tools .tool-head{
+  display:flex; align-items:center; justify-content:space-between; padding:14px 16px; font-weight:700; font-size:14px;
+  color:var(--g-text)!important; border-bottom:1px solid var(--g-border-soft);
+}
+html body .meeting-tools .chat-feed{
+  flex:1; min-height:120px; height:auto!important; overflow:auto; padding:14px; display:flex; flex-direction:column; gap:10px;
+}
+html body .meeting-tools .chat-line{
+  padding:9px 13px; border-radius:16px 16px 16px 6px; font-size:13.5px; line-height:1.45; overflow-wrap:anywhere;
+  color:var(--g-text)!important; background:var(--g-surface-hi)!important; border:1px solid var(--g-border-soft)!important; max-width:92%; align-self:flex-start;
+}
+html body .meeting-tools .chat-line.mine,
+html body .meeting-tools .chat-line.self{
+  align-self:flex-end; border-radius:16px 16px 6px 16px;
+  background:linear-gradient(135deg,rgba(138,168,255,.45),rgba(183,156,255,.45))!important; border-color:rgba(255,255,255,.35)!important;
+}
+html body .meeting-tools .chat-line b{ color:var(--g-accent)!important; font-weight:700; margin-right:4px; }
+html body .meeting-tools .chat-compose{ display:flex; gap:8px; padding:12px; margin-top:auto; border-top:1px solid var(--g-border-soft); }
+html body .meeting-tools .chat-compose input{
+  flex:1; min-width:0; padding:11px 16px; font:inherit; font-size:13.5px; color:var(--g-text)!important;
+  background:var(--g-surface)!important; border:1px solid var(--g-border)!important; border-radius:999px!important; outline:none;
+}
+html body .meeting-tools .chat-compose input::placeholder{ color:var(--g-muted); }
+html body .meeting-tools .chat-compose input:focus{ border-color:var(--g-accent)!important; box-shadow:0 0 0 3px rgba(138,168,255,.25); }
+html body .meeting-tools button{
+  cursor:pointer; font:inherit; font-size:13px; font-weight:600; padding:9px 16px; border-radius:999px!important;
+  color:var(--g-text)!important; background:var(--g-surface-hi)!important; border:1px solid var(--g-border)!important;
+  transition:transform .15s ease, background .15s ease;
+}
+html body .meeting-tools button:hover{ transform:translateY(-1px); }
+html body .meeting-tools #liveChatSend{ color:#fff!important; background:linear-gradient(135deg,var(--g-accent),var(--g-accent-2))!important; border-color:rgba(255,255,255,.3)!important; }
+html body .meeting-tools .hand-on{ color:#3a2600!important; background:linear-gradient(135deg,#ffd36a,#ffb020)!important; border-color:rgba(255,255,255,.5)!important; }
+html body .meeting-tools .tool-actions{ display:flex; flex-wrap:wrap; gap:8px; padding:10px 14px; }
+html body .meeting-tools .tool-note{ font-size:11.5px; color:var(--g-muted)!important; padding:0 16px 12px; }
+html body .meeting-tools .reaction-float{ position:absolute; z-index:5; right:14px; top:14px; pointer-events:none; }
+html body .reaction-float{ font-size:34px; filter:drop-shadow(0 4px 10px rgba(0,0,0,.35)); animation:capPop 1.8s ease-out forwards; }
+
+/* ---------- scrollbars ---------- */
+html body .meeting-tools *, html body .participants-list{ scrollbar-width:thin; scrollbar-color:var(--g-border) transparent; }
+
+/* ---------- animations ---------- */
+@keyframes gSpin{ to{ transform:rotate(360deg); } }
+@keyframes gPulse{ 50%{ opacity:.35; } }
+@keyframes gRise{ from{ opacity:0; transform:translate(var(--gx,0),8px) scale(.97); } to{ opacity:1; transform:translate(var(--gx,0),0) scale(1); } }
+html body .reaction-menu, html body .mobile-more-menu{ --gx:-50%; }
+html body .meeting-popover, html body .meeting-tools{ --gx:0; }
+@keyframes capPop{
+  0%{ transform:translateY(10px) scale(.7); opacity:0; }
+  20%{ opacity:1; transform:translateY(0) scale(1.15); }
+  100%{ transform:translateY(-60px) scale(1); opacity:0; }
+}
+@media (prefers-reduced-motion:reduce){ html body *{ animation-duration:.01ms!important; transition-duration:.01ms!important; } }
+
+/* =====================================================================
+   RESPONSIVE
+   ===================================================================== */
+@media (max-width:900px){
+  html body .meeting-tools{ top:90px; bottom:100px; right:10px; }
+  html body .meeting-info{ top:90px; left:12px; }
+}
+@media (max-width:760px){
+  html body .meeting-header{ margin:10px 10px 0; padding:10px 12px; }
+  html body .meeting-header .meeting-title{ max-width:38vw; }
+  html body .meeting-header .brand-logo{ width:36px; height:36px; font-size:16px; }
+  html body .connection-status{ display:none; }
+  html body .meeting-screen{ padding:12px 12px 108px; }
+  html body .video-container{ max-width:100%; aspect-ratio:4/3; }
+  html body .cap-dock{ bottom:14px; gap:8px; padding:8px 10px; }
+  html body .cap-dock .control-button{ width:44px; height:44px; }
+  html body .cap-dock .control-button.leave-control{ min-width:50px; padding:0 14px!important; }
+  html body .cap-dock .toolbar-extra{ display:none!important; }    /* reachable through the ⋮ menu */
+  html body .meeting-info{ display:none!important; }   /* room/status chip hidden on phones to save space */
+  html body .host-panel{ left:12px; bottom:84px; }
+  html body .participant-counter{ right:12px; bottom:84px; height:40px; }
+  html body .meeting-popover{ bottom:132px; right:12px; }
+  html body .reaction-menu{ bottom:84px; }
+  html body .meeting-tools{ left:10px; right:10px; width:auto; }
+  html body .empty-meeting{ top:6px; }
+}
+@media (max-width:380px){
+  html body .cap-dock .control-button{ width:40px; height:40px; font-size:18px; }
+  html body .cap-dock{ gap:6px; }
+}
+
+/* keep "hidden" working on the bars that were turned into display:contents */
+html body .cap-dock .meeting-controls.hidden,
+html body .cap-dock .toolbar-extra.hidden,
+html body .cap-dock .meeting-controls[hidden],
+html body .cap-dock .toolbar-extra[hidden]{ display:none!important; }
+
+/* light theme: make round buttons/pills readable on white glass */
+html[data-cap-theme="light"] body .cap-dock .control-button:not(.leave-control),
+html[data-cap-theme="light"] body .cap-dock .toolbar-extra button{
+  background:rgba(255,255,255,.75)!important; border-color:rgba(23,32,58,.12)!important;
+  box-shadow:0 2px 8px rgba(60,75,140,.12), inset 0 1px 0 #fff!important;
+}
+html[data-cap-theme="light"] body .reaction-menu button:hover{ background:rgba(255,255,255,.9)!important; }
