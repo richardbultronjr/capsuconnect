@@ -4566,18 +4566,29 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script id="capsu-premium-theme">(()=>{const k='capsu-theme';const apply=t=>{document.documentElement.setAttribute('data-cap-theme',t);const b=document.getElementById('capThemeSwitch');if(b){b.textContent=t==='dark'?'☼':'◐';b.title='Switch to '+(t==='dark'?'light':'dark')+' theme';}};let t=localStorage.getItem(k)||'dark';apply(t);const add=()=>{if(document.getElementById('capThemeSwitch'))return;const b=document.createElement('button');b.id='capThemeSwitch';b.className='theme-switch';b.type='button';b.setAttribute('aria-label','Toggle light/dark theme');b.addEventListener('click',()=>{t=document.documentElement.getAttribute('data-cap-theme')==='dark'?'light':'dark';localStorage.setItem(k,t);apply(t)});document.body.appendChild(b);apply(t)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();</script>
 <script src="/js/push-notifications.js" defer></script>
 
-<script id="cap-mobile-settings">
-(function(){
-  if(document.getElementById('capMobileMenu'))return;
-  const menu=document.createElement('button');menu.id='capMobileMenu';menu.type='button';menu.setAttribute('aria-label','Open quick settings');menu.title='Quick settings';menu.textContent='☰';
-  const tray=document.createElement('div');tray.id='capMobileTray';tray.setAttribute('aria-label','Quick settings');
-  tray.innerHTML='<button type="button" data-action="notifications"><span>♧</span><span>Notifications</span></button><button type="button" data-action="theme"><span>◐</span><span id="capMobileThemeLabel">Dark mode</span></button>';
-  document.body.append(menu,tray);
-  const updateLabel=()=>{const light=document.documentElement.getAttribute('data-cap-theme')==='light';const label=document.getElementById('capMobileThemeLabel');if(label)label.textContent=light?'Light mode':'Dark mode';};
-  menu.addEventListener('click',()=>{const open=tray.classList.toggle('open');menu.setAttribute('aria-expanded',String(open));menu.textContent=open?'×':'☰';});
-  tray.addEventListener('click',e=>{const b=e.target.closest('button');if(!b)return;if(b.dataset.action==='theme'){const old=document.getElementById('capThemeSwitch');if(old)old.click();else{const t=document.documentElement.getAttribute('data-cap-theme')==='light'?'dark':'light';document.documentElement.setAttribute('data-cap-theme',t);localStorage.setItem('capsu-theme',t);}updateLabel();}else{const n=document.getElementById('notificationButton');if(n)n.click();else if('Notification'in window&&Notification.permission==='default')Notification.requestPermission();}tray.classList.remove('open');menu.textContent='☰';menu.setAttribute('aria-expanded','false');});
-  new MutationObserver(updateLabel).observe(document.documentElement,{attributes:true,attributeFilter:['data-cap-theme']});updateLabel();
-  document.addEventListener('click',e=>{if(!tray.contains(e.target)&&e.target!==menu){tray.classList.remove('open');menu.textContent='☰';menu.setAttribute('aria-expanded','false');}});
+
+
+
+<script id="cap-unified-quickmenu">
+(()=>{if(document.getElementById('capHeaderMenu'))return;
+const headers=[...document.querySelectorAll('.top-actions,.header-right')].filter(x=>x.offsetParent!==null);
+const host=headers[0]||document.querySelector('.topbar,.top-header');
+if(host){if(getComputedStyle(host).position==='static')host.style.position='relative';
+const b=document.createElement('button');b.id='capHeaderMenu';b.type='button';b.title='Quick settings';b.setAttribute('aria-label','Quick settings');b.textContent='☰';
+const tray=document.createElement('div');tray.id='capHeaderTray';tray.innerHTML='<button data-cap="bell"><span>🔔</span><span>Notifications</span></button><button data-cap="theme"><span>◐</span><span id="capThemeLabel">Dark mode</span></button><button data-cap="prefs"><span>⚙</span><span>Notification preferences</span></button>';
+(host.querySelector('.user-mini,.admin-profile')||host.lastElementChild||host).before(b);host.append(tray);
+b.onclick=()=>{tray.classList.toggle('open');b.textContent=tray.classList.contains('open')?'×':'☰';};
+tray.onclick=async e=>{const x=e.target.closest('button');if(!x)return;
+if(x.dataset.cap==='theme'){const light=document.documentElement.dataset.capTheme==='light';document.documentElement.dataset.capTheme=light?'dark':'light';localStorage.setItem('capsu-theme',light?'dark':'light');const old=document.getElementById('capThemeSwitch');if(old)old.checked=!light;document.getElementById('capThemeLabel').textContent=light?'Dark mode':'Light mode';}
+if(x.dataset.cap==='bell')showPrefs(true);
+if(x.dataset.cap==='prefs')showPrefs(false);tray.classList.remove('open');b.textContent='☰';};}
+function showPrefs(bell){const d=document.createElement('div');d.className='cap-notice-dialog';d.innerHTML='<section class="cap-notice-card" role="dialog" aria-modal="true"><h2>'+(bell?'Notifications':'Notification preferences')+'</h2><p>Choose how CAPSU Connect can notify you about meetings, messages, and important updates.</p><div class="cap-pref-row"><span>Browser / phone notifications</span><input id="capPush" type="checkbox"></div><div class="cap-pref-row"><span>Email notifications</span><input id="capEmail" type="checkbox"></div><div class="cap-pref-row"><span>SMS notifications</span><input id="capSms" type="checkbox"></div><p id="capPushHelp">Browser permission is requested only after you accept.</p><div class="cap-actions"><button class="primary" id="capAccept">Accept & enable</button><button id="capClose">Not now</button></div></section>';document.body.append(d);
+const saved=JSON.parse(localStorage.getItem('cap-notification-prefs')||'{}');d.querySelector('#capPush').checked=!!saved.push;d.querySelector('#capEmail').checked=!!saved.email;d.querySelector('#capSms').checked=!!saved.sms;
+d.querySelector('#capClose').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()};
+d.querySelector('#capAccept').onclick=async()=>{let push=d.querySelector('#capPush').checked;if(push&&'Notification'in window){try{const p=await Notification.requestPermission();push=p==='granted';}catch{push=false;}}const prefs={push,email:d.querySelector('#capEmail').checked,sms:d.querySelector('#capSms').checked,accepted:true};localStorage.setItem('cap-notification-prefs',JSON.stringify(prefs));d.remove();if(push&&'Notification'in window&&Notification.permission==='granted'){/* service worker/backend may deliver actual push */} };
+}
+const pref=JSON.parse(localStorage.getItem('cap-notification-prefs')||'{}');if((localStorage.getItem('token')||localStorage.getItem('authToken')||sessionStorage.getItem('token'))&&!pref.accepted&&!sessionStorage.getItem('cap-notice-seen')){sessionStorage.setItem('cap-notice-seen','1');setTimeout(()=>showPrefs(false),900)}
+document.addEventListener('click',e=>{const tray=document.getElementById('capHeaderTray'),b=document.getElementById('capHeaderMenu');if(tray&&!tray.contains(e.target)&&e.target!==b){tray.classList.remove('open');if(b)b.textContent='☰'}});
 })();
 </script>
 

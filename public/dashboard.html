@@ -114,6 +114,30 @@ CAPSU Connect
 
 <script src="/js/dashboard.js"></script>
 
+
+<script id="cap-unified-quickmenu">
+(()=>{if(document.getElementById('capHeaderMenu'))return;
+const headers=[...document.querySelectorAll('.top-actions,.header-right')].filter(x=>x.offsetParent!==null);
+const host=headers[0]||document.querySelector('.topbar,.top-header');
+if(host){if(getComputedStyle(host).position==='static')host.style.position='relative';
+const b=document.createElement('button');b.id='capHeaderMenu';b.type='button';b.title='Quick settings';b.setAttribute('aria-label','Quick settings');b.textContent='☰';
+const tray=document.createElement('div');tray.id='capHeaderTray';tray.innerHTML='<button data-cap="bell"><span>🔔</span><span>Notifications</span></button><button data-cap="theme"><span>◐</span><span id="capThemeLabel">Dark mode</span></button><button data-cap="prefs"><span>⚙</span><span>Notification preferences</span></button>';
+(host.querySelector('.user-mini,.admin-profile')||host.lastElementChild||host).before(b);host.append(tray);
+b.onclick=()=>{tray.classList.toggle('open');b.textContent=tray.classList.contains('open')?'×':'☰';};
+tray.onclick=async e=>{const x=e.target.closest('button');if(!x)return;
+if(x.dataset.cap==='theme'){const light=document.documentElement.dataset.capTheme==='light';document.documentElement.dataset.capTheme=light?'dark':'light';localStorage.setItem('capsu-theme',light?'dark':'light');const old=document.getElementById('capThemeSwitch');if(old)old.checked=!light;document.getElementById('capThemeLabel').textContent=light?'Dark mode':'Light mode';}
+if(x.dataset.cap==='bell')showPrefs(true);
+if(x.dataset.cap==='prefs')showPrefs(false);tray.classList.remove('open');b.textContent='☰';};}
+function showPrefs(bell){const d=document.createElement('div');d.className='cap-notice-dialog';d.innerHTML='<section class="cap-notice-card" role="dialog" aria-modal="true"><h2>'+(bell?'Notifications':'Notification preferences')+'</h2><p>Choose how CAPSU Connect can notify you about meetings, messages, and important updates.</p><div class="cap-pref-row"><span>Browser / phone notifications</span><input id="capPush" type="checkbox"></div><div class="cap-pref-row"><span>Email notifications</span><input id="capEmail" type="checkbox"></div><div class="cap-pref-row"><span>SMS notifications</span><input id="capSms" type="checkbox"></div><p id="capPushHelp">Browser permission is requested only after you accept.</p><div class="cap-actions"><button class="primary" id="capAccept">Accept & enable</button><button id="capClose">Not now</button></div></section>';document.body.append(d);
+const saved=JSON.parse(localStorage.getItem('cap-notification-prefs')||'{}');d.querySelector('#capPush').checked=!!saved.push;d.querySelector('#capEmail').checked=!!saved.email;d.querySelector('#capSms').checked=!!saved.sms;
+d.querySelector('#capClose').onclick=()=>d.remove();d.onclick=e=>{if(e.target===d)d.remove()};
+d.querySelector('#capAccept').onclick=async()=>{let push=d.querySelector('#capPush').checked;if(push&&'Notification'in window){try{const p=await Notification.requestPermission();push=p==='granted';}catch{push=false;}}const prefs={push,email:d.querySelector('#capEmail').checked,sms:d.querySelector('#capSms').checked,accepted:true};localStorage.setItem('cap-notification-prefs',JSON.stringify(prefs));d.remove();if(push&&'Notification'in window&&Notification.permission==='granted'){/* service worker/backend may deliver actual push */} };
+}
+const pref=JSON.parse(localStorage.getItem('cap-notification-prefs')||'{}');if((localStorage.getItem('token')||localStorage.getItem('authToken')||sessionStorage.getItem('token'))&&!pref.accepted&&!sessionStorage.getItem('cap-notice-seen')){sessionStorage.setItem('cap-notice-seen','1');setTimeout(()=>showPrefs(false),900)}
+document.addEventListener('click',e=>{const tray=document.getElementById('capHeaderTray'),b=document.getElementById('capHeaderMenu');if(tray&&!tray.contains(e.target)&&e.target!==b){tray.classList.remove('open');if(b)b.textContent='☰'}});
+})();
+</script>
+
 </body>
 
 </html>
