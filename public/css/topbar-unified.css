@@ -83,3 +83,6 @@ html body header.cap-topbar .cap-topbar-right .logout-button{ margin:0; }
   html body header.cap-topbar .cap-topbar-brand img{ width:32px; height:32px; }
   html body header.cap-topbar .cap-topbar-right{ right:10px; }
 }
+
+/* "Enable Phone Notification" feature removed */
+.cc-push-enable,[class*="cc-push"]{ display:none!important; }
