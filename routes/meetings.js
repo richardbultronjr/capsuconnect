@@ -7,20 +7,77 @@ const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, 
 const { sendPushToUser } = require("../services/push-notifications");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
+
 function requireAuth(req, res, next) {
-  try {
-    const header = req.headers.authorization || "";
-    if (!header.startsWith("Bearer ")) return res.status(401).json({ success: false, message: "Authentication token required." });
-    if (!process.env.JWT_SECRET) return res.status(500).json({ success: false, message: "Server authentication configuration is missing." });
-    req.user = jwt.verify(header.slice(7).trim(), process.env.JWT_SECRET);
-    if (!intId(req.user.id || req.user.userId)) return res.status(401).json({ success: false, message: "Invalid token." });
-    req.user.id = intId(req.user.id || req.user.userId);
-    req.user.role = clean(req.user.role).toLowerCase();
-    return next();
-  } catch (error) {
-    return res.status(401).json({ success: false, message: "Invalid or expired authentication token." });
-  }
+    const isMeetingRequest =
+        req.originalUrl.includes("/api/meetings");
+
+    try {
+        const header = req.headers.authorization || "";
+
+        if (!header.startsWith("Bearer ")) {
+            if (isMeetingRequest) {
+                console.warn("[MEETING AUTH] Missing Bearer token", {
+                    method: req.method,
+                    path: req.originalUrl,
+                    origin: req.headers.origin || "unknown"
+                });
+            }
+
+            return res.status(401).json({
+                success: false,
+                message: "Authentication token required."
+            });
+        }
+
+        if (!process.env.JWT_SECRET) {
+            console.error("[MEETING AUTH] JWT_SECRET is missing");
+
+            return res.status(500).json({
+                success: false,
+                message: "Server authentication configuration is missing."
+            });
+        }
+
+        req.user = jwt.verify(
+            header.slice(7).trim(),
+            process.env.JWT_SECRET
+        );
+
+        if (!intId(req.user.id || req.user.userId)) {
+            throw new Error("Invalid user ID in JWT");
+        }
+
+        req.user.id = intId(req.user.id || req.user.userId);
+        req.user.role = clean(req.user.role).toLowerCase();
+
+        if (isMeetingRequest) {
+            console.info("[MEETING AUTH] Authentication successful", {
+                method: req.method,
+                path: req.originalUrl,
+                userId: req.user.id,
+                role: req.user.role
+            });
+        }
+
+        return next();
+
+    } catch (error) {
+        if (isMeetingRequest) {
+            console.error("[MEETING AUTH] Authentication failed", {
+                path: req.originalUrl,
+                error: error.name,
+                message: error.message
+            });
+        }
+
+        return res.status(401).json({
+            success: false,
+            message: "Invalid or expired authentication token."
+        });
+    }
 }
+
 const isAdmin = (req) => req.user.role === "admin";
 const canCreate = (req) => ["admin", "faculty", "staff"].includes(req.user.role);
 const parseIds = (value) => {
