@@ -86,3 +86,14 @@ html body header.cap-topbar .cap-topbar-right .logout-button{ margin:0; }
 
 /* "Enable Phone Notification" feature removed */
 .cc-push-enable,[class*="cc-push"]{ display:none!important; }
+
+/* sidebar brand block removed; keep only the mobile close button aligned right */
+.sidebar-brand{ border-bottom:0!important; padding-top:0!important; padding-bottom:0!important; }
+
+/* user name in sidebar profile card: white in dark mode */
+html:not([data-cap-theme="light"]) body #profileCard strong,
+html:not([data-cap-theme="light"]) body .profile-card strong,
+html:not([data-cap-theme="light"]) body .profile-mini strong,
+html:not([data-cap-theme="light"]) body .side-profile .name{ color:#fff!important; }
+
+.sidebar-head{ border-bottom:0!important; padding-top:0!important; padding-bottom:0!important; }
