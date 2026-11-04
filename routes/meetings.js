@@ -287,6 +287,7 @@ router.post("/", requireAuth, async (req, res) => {
 });
 
 router.get("/room/:roomId", requireAuth, async (req, res) => {
+  console.log("[MEETING API] room lookup requested", { roomId: clean(req.params.roomId).toUpperCase(), userId: req.user.id });
   try {
     const db = await getDb();
     const roomId = clean(req.params.roomId).toUpperCase();
@@ -294,9 +295,10 @@ router.get("/room/:roomId", requireAuth, async (req, res) => {
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting room not found." });
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
     if (["cancelled", "completed"].includes(meeting.status)) return res.status(403).json({ success: false, message: "This meeting is no longer available." });
+    console.log("[MEETING API] room lookup successful", { meetingId: meeting.id, userId: req.user.id });
     return res.json({ success: true, meeting: await enrichMeeting(db, meeting) });
   } catch (error) {
-    console.error("GET meeting room ERROR:", error);
+    console.error("[MEETING API] room lookup failed:", error);
     return res.status(500).json({ success: false, message: "Unable to load meeting room." });
   }
 });
@@ -347,6 +349,7 @@ router.post("/:id/attendance", requireAuth, async (req, res) => {
 });
 
 router.post("/:id/livekit-token", requireAuth, async (req, res) => {
+  console.log("[MEETING API] LiveKit token requested", { meetingId: req.params.id, userId: req.user.id });
   try {
     const id = intId(req.params.id);
     if (!id) return res.status(400).json({ success: false, message: "Invalid meeting ID." });
@@ -400,6 +403,7 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       canPublishData: true
     });
     const token = await accessToken.toJwt();
+    console.log("[MEETING API] LiveKit token created", { meetingId: id, userId: req.user.id, roomName });
 
     return res.json({
       success: true,
@@ -411,7 +415,7 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       meeting: { id: meeting.id, room_id: meeting.room_id, title: meeting.title, status: meeting.status }
     });
   } catch (error) {
-    console.error("LIVEKIT TOKEN ERROR:", error.message);
+    console.error("[MEETING API] LiveKit token creation failed:", error);
     return res.status(500).json({ success: false, message: "Unable to create LiveKit access token." });
   }
 });

@@ -62,6 +62,8 @@
     try {
       response = await fetch(url, {
         ...options,
+        // Do not leave the meeting page stuck forever if the API request hangs.
+        signal: options.signal || AbortSignal.timeout(15000),
         headers: {
           Accept: "application/json",
           ...(options.body ? { "Content-Type": "application/json" } : {}),
@@ -70,7 +72,10 @@
         }
       });
     } catch (error) {
-      throw new Error("Cannot reach the CAPSU Connect backend. Check the Render service and internet connection.");
+      if (error?.name === "TimeoutError" || error?.name === "AbortError") {
+        throw new Error("CAPSU Connect API timed out after 15 seconds. Please try again.");
+      }
+      throw new Error(`Cannot reach the CAPSU Connect backend: ${error?.message || "network error"}`);
     }
     const bodyText = await response.text();
     let data = {};
@@ -698,17 +703,28 @@ function applyAvatarPhoto(avatar, participant, local = false) {
       }
       roomCode = getRoomCode();
       if (!roomCode) throw new Error("Invalid meeting room code.");
-      setStatus("Loading meeting", "connecting");
+      setStatus("Loading meeting details…", "connecting");
+      console.info("[CAPSU MEETING] 1/4: requesting meeting details", { roomCode });
 
       const meetingResult = await requestJson(`${API_BASE}/meetings/room/${encodeURIComponent(roomCode)}`);
       meeting = meetingResult.meeting;
       if (!meeting?.id) throw new Error("Meeting details were not returned by the server.");
       setMeetingDetails(meeting);
+      console.info("[CAPSU MEETING] 1/4 complete: meeting authorized", { meetingId: meeting.id });
+      setStatus("Requesting secure meeting access…", "connecting");
+      console.info("[CAPSU MEETING] 2/4: requesting LiveKit token");
 
       const credentials = await requestJson(`${API_BASE}/meetings/${encodeURIComponent(meeting.id)}/livekit-token`, {
         method: "POST",
         body: JSON.stringify({})
       });
+
+      if (!credentials?.livekitUrl || !credentials?.token) {
+        throw new Error("The server did not return a LiveKit URL and access token.");
+      }
+      console.info("[CAPSU MEETING] 2/4 complete: LiveKit token received", { livekitUrl: credentials.livekitUrl, roomName: credentials.roomName });
+      setStatus("Connecting to video server…", "connecting");
+      console.info("[CAPSU MEETING] 3/4: connecting to LiveKit", { livekitUrl: credentials.livekitUrl });
 
       room = new LivekitClient.Room({
         adaptiveStream: true,
@@ -765,7 +781,15 @@ function applyAvatarPhoto(avatar, participant, local = false) {
         if (!intentionalLeave) setStatus("Disconnected", "disconnected");
       });
 
-      await room.connect(credentials.livekitUrl, credentials.token, { autoSubscribe: true });
+      // Surface a useful error instead of leaving the UI on Connecting forever.
+      await Promise.race([
+        room.connect(credentials.livekitUrl, credentials.token, { autoSubscribe: true }),
+        new Promise((_, reject) => window.setTimeout(
+          () => reject(new Error("LiveKit connection timed out after 25 seconds. Check network/firewall access to LiveKit.")),
+          25000
+        ))
+      ]);
+      console.info("[CAPSU MEETING] 3/4 complete: LiveKit transport connected");
 
       // Record attendance only after the participant has actually connected to LiveKit.
       // Email delivery is handled asynchronously by the authenticated backend.
@@ -779,6 +803,7 @@ function applyAvatarPhoto(avatar, participant, local = false) {
       }
 
       setStatus("Connected", "connected");
+      console.info("[CAPSU MEETING] 4/4 complete: meeting interface ready");
       const loading = $("loadingScreen");
       const errorScreen = $("errorScreen");
       const meetingScreen = $("meetingScreen");
