@@ -2,7 +2,36 @@ const SOCKET_BACKEND = "https://capsuconnect-api.onrender.com";
 const SOCKET_TOKEN = localStorage.getItem("capsuToken") || localStorage.getItem("token") || localStorage.getItem("authToken") || "";
 const socket = io(SOCKET_BACKEND, {
     auth: { token: SOCKET_TOKEN },
-    transports: ["websocket", "polling"]
+    transports: ["websocket", "polling"],
+    reconnection: true,
+    reconnectionAttempts: Infinity,
+    reconnectionDelay: 1000,
+    reconnectionDelayMax: 5000,
+    timeout: 20000,
+    withCredentials: true
+});
+socket.on("connect", () => {
+    console.log("[CAPSU SOCKET] Connected:", socket.id);
+
+    statusElement.textContent = "Connected to meeting server";
+});
+
+socket.on("connect_error", (error) => {
+    console.error("[CAPSU SOCKET] Connection error:", error.message);
+
+    statusElement.textContent =
+        "Connection error: " + error.message;
+});
+
+socket.on("disconnect", (reason) => {
+    console.warn("[CAPSU SOCKET] Disconnected:", reason);
+
+    statusElement.textContent =
+        "Disconnected. Reconnecting...";
+});
+
+socket.io.on("reconnect_attempt", (attempt) => {
+    console.log("[CAPSU SOCKET] Reconnection attempt:", attempt);
 });
 
 
@@ -64,9 +93,14 @@ let isCaller = false;
 
 
 const configuration = {
-
-    iceServers: []
-
+    iceServers: [
+        {
+            urls: "stun:stun.l.google.com:19302"
+        },
+        {
+            urls: "stun:stun1.l.google.com:19302"
+        }
+    ]
 };
 
 

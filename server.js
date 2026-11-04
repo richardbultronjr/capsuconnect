@@ -183,6 +183,26 @@ initializeMeetingSocket(io);
 initializeChatSocket(io);
 
 // =========================================================
+// SOCKET.IO CONNECTION DIAGNOSTICS
+// =========================================================
+
+io.on("connection", (socket) => {
+    console.log("[SOCKET] Client connected:", socket.id);
+    console.log("[SOCKET] Client origin:", socket.handshake.headers.origin);
+
+    socket.on("disconnect", (reason) => {
+        console.log("[SOCKET] Client disconnected:", socket.id, reason);
+    });
+});
+
+io.engine.on("connection_error", (error) => {
+    console.error("[SOCKET] CONNECTION ERROR:", {
+        code: error.code,
+        message: error.message,
+        context: error.context
+    });
+});
+// =========================================================
 // GENERAL MIDDLEWARE
 // =========================================================
 
