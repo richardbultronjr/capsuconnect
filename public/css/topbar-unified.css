@@ -1,0 +1,85 @@
+/* CAPSU Connect - unified top navbar (all portals)
+   Brand centered, light/dark switch on the right, wallpaper background. */
+:root{
+  --cap-hdr-img-dark:url("https://wallpaper.dog/thumbnail/822505.jpg");
+  --cap-hdr-img-light:url("https://wallpaper.dog/thumbnail/823249.jpg");
+}
+
+/* ---- background image (dark = default) ---- */
+html body header.cap-topbar{
+  background-color:#111622!important;
+  background-image:linear-gradient(rgba(9,12,20,.35),rgba(9,12,20,.35)),var(--cap-hdr-img-dark)!important;
+  background-size:cover!important;
+  background-position:center!important;
+  background-repeat:no-repeat!important;
+  color:#f5f0df!important;
+  border-color:rgba(255,255,255,.12)!important;
+  -webkit-backdrop-filter:none!important;
+  backdrop-filter:none!important;
+}
+html[data-cap-theme="light"] body header.cap-topbar{
+  background-color:#f3f5f8!important;
+  background-image:linear-gradient(rgba(255,255,255,.30),rgba(255,255,255,.30)),var(--cap-hdr-img-light)!important;
+  color:#182232!important;
+  border-color:rgba(0,0,0,.10)!important;
+}
+
+/* ---- hide everything else in the bar (kept in DOM so page scripts keep working) ---- */
+html body header.cap-topbar > *:not(.cap-topbar-brand):not(.cap-topbar-right):not(#mobileMenu){
+  display:none!important;
+}
+html body header.cap-topbar #mobileMenu{ color:inherit!important; position:relative; z-index:2; }
+
+/* ---- centered brand ---- */
+html body header.cap-topbar .cap-topbar-brand{
+  position:absolute; left:50%; top:50%; transform:translate(-50%,-50%);
+  display:flex; align-items:center; gap:10px; pointer-events:none; white-space:nowrap;
+}
+html body header.cap-topbar .cap-topbar-brand img{
+  width:38px; height:38px; border-radius:9px; object-fit:cover; display:block;
+}
+html body header.cap-topbar .cap-topbar-brand .cap-brand-text{ display:flex; flex-direction:column; line-height:1.15; }
+html body header.cap-topbar .cap-topbar-brand strong{ color:#fff!important; font-size:15px; font-weight:700; }
+html body header.cap-topbar .cap-topbar-brand small{ color:rgba(255,255,255,.72)!important; font-size:11px; }
+html[data-cap-theme="light"] body header.cap-topbar .cap-topbar-brand strong{ color:#182232!important; }
+html[data-cap-theme="light"] body header.cap-topbar .cap-topbar-brand small{ color:#3b4a60!important; }
+
+/* ---- right side: (logout on legacy pages) + switch ---- */
+html body header.cap-topbar .cap-topbar-right{
+  position:absolute; right:16px; top:50%; transform:translateY(-50%);
+  display:flex; align-items:center; gap:10px; z-index:2;
+}
+
+/* ---- the switch ---- */
+html body header.cap-topbar .cap-theme-toggle{
+  all:unset; box-sizing:border-box; cursor:pointer;
+  width:54px; height:28px; border-radius:999px!important;
+  position:relative; display:block;
+  background:#1b2130!important; border:1px solid rgba(255,255,255,.25)!important;
+  transition:background .2s;
+}
+html body header.cap-topbar .cap-theme-toggle:focus-visible{ outline:2px solid #d9b65c; outline-offset:2px; }
+html body header.cap-topbar .cap-theme-toggle .cap-knob{
+  position:absolute; top:3px; left:3px; width:20px; height:20px; border-radius:50%;
+  background:#fff; box-shadow:0 1px 4px rgba(0,0,0,.4); transition:transform .2s;
+}
+html body header.cap-topbar .cap-theme-toggle .cap-icon{
+  position:absolute; top:0; right:7px; height:100%; display:flex; align-items:center;
+  font-size:14px; line-height:1; color:#f5f0df;
+}
+/* light state: knob right, icon left */
+html[data-cap-theme="light"] body header.cap-topbar .cap-theme-toggle{ background:#d9b65c!important; border-color:rgba(0,0,0,.15)!important; }
+html[data-cap-theme="light"] body header.cap-topbar .cap-theme-toggle .cap-knob{ transform:translateX(26px); }
+html[data-cap-theme="light"] body header.cap-topbar .cap-theme-toggle .cap-icon{ right:auto; left:7px; color:#211a09; }
+
+/* legacy pages: keep the logout button usable */
+html body header.cap-topbar .cap-topbar-right .logout-button{ margin:0; }
+
+/* ---- remove the old quick-menu / floating theme button if anything still injects them ---- */
+#capHeaderMenu,#capHeaderTray,#capThemeSwitch,.theme-switch,.cap-notice-dialog{ display:none!important; }
+
+@media (max-width:560px){
+  html body header.cap-topbar .cap-topbar-brand small{ display:none; }
+  html body header.cap-topbar .cap-topbar-brand img{ width:32px; height:32px; }
+  html body header.cap-topbar .cap-topbar-right{ right:10px; }
+}
