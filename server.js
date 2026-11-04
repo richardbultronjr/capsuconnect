@@ -176,15 +176,64 @@ GENERAL MIDDLEWARE
 =========================================================
 */
 
-app.use(
-    cors({
-        origin(origin, callback) {
-            if (!origin || allowedOrigins.includes(origin)) return callback(null, true);
-            return callback(new Error("Origin is not allowed by CORS."));
-        },
-        credentials: true
-    })
-);
+// ---------------------------------------------------------
+// CORS
+// ---------------------------------------------------------
+const configuredOrigins = (process.env.CLIENT_URL || "")
+    .split(",")
+    .map(v => v.trim())
+    .filter(Boolean);
+
+const staticOrigins = [
+    "https://capsuconnect.vercel.app",
+    "https://capsuconnect.onrender.com",
+    "https://www.capsuconnect.onrender.com",
+    "https://capsuconnect-api.onrender.com",   // <- API's own origin (needed for same-origin POST Origin header)
+    "http://localhost:3000",
+    "http://127.0.0.1:3000",
+    "http://localhost:5173",
+    "http://localhost:5500"
+];
+
+const allowedOrigins = new Set([...configuredOrigins, ...staticOrigins]);
+
+// Regex allow-lists (edit or remove if you don't want them)
+const allowedOriginPatterns = [
+    /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.onrender\.com$/i,     // any Render preview
+    /^https?:\/\/[a-z0-9-]+(\.[a-z0-9-]+)*\.vercel\.app$/i,       // any Vercel preview
+    /^http:\/\/(localhost|127\.0\.0\.1|192\.168\.\d+\.\d+|10\.\d+\.\d+\.\d+)(:\d+)?$/i // LAN dev
+];
+
+function isOriginAllowed(origin) {
+    if (!origin) return true;                                  // curl / Render health checks
+    if (allowedOrigins.has(origin)) return true;
+    return allowedOriginPatterns.some(re => re.test(origin));
+}
+
+const corsOptions = {
+    origin(origin, callback) {
+        if (isOriginAllowed(origin)) {
+            return callback(null, true);
+        }
+        console.error("[CORS] Rejected origin:", origin);
+        // Return false, NOT an Error. Returning an Error makes Express send
+        // a 500 with no CORS headers, which the browser turns into a
+        // misleading "network / CORS" failure. Returning false lets the
+        // request go through without Access-Control-Allow-Origin so the
+        // browser blocks it cleanly at the CORS layer.
+        return callback(null, false);
+    },
+    credentials: true,
+    methods: ["GET", "POST", "PUT", "PATCH", "DELETE", "OPTIONS"],
+    allowedHeaders: ["Content-Type", "Authorization", "Accept"],
+    exposedHeaders: ["Content-Length"],
+    maxAge: 86400
+};
+
+app.use(cors(corsOptions));
+
+// Preflight for every route (Express 5 needs a regex, not "*")
+app.options(/.*/, cors(corsOptions));
 
 
 app.use(
