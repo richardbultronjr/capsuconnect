@@ -1,104 +1,118 @@
 <!DOCTYPE html>
-<html lang="en">
-<head>
-  <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
-  <meta name="theme-color" content="#17110d">
-  <meta name="description" content="Your CAPSU Connect campus community dashboard.">
-  <title>Dashboard | CAPSU Connect</title>
-  <link rel="manifest" href="/manifest.webmanifest">
-  <link rel="stylesheet" href="/css/style.css">
-  <link rel="stylesheet" href="/css/glass-app.css">
-  <link rel="stylesheet" href="/css/crm-frosted.css">
-  <link rel="stylesheet" href="/css/responsive-glass-ui.css">
-</head>
-<body>
-  <header class="topbar">
-    <div class="brand">CAPSU Connect</div>
-    <div class="dashboard-user-actions">
-      <span id="headerUserName" aria-live="polite"></span>
-      <button type="button" onclick="logout()" class="logout-button">Logout</button>
-    </div>
-  </header>
 
-  <div class="layout">
-    <aside class="sidebar" aria-label="Main navigation">
-      <a class="active" href="/dashboard.html"><span aria-hidden="true">⌂</span>Dashboard</a>
-      <a href="/announcements.html"><span aria-hidden="true">▤</span>Announcements</a>
-      <a href="/messages.html"><span aria-hidden="true">✉</span>Messages</a>
-      <a href="/video.html"><span aria-hidden="true">▣</span>Interview</a>
-      <a href="/profile.html"><span aria-hidden="true">◎</span>Profile</a>
+<html lang="en">
+
+<head>
+
+<meta charset="UTF-8">
+
+<meta
+    name="viewport"
+    content="width=device-width, initial-scale=1.0"
+>
+
+<title>
+CAPSU Connect
+</title>
+
+<link
+    rel="stylesheet"
+    href="/css/style.css"
+>
+
+
+<link rel="stylesheet" href="/css/glass-app.css">
+
+<link rel="stylesheet" href="/css/crm-frosted.css">
+</head>
+
+<body>
+
+<header class="topbar">
+
+    <div class="brand">
+        CAPSU Connect
+    </div>
+
+    <div>
+
+        <span id="userName"></span>
+
+        <button
+            onclick="logout()"
+            class="logout-button"
+        >
+            Logout
+        </button>
+
+    </div>
+
+</header>
+
+
+<div class="layout">
+
+    <aside class="sidebar">
+
+        <a href="/dashboard.html">
+            Dashboard
+        </a>
+
+        <a href="/announcements.html">
+            Announcements
+        </a>
+
+        <a href="/messages.html">
+            Messages
+        </a>
+
     </aside>
 
-    <main class="content dashboard-content">
-      <section class="dashboard-welcome">
-        <div>
-          <p class="dashboard-eyebrow">CAPSU · Mambusao Satellite College</p>
-          <h1>Campus Feed</h1>
-          <p>Stay connected with your campus community.</p>
+
+    <main class="content">
+
+        <h1>
+            Welcome to CAPSU Connect
+        </h1>
+
+        <div class="dashboard-grid">
+
+            <a
+                class="dashboard-card"
+                href="/announcements.html"
+            >
+                <h2>
+                    Announcements
+                </h2>
+
+                <p>
+                    View campus announcements.
+                </p>
+            </a>
+
+
+            <a
+                class="dashboard-card"
+                href="/messages.html"
+            >
+                <h2>
+                    Messages
+                </h2>
+
+                <p>
+                    Communicate with users.
+                </p>
+            </a>
+
         </div>
-        <a class="dashboard-compose-link" href="/announcements.html">View announcements <span aria-hidden="true">→</span></a>
-      </section>
 
-      <section class="campus-shortcuts" aria-label="Campus shortcuts">
-        <a class="campus-shortcut" href="/announcements.html"><span class="shortcut-icon">📢</span><strong>Campus news</strong><small>Official updates</small></a>
-        <a class="campus-shortcut" href="/messages.html"><span class="shortcut-icon">💬</span><strong>Messages</strong><small>Connect with people</small></a>
-        <a class="campus-shortcut" href="/video.html"><span class="shortcut-icon">📹</span><strong>Meetings</strong><small>Online interviews</small></a>
-      </section>
-
-      <div class="dashboard-feed-layout">
-        <section class="dashboard-feed" aria-labelledby="feedHeading">
-          <div class="feed-section-heading">
-            <div><h2 id="feedHeading">Recent campus announcements</h2><p>Updates shared by your campus</p></div>
-            <span class="feed-count" id="announcementCount">—</span>
-          </div>
-          <div id="announcementList" class="announcement-feed" aria-live="polite">
-            <div class="empty-state">Loading campus announcements…</div>
-          </div>
-          <a class="feed-more-link" href="/announcements.html">See all announcements <span aria-hidden="true">→</span></a>
-        </section>
-
-        <aside class="dashboard-side-panel">
-          <section class="campus-info-card">
-            <span class="campus-info-icon" aria-hidden="true">✦</span>
-            <h2>One campus. Connected minds.</h2>
-            <p>A shared space for academic communication, collaboration, and campus updates.</p>
-          </section>
-          <section class="quick-links-card">
-            <h2>Quick access</h2>
-            <a href="/profile.html">Manage your profile <span>→</span></a>
-            <a href="/messages.html">Open messages <span>→</span></a>
-            <a href="/announcements.html">Campus announcements <span>→</span></a>
-          </section>
-        </aside>
-      </div>
     </main>
-  </div>
 
-  <script src="/js/dashboard.js"></script>
-  <script src="/js/push-notifications.js" defer></script>
-  <style>
-    .dashboard-user-actions{display:flex;align-items:center;gap:14px;min-width:0}
-    .dashboard-content{max-width:1500px;margin:0 auto;width:100%}
-    .dashboard-welcome{display:flex;justify-content:space-between;align-items:flex-end;gap:20px;margin-bottom:22px;padding:25px 27px;border:1px solid rgba(255,255,255,.15);border-radius:22px;background:linear-gradient(120deg,rgba(255,255,255,.12),rgba(255,255,255,.035));backdrop-filter:blur(24px)}
-    .dashboard-eyebrow{margin:0 0 8px;color:#e9c58c;font-size:12px;font-weight:700;letter-spacing:.09em;text-transform:uppercase}
-    .dashboard-welcome h1{margin:0;font-size:clamp(27px,4vw,38px)}
-    .dashboard-welcome p:last-child{margin:7px 0 0}
-    .dashboard-compose-link,.feed-more-link{color:#f0c98c;text-decoration:none;font-weight:650;white-space:nowrap}
-    .campus-shortcuts{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:14px;margin-bottom:22px}
-    .campus-shortcut{min-width:0;display:grid;grid-template-columns:44px minmax(0,1fr);grid-template-rows:auto auto;column-gap:12px;align-items:center;padding:16px;border:1px solid rgba(255,255,255,.14);border-radius:17px;background:rgba(255,255,255,.065);backdrop-filter:blur(20px);text-decoration:none;color:inherit}
-    .shortcut-icon{grid-row:1/3;display:grid;place-items:center;width:44px;height:44px;border-radius:14px;background:rgba(232,189,117,.15);font-size:21px}
-    .campus-shortcut strong{font-size:14px}.campus-shortcut small{font-size:12px;color:#bcb6ad}
-    .dashboard-feed-layout{display:grid;grid-template-columns:minmax(0,1.7fr) minmax(240px,.8fr);gap:20px;align-items:start}
-    .dashboard-feed,.campus-info-card,.quick-links-card{min-width:0;padding:21px;border:1px solid rgba(255,255,255,.14);border-radius:20px;background:rgba(255,255,255,.065);backdrop-filter:blur(22px);box-shadow:0 14px 38px rgba(0,0,0,.16)}
-    .feed-section-heading{display:flex;justify-content:space-between;align-items:center;gap:12px;margin-bottom:15px}.feed-section-heading h2,.quick-links-card h2{margin:0;font-size:18px}.feed-section-heading p{margin:5px 0 0;font-size:12px}
-    .feed-count{display:grid;place-items:center;min-width:34px;height:34px;border-radius:50%;background:rgba(232,189,117,.15);color:#f2cf98;font-weight:700}
-    .announcement-feed{display:grid;gap:12px}.announcement-item{padding:17px;border:1px solid rgba(255,255,255,.12);border-radius:15px;background:rgba(0,0,0,.13)}
-    .announcement-item h4{margin:0 0 8px;font-size:16px}.announcement-item p{margin:0;line-height:1.6;overflow-wrap:anywhere}.announcement-meta{display:flex;justify-content:space-between;gap:12px;margin-top:13px;font-size:11px;color:#c4b59f}
-    .feed-more-link{display:inline-block;margin-top:17px}.campus-info-card{margin-bottom:14px}.campus-info-icon{font-size:25px;color:#f0c98c}.campus-info-card h2{font-size:20px;margin:10px 0}.campus-info-card p{font-size:13px;line-height:1.65;margin:0}
-    .quick-links-card{display:grid;gap:13px}.quick-links-card h2{margin-bottom:2px}.quick-links-card a{display:flex;justify-content:space-between;gap:10px;color:#eee2d0;text-decoration:none;font-size:13px}.quick-links-card a span{color:#e8bd75}
-    @media(max-width:900px){.dashboard-feed-layout{grid-template-columns:minmax(0,1fr)}.dashboard-side-panel{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:12px}.campus-info-card{margin:0}}
-    @media(max-width:640px){.dashboard-user-actions #headerUserName{display:none}.dashboard-welcome{align-items:flex-start;flex-direction:column;padding:19px 17px;margin-bottom:14px;gap:12px}.dashboard-compose-link{font-size:13px}.campus-shortcuts{grid-template-columns:repeat(3,minmax(0,1fr));gap:8px;margin-bottom:14px}.campus-shortcut{display:flex;flex-direction:column;align-items:flex-start;padding:11px 9px;gap:5px;border-radius:14px}.shortcut-icon{width:34px;height:34px;font-size:17px;border-radius:11px}.campus-shortcut strong{font-size:11px}.campus-shortcut small{font-size:10px}.dashboard-feed-layout{gap:12px}.dashboard-feed{padding:15px}.feed-section-heading h2{font-size:16px}.announcement-item{padding:14px}.announcement-item h4{font-size:15px}.announcement-meta{flex-wrap:wrap}.dashboard-side-panel{grid-template-columns:minmax(0,1fr)}.campus-info-card,.quick-links-card{padding:16px}}
-  </style>
+</div>
+
+
+<script src="/js/dashboard.js"></script>
+
 </body>
+
 </html>

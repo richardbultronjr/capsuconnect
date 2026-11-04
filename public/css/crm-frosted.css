@@ -589,3 +589,176 @@ body[data-theme="light"] .pending-card {
     transition-duration: .01ms !important;
   }
 }
+
+/* ========================================================================
+   CAPSU Connect — v0 Frosted Glass visual refinement (presentation only)
+   Keeps existing DOM, IDs, routes, data hooks and interactions untouched.
+   ======================================================================== */
+:root {
+  --fg-accent: #d9a45f;
+  --fg-accent-bright: #f3d19a;
+  --fg-accent-deep: #986334;
+  --fg-radius: 22px;
+  --fg-blur: 26px;
+}
+
+html, body {
+  background-color: #0c0b0a !important;
+  background-image:
+    radial-gradient(ellipse at 14% 12%, rgba(209, 158, 79, .27), transparent 34%),
+    radial-gradient(ellipse at 86% 7%, rgba(153, 83, 39, .22), transparent 31%),
+    radial-gradient(ellipse at 48% 92%, rgba(194, 147, 73, .16), transparent 38%),
+    linear-gradient(128deg, #090909 0%, #21180f 43%, #0b0b0c 100%) !important;
+}
+body::before {
+  opacity: .34;
+  background-image:
+    radial-gradient(circle at 25% 30%, rgba(255,220,159,.12), transparent 22%),
+    radial-gradient(circle at 78% 64%, rgba(210,153,78,.10), transparent 25%),
+    linear-gradient(90deg, rgba(255,255,255,.018) 1px, transparent 1px),
+    linear-gradient(rgba(255,255,255,.018) 1px, transparent 1px);
+  background-size: auto, auto, 52px 52px, 52px 52px;
+}
+
+/* Warm smoked-glass surfaces, similar to the supplied desktop reference. */
+.panel, .card, .stat-card, .stat, .dashboard-card, .profile-card,
+.profile-summary, .profile-form, .profile-information, .settings-card,
+.table-wrapper, .table-container, .modal-card, .modal-content, .modal,
+.pending-card, .login-card, .register-card, .video-card, .meeting-info,
+.host-panel, .messaging-container, .conversation-panel, .chat-panel,
+.chat-placeholder, .empty-state, .empty, .list-container, .filter-bar,
+.welcome, .welcome-card, .section-card, .content-card, .form-card,
+.notification-panel, .announcement-card, .meeting-card, .message-card,
+.chart-card, .dashboard-panel, .summary-card, .analytics-card,
+.system-panel, .value-card, .enrollment-panel, .requirements-panel,
+.announcement-alert, .social-card {
+  background: linear-gradient(135deg, rgba(255,255,255,.115), rgba(255,255,255,.045) 58%, rgba(217,164,95,.055)) !important;
+  border: 1px solid rgba(255,231,194,.17) !important;
+  box-shadow: 0 22px 58px rgba(0,0,0,.27), inset 0 1px 0 rgba(255,255,255,.16) !important;
+  -webkit-backdrop-filter: blur(26px) saturate(145%);
+  backdrop-filter: blur(26px) saturate(145%);
+}
+
+.topbar, .top-header, .admin-header, .meeting-header, .video-header,
+.messages-sidebar-header, .conversation-header, .chat-header {
+  background: rgba(20,18,16,.68) !important;
+  border: 1px solid rgba(255,231,194,.15) !important;
+  box-shadow: 0 12px 38px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.13) !important;
+  -webkit-backdrop-filter: blur(30px) saturate(155%);
+  backdrop-filter: blur(30px) saturate(155%);
+}
+.sidebar, .admin-sidebar, .messages-sidebar {
+  background: linear-gradient(180deg, rgba(218,181,119,.22), rgba(255,255,255,.065) 38%, rgba(19,18,17,.72)) !important;
+  border-color: rgba(255,231,194,.19) !important;
+  box-shadow: 14px 0 42px rgba(0,0,0,.22), inset 0 1px 0 rgba(255,255,255,.15) !important;
+  -webkit-backdrop-filter: blur(32px) saturate(150%);
+  backdrop-filter: blur(32px) saturate(150%);
+}
+
+.nav-item, .sidebar a, .admin-sidebar a, .navigation a,
+.sidebar-navigation a, .sidebar-nav a, .nav a {
+  min-height: 42px;
+  padding: 10px 13px;
+  border-radius: 13px !important;
+}
+.nav-item.active, .sidebar a.active, .admin-sidebar a.active,
+.navigation a.active, .sidebar-navigation a.active, .sidebar-nav a.active {
+  background: linear-gradient(110deg, rgba(231,190,125,.26), rgba(255,255,255,.075)) !important;
+  border-color: rgba(255,226,184,.25) !important;
+  color: #ffe2b8 !important;
+}
+
+/* Clearer dashboard hierarchy and CRM-like metric cards. */
+.page-header, .page-title, .section-heading, .page-header h1 {
+  text-shadow: 0 2px 18px rgba(0,0,0,.24);
+}
+.stat-card, .stat, .stat-grid > *, .statistics > * {
+  min-width: 0;
+}
+.stat-value, .stat-number, .stat-card strong, .metric-value,
+.kpi-value, .analytics-value { color: #ffe0a9 !important; }
+
+/* Forms and controls retain their native behavior while matching the glass kit. */
+input, select, textarea, .search-box, .conversation-search, .search,
+.global-search, .message-input {
+  background: rgba(10,10,10,.25) !important;
+  border-color: rgba(255,231,194,.22) !important;
+}
+button:focus-visible, a:focus-visible, input:focus-visible,
+select:focus-visible, textarea:focus-visible {
+  outline: 2px solid rgba(255,214,157,.85) !important;
+  outline-offset: 3px;
+}
+
+/* Mobile: compact social-app rhythm, full-width feed cards and touch targets.
+   Existing navigation remains in place; no controls or features are hidden. */
+@media (max-width: 760px) {
+  html, body { min-width: 320px; overflow-x: clip !important; }
+  body { background-attachment: scroll !important; }
+  body::before { position: absolute; opacity: .22; }
+  .topbar, .top-header, .admin-header, .meeting-header,
+  .video-header, .top-header, .messages-sidebar-header {
+    position: sticky;
+    top: 0;
+    z-index: 50;
+    min-height: 56px;
+    padding: 8px 12px !important;
+    border-radius: 0 0 17px 17px !important;
+  }
+  .main, .main-content, .content, .admin-content,
+  .messaging-page, .student-content, .faculty-content {
+    width: 100% !important;
+    max-width: 100% !important;
+    min-width: 0 !important;
+    box-sizing: border-box;
+  }
+  .main { padding: 14px 12px 24px !important; }
+  .content, .admin-content { padding-left: 12px !important; padding-right: 12px !important; }
+  .page-section, .section { min-width: 0; }
+  .panel, .card, .stat-card, .dashboard-card, .section-card,
+  .content-card, .profile-card, .settings-card, .announcement-card,
+  .meeting-card, .message-card, .chart-card, .social-card {
+    border-radius: 18px !important;
+    margin-left: 0;
+    margin-right: 0;
+  }
+  .stats, .statistics, .stat-grid, .dashboard-grid, .card-grid,
+  .two-column, .settings-grid, .value-grid, .enrollment-grid {
+    grid-template-columns: minmax(0, 1fr) !important;
+    gap: 12px !important;
+  }
+  .page-title, .page-header h1, .topbar h1 { font-size: clamp(19px, 5vw, 25px) !important; }
+  .page-subtitle, .page-header p { font-size: 13px; line-height: 1.45; }
+  .nav-item, .sidebar a, .navigation a, .sidebar-navigation a,
+  .sidebar-nav a, .nav a, button, .btn, .button {
+    min-height: 42px;
+  }
+  .table-wrapper, .table-container { max-width: 100%; overflow-x: auto; }
+  table { min-width: 560px; }
+  img, video, canvas, iframe { max-width: 100%; }
+  input, select, textarea { min-width: 0; max-width: 100%; box-sizing: border-box; }
+  .modal-card, .modal-content, .chat-modal {
+    width: min(94vw, 560px) !important;
+    max-width: 94vw !important;
+    max-height: calc(100dvh - 28px);
+    overflow: auto;
+    border-radius: 20px !important;
+  }
+  .conversation-panel, .chat-panel, .messaging-container { min-width: 0 !important; }
+}
+
+@media (max-width: 480px) {
+  .topbar, .top-header, .admin-header { gap: 8px; }
+  .topbar-actions, .top-actions, .header-right { gap: 6px; }
+  .icon-button, .mobile-menu { width: 40px; height: 40px; min-width: 40px; }
+  .welcome, .welcome-card { padding: 17px !important; }
+  .stat-card, .stat { padding: 14px !important; }
+  .card-header, .panel-header, .card-head { gap: 8px; flex-wrap: wrap; }
+  .message-composer, .message-form { gap: 8px; }
+}
+
+/* Reduce motion without affecting any interaction. */
+@media (prefers-reduced-motion: reduce) {
+  .panel, .card, .stat-card, .dashboard-card, .nav-item,
+  button, a { transition-duration: .01ms !important; }
+}
