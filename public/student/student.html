@@ -2810,6 +2810,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <meta name="theme-color" content="#17110d">
 
 <link rel="stylesheet" href="/css/crm-frosted.css">
+<link rel="stylesheet" href="/css/capsu-glass-redesign.css">
 </head>
 
 <body>
@@ -4564,5 +4565,6 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/theme-toggle.js"></script>
 <script id="capsu-premium-theme">(()=>{const k='capsu-theme';const apply=t=>{document.documentElement.setAttribute('data-cap-theme',t);const b=document.getElementById('capThemeSwitch');if(b){b.textContent=t==='dark'?'☼':'◐';b.title='Switch to '+(t==='dark'?'light':'dark')+' theme';}};let t=localStorage.getItem(k)||'dark';apply(t);const add=()=>{if(document.getElementById('capThemeSwitch'))return;const b=document.createElement('button');b.id='capThemeSwitch';b.className='theme-switch';b.type='button';b.setAttribute('aria-label','Toggle light/dark theme');b.addEventListener('click',()=>{t=document.documentElement.getAttribute('data-cap-theme')==='dark'?'light':'dark';localStorage.setItem(k,t);apply(t)});document.body.appendChild(b);apply(t)};if(document.readyState==='loading')document.addEventListener('DOMContentLoaded',add);else add();})();</script>
 <script src="/js/push-notifications.js" defer></script>
+<nav class="mobile-glass-nav" aria-label="Mobile navigation"><a href="/dashboard.html" class="active"><span class="nav-glyph" aria-hidden="true">⌂</span><span>Home</span></a><a href="/announcements.html" class=""><span class="nav-glyph" aria-hidden="true">✓</span><span>Tasks</span></a><a href="/messages.html" class=""><span class="nav-glyph" aria-hidden="true">◌</span><span>Chat</span></a><a href="/profile.html" class=""><span class="nav-glyph" aria-hidden="true">▱</span><span>Library</span></a></nav>
 </body>
 </html>
