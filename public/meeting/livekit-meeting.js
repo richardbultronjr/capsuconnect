@@ -215,7 +215,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       const meta = document.createElement("span"); meta.className = "participant-meta";
       
       const sub = document.createElement("small"); sub.textContent = person.local ? "You · Meeting participant" : "Meeting participant";
-      meta.append(name, sub); row.append(avatar, meta); list.appendChild(row);
+      meta.append(document.createTextNode(person.name), sub); row.append(avatar, meta); list.appendChild(row);
     });
   }
 
@@ -521,9 +521,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
   const CHAT_TOPIC = "capsu-live-chat-v1";
   const ACTIVITY_TOPIC = "capsu-live-activity-v1";
   let handRaised = false;
-  //function currentName() {
-    try { const u=JSON.parse(localStorage.getItem("capsuUser")||localStorage.getItem("user")||sessionStorage.getItem("user")||"{}"); return String(u.name||u.fullName||u.username||u.email||room?.localParticipant?.identity||"You").slice(0,80); } catch (_) { return room?.localParticipant?.identity||"You"; }
-  //}
+ 
   function currentName() {
   const u = currentUserObject();
   const full = [u.first_name, u.last_name].filter(Boolean).join(" ").trim();
