@@ -291,7 +291,7 @@ tbody tr:hover { background: rgba(237,170,97,.065) !important; }
 .badge, .role-badge, .nav-badge, .notification-count,
 .conversation-count, .status-badge {
   border: 1px solid rgba(237,170,97,.25) !important;
-  color: var(--fg-accent-bright) !important;
+  color:#ffffff !important;
   background: rgba(237,170,97,.12) !important;
   border-radius: 999px;
 }
