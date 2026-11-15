@@ -1,0 +1,493 @@
+/* CAPSU Connect — Faculty desktop Messages matches the Student desktop panel.
+ * Scoped to desktop only; the separate mobile inbox/chat stylesheet is preserved.
+ * Loaded after faculty-student-style.css and faculty-mobile-messages-parity.css.
+ */
+@media (min-width: 801px) {
+  html body.faculty-student-ui #messagesSection {
+    max-width: 1260px !important;
+    margin: 0 auto !important;
+    padding: 0 !important;
+    background: transparent !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  /* Same plain page heading as Student: no big banner card. */
+  html body.faculty-student-ui #messagesSection > .section-header {
+    display: flex !important;
+    align-items: flex-start !important;
+    justify-content: space-between !important;
+    min-height: 0 !important;
+    height: auto !important;
+    margin: 0 0 15px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    box-shadow: none !important;
+    backdrop-filter: none !important;
+  }
+  html body.faculty-student-ui #messagesSection > .section-header h1 {
+    margin: 0 0 5px !important;
+    color: #183a58 !important;
+    font-size: 20px !important;
+    line-height: 1.25 !important;
+    font-weight: 800 !important;
+    letter-spacing: -.025em !important;
+  }
+  html body.faculty-student-ui #messagesSection > .section-header p {
+    margin: 0 !important;
+    color: #57748a !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+  }
+  html body.faculty-student-ui #messagesSection > .section-header > .button {
+    display: none !important; /* the + button is already in the inbox header */
+  }
+  html body.faculty-student-ui #messagesSection .messages-app {
+    display: grid !important;
+    grid-template-columns: 320px minmax(0, 1fr) !important;
+    grid-template-rows: minmax(0, 1fr) !important;
+    width: 100% !important;
+    height: min(760px, calc(100dvh - 210px)) !important;
+    min-height: 550px !important;
+    max-height: 760px !important;
+    overflow: hidden !important;
+    border: 1px solid #dfe7ee !important;
+    border-radius: 16px !important;
+    background: #fff !important;
+    box-shadow: 0 12px 32px rgba(15,45,75,.07) !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-sidebar {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    border: 0 !important;
+    border-right: 1px solid #e8eef3 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-sidebar-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    padding: 8px 16px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #edf2f6 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-sidebar-title {
+    display: flex !important;
+    flex-direction: column !important;
+    align-items: flex-start !important;
+    gap: 2px !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-sidebar-title h2 {
+    margin: 0 !important;
+    color: #102e50 !important;
+    font-size: 14px !important;
+    line-height: 1.25 !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection .faculty-conversations-subtitle {
+    display: block !important;
+    margin: 0 !important;
+    color: #8799a9 !important;
+    font-size: 10px !important;
+    font-weight: 400 !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationCount {
+    position: absolute !important;
+    width: 1px !important;
+    height: 1px !important;
+    padding: 0 !important;
+    margin: -1px !important;
+    overflow: hidden !important;
+    clip: rect(0,0,0,0) !important;
+    white-space: nowrap !important;
+    border: 0 !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-new-button {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+    font-size: 20px !important;
+    font-weight: 700 !important;
+    box-shadow: 0 5px 12px rgba(23,105,194,.16) !important;
+  }
+  html body.faculty-student-ui #messagesSection .conversation-search {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 38px !important;
+    height: 38px !important;
+    min-height: 38px !important;
+    margin: 12px !important;
+    padding: 0 10px !important;
+    gap: 8px !important;
+    border: 1px solid #e0e8ef !important;
+    border-radius: 10px !important;
+    background: #f8fafc !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .conversation-search .search-icon {
+    display: inline-block !important;
+    margin: 0 !important;
+    color: #8297aa !important;
+    font-size: 13px !important;
+    line-height: 1 !important;
+  }
+  html body.faculty-student-ui #messagesSection .conversation-search #conversationSearch {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 34px !important;
+    padding: 0 !important;
+    border: 0 !important;
+    outline-offset: -2px !important;
+    border-radius: 0 !important;
+    background: transparent !important;
+    color: #173c5b !important;
+    box-shadow: none !important;
+    font-size: 11px !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList {
+    display: block !important;
+    flex: 1 1 auto !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    overflow-y: auto !important;
+    padding: 4px 0 !important;
+    background: #fff !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation {
+    display: flex !important;
+    align-items: center !important;
+    gap: 10px !important;
+    width: 100% !important;
+    min-height: 62px !important;
+    height: auto !important;
+    margin: 0 !important;
+    padding: 9px 13px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #eef2f6 !important;
+    border-radius: 0 !important;
+    background: #fff !important;
+    color: #173c5b !important;
+    text-align: left !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation:hover {
+    background: #f7fbff !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation.active {
+    padding-left: 10px !important;
+    border-left: 3px solid #1769c2 !important;
+    background: #eef6ff !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-avatar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    min-height: 34px !important;
+    padding: 0 !important;
+    margin: 0 !important;
+    border: 1px solid #cfe3f4 !important;
+    border-radius: 50% !important;
+    background: #eaf4ff !important;
+    color: #1769c2 !important;
+    font-size: 10px !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-content {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    gap: 3px !important;
+    min-width: 0 !important;
+    padding: 0 !important;
+    margin: 0 !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-top {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: space-between !important;
+    width: 100% !important;
+    gap: 6px !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-name {
+    display: block !important;
+    min-width: 0 !important;
+    overflow: hidden !important;
+    text-overflow: ellipsis !important;
+    white-space: nowrap !important;
+    color: #102e50 !important;
+    font-size: 12px !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-preview {
+    display: block !important;
+    margin: 0 !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    color: #72899e !important;
+    font-size: 10px !important;
+    line-height: 1.3 !important;
+  }
+  /* The Student desktop screenshot displays name + preview only. */
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-role,
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-time {
+    display: none !important;
+  }
+  html body.faculty-student-ui #messagesSection #conversationList .conversation-unread {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 auto !important;
+    min-width: 20px !important;
+    height: 20px !important;
+    padding: 0 5px !important;
+    border: 0 !important;
+    border-radius: 50% !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+    font-size: 10px !important;
+    font-weight: 700 !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-panel {
+    display: flex !important;
+    flex-direction: column !important;
+    min-width: 0 !important;
+    min-height: 0 !important;
+    background: #fff !important;
+    border: 0 !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-header {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: flex-start !important;
+    flex: 0 0 60px !important;
+    height: 60px !important;
+    min-height: 60px !important;
+    gap: 10px !important;
+    padding: 8px 15px !important;
+    border: 0 !important;
+    border-bottom: 1px solid #e5ebf1 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-header .chat-user {
+    display: flex !important;
+    align-items: center !important;
+    gap: 9px !important;
+    flex: 1 1 auto !important;
+    min-width: 0 !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-header #chatAvatar {
+    display: flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 34px !important;
+    width: 34px !important;
+    height: 34px !important;
+    min-width: 34px !important;
+    padding: 0 !important;
+    border: 1px solid #cfe3f4 !important;
+    border-radius: 9px !important;
+    background: #eaf4ff !important;
+    color: #1769c2 !important;
+    font-size: 11px !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-header #chatTitle {
+    display: block !important;
+    overflow: hidden !important;
+    white-space: nowrap !important;
+    text-overflow: ellipsis !important;
+    color: #102e50 !important;
+    font-size: 13px !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection .chat-header #chatSubtitle,
+  html body.faculty-student-ui #messagesSection .chat-header .chat-header-actions {
+    display: none !important;
+  }
+  html body.faculty-student-ui #messagesSection #chatMessages {
+    display: flex !important;
+    flex: 1 1 auto !important;
+    flex-direction: column !important;
+    min-height: 0 !important;
+    max-height: none !important;
+    gap: 7px !important;
+    overflow-y: auto !important;
+    padding: 20px 24px !important;
+    background: #f8fafc !important;
+  }
+  html body.faculty-student-ui #messagesSection #chatMessages .chat-placeholder {
+    display: grid !important;
+    flex: 1 1 auto !important;
+    place-items: center !important;
+    align-content: center !important;
+    text-align: center !important;
+    color: #647d90 !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row {
+    display: flex !important;
+    width: 100% !important;
+    margin: 3px 0 !important;
+    justify-content: flex-start !important;
+    align-items: flex-start !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row.mine {
+    justify-content: flex-end !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row .message-bubble {
+    display: block !important;
+    position: relative !important;
+    width: fit-content !important;
+    max-width: min(560px, 72%) !important;
+    min-width: 0 !important;
+    margin: 0 !important;
+    padding: 8px 11px !important;
+    border: 1px solid #e1e8ef !important;
+    border-radius: 5px 14px 14px 14px !important;
+    background: #fff !important;
+    color: #263238 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    overflow-wrap: anywhere !important;
+    box-shadow: 0 2px 5px rgba(15,23,42,.035) !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row .message-bubble::after {
+    display: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row.mine .message-bubble {
+    border-color: #1769c2 !important;
+    border-radius: 14px 5px 14px 14px !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row .message-bubble .message-text {
+    display: block !important;
+    margin: 0 !important;
+    color: #263238 !important;
+    font-size: 12px !important;
+    line-height: 1.45 !important;
+    white-space: pre-wrap !important;
+    overflow-wrap: anywhere !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row.mine .message-bubble .message-text {
+    color: #fff !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row .message-bubble .message-sender {
+    display: block !important;
+    margin: 0 0 4px !important;
+    color: #1769c2 !important;
+    font-size: 9px !important;
+    font-weight: 800 !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row .message-bubble .message-time {
+    display: block !important;
+    margin: 4px 0 0 !important;
+    color: #94a3b8 !important;
+    text-align: right !important;
+    font-size: 8px !important;
+    line-height: 1.2 !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-row.mine .message-bubble .message-time {
+    color: #dbeafe !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-composer {
+    display: flex !important;
+    align-items: center !important;
+    flex: 0 0 54px !important;
+    width: 100% !important;
+    min-height: 54px !important;
+    height: 54px !important;
+    gap: 8px !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    border: 0 !important;
+    border-top: 1px solid #e3eaf1 !important;
+    background: #fff !important;
+    box-shadow: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-composer #messageInput {
+    display: block !important;
+    flex: 1 1 auto !important;
+    width: 100% !important;
+    min-width: 0 !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    max-height: 36px !important;
+    margin: 0 !important;
+    padding: 8px 12px !important;
+    border: 1px solid #d9e3ec !important;
+    border-radius: 9px !important;
+    background: #f8fafc !important;
+    color: #173c5b !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    line-height: 18px !important;
+    resize: none !important;
+  }
+  html body.faculty-student-ui #messagesSection .message-composer #sendMessageButton {
+    display: inline-flex !important;
+    align-items: center !important;
+    justify-content: center !important;
+    flex: 0 0 70px !important;
+    width: 70px !important;
+    min-width: 70px !important;
+    height: 36px !important;
+    min-height: 36px !important;
+    padding: 0 10px !important;
+    border: 0 !important;
+    border-radius: 9px !important;
+    background: #1769c2 !important;
+    color: #fff !important;
+    box-shadow: none !important;
+    font-size: 12px !important;
+    font-weight: 750 !important;
+  }
+}
+@media (min-width:801px) and (max-width:1080px) {
+  html body.faculty-student-ui #messagesSection .messages-app {
+    grid-template-columns: minmax(235px,31%) minmax(0,1fr) !important;
+  }
+}
+/* Override older .messages-app :is(...) rules with equal/higher specificity. */
+@media (min-width:801px) {
+  html body.faculty-student-ui #messagesSection .messages-app .messages-sidebar-header,
+  html body.faculty-student-ui #messagesSection .messages-app .chat-header {
+    background: #fff !important;
+    border-bottom-color: #e5ebf1 !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-app .conversation-search {
+    background: #f8fafc !important;
+    border: 1px solid #e0e8ef !important;
+    border-radius: 10px !important;
+  }
+  html body.faculty-student-ui #messagesSection .messages-app .message-composer #messageInput:focus {
+    outline: 2px solid #8bbef0 !important;
+    outline-offset: 0 !important;
+    border-color: #8bbef0 !important;
+    box-shadow: 0 0 0 2px rgba(23,105,194,.08) !important;
+  }
+}
