@@ -1,0 +1,152 @@
+
+/* CAPSU Connect — consistent light glass UI and accessibility repair.
+   Loaded LAST to resolve conflicting legacy dark/gold overrides. */
+:root, html, html[data-cap-theme="light"], html[data-cap-theme="dark"] {
+  --cap-bg:#e1f1fb !important; --cap-panel:#f4faff !important;
+  --cap-panel2:#eaf5fd !important; --cap-text:#203b54 !important;
+  --cap-muted:#506b82 !important; --cap-border:#c9e1f2 !important;
+  --cap-blue:#1478ce !important; --cap-gold:#d4aa55 !important;
+  --cap-gold2:#eacb80 !important;
+  --blue-950:#173b59; --blue-900:#205478; --blue-800:#20608f;
+  --muted:#567188; --border:#c9e1f2;
+  color-scheme:light;
+}
+html body, html body :is(.app,.layout,.admin-layout,.faculty-app,.dashboard-layout,.meeting-app) {
+  color:#203b54 !important;
+}
+html body :is(.card,.panel,.stat,.stat-card,.metric-card,.dashboard-card,.widget,
+  .section-card,.content-card,.welcome,.welcome-card,.announcement-card,.meeting-card,
+  .message-card,.profile-card,.chart-card,.settings-card,.modal-content,.modal-card,
+  .table-container,.table-wrapper,.admin-card,.summary-card,.list-card) {
+  background:rgba(246,251,255,.91) !important;
+  color:#203b54 !important;
+  border-color:#c9e1f2 !important;
+  box-shadow:0 8px 25px rgba(31,91,137,.10) !important;
+}
+html body :is(.card,.panel,.stat,.stat-card,.metric-card,.dashboard-card,.widget,
+  .section-card,.content-card,.welcome,.welcome-card,.announcement-card,.meeting-card,
+  .message-card,.profile-card,.chart-card,.settings-card,.modal-content,.modal-card,
+  .table-container,.table-wrapper,.admin-card,.summary-card,.list-card)
+  :is(h1,h2,h3,h4,h5,h6,p,small,strong,label,span,li,dt,dd) {
+  color:#24445f;
+}
+html body :is(h1,h2,h3,h4,h5,h6,.page-title,.card-title,.section-title,.panel-title) {
+  color:#1c3c59 !important;
+}
+html body :is(p,small,.muted,.subtitle,.description,.page-subtitle,.stat-label,
+  .helper-text,.text-muted,.nav-label,.card-subtitle) {
+  color:#526e84 !important;
+}
+html body :is(.stat-value,.metric-value,.stat-number,.count,.value) {
+  color:#145d9d !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav) {
+  background:rgba(236,247,255,.97) !important;
+  color:#24445f !important;
+  border-color:#c9e1f2 !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button):not(.logout):not(.logout-button):not(.active):not([aria-current="page"]) {
+  color:#245475 !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button).active,
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button)[aria-current="page"] {
+  background:linear-gradient(110deg,#147bd0,#0d66b6) !important;
+  color:#fff !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button).active *,
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button)[aria-current="page"] * {
+  color:#fff !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.nav-item,.nav-link,a,button):hover:not(.active) {
+  background:#d6ebfb !important;
+  color:#174b75 !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.side-profile,.profile-mini,.user-info,.profile-card) {
+  background:#f6fbff !important;
+  color:#24445f !important;
+  border-color:#c9e1f2 !important;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.name,.role,strong,small) {color:#24445f !important;}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.logout,.logout-button,#logoutButton) {
+  display:block !important;
+  width:calc(100% - 24px) !important;
+  min-height:42px !important;
+  margin:12px !important;
+  padding:9px 12px !important;
+  background:#e4f1fc !important;
+  color:#174f7b !important;
+  border:1px solid #b7d8ee !important;
+  border-radius:11px !important;
+  box-shadow:none !important;
+  font-weight:700 !important;
+  cursor:pointer;
+}
+html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
+  :is(.logout,.logout-button,#logoutButton):hover {
+  background:#d4e8f8 !important;
+  color:#0b4c7d !important;
+}
+html body :is(.topbar,.top-header,.admin-header,.page-header,.toolbar,.header) {
+  color:#23435e !important;
+}
+html body :is(input,textarea,select) {
+  color:#233f57 !important;
+  background:#fff !important;
+}
+html body :is(input,textarea)::placeholder {color:#6b8294 !important;opacity:1;}
+html body :is(table,thead,tbody,tr,td,th) {color:#24445f !important;}
+html body :is(thead,th) {background:#e4f1fa !important;}
+html body :is(.meeting-card,.announcement-card,.message-card) :is(a,button) {
+  text-shadow:none;
+}
+html body :is(a,.text-link) {color:#1168ad;}
+html body :is(.btn-primary,button.primary,.primary-button,[type="submit"]) {
+  background:linear-gradient(110deg,#147bd0,#0d66b6) !important;
+  color:#fff !important;
+  border-color:#0d66b6 !important;
+}
+html body :is(.btn-primary,button.primary,.primary-button,[type="submit"]) * {
+  color:#fff !important;
+}
+/* The student sidebar's flex:1 navigation was pushing Sign out to the viewport bottom. */
+@media(min-width:768px) {
+  html body .sidebar:has(.side-bottom) {
+    display:flex !important;
+    flex-direction:column !important;
+    overflow-y:auto !important;
+    scrollbar-width:thin;
+  }
+  html body .sidebar:has(.side-bottom) > .nav {
+    flex:0 0 auto !important;
+    overflow:visible !important;
+  }
+  html body .sidebar:has(.side-bottom) > .side-bottom {
+    flex:0 0 auto !important;
+    margin-top:8px !important;
+    padding:4px 12px 14px !important;
+    border-top:1px solid #c9e1f2 !important;
+  }
+  html body .sidebar:has(.side-bottom) > .side-bottom > .logout {
+    width:100% !important;
+    margin:8px 0 0 !important;
+  }
+  html body .sidebar:has(.navigation) > .navigation {
+    flex:0 0 auto !important;
+  }
+  html body .sidebar:has(.navigation) > .logout-button {
+    margin-top:14px !important;
+  }
+}
+@media(max-width:767px) {
+  html body :is(.sidebar,.admin-sidebar,.left-sidebar) {max-height:100dvh;overflow-y:auto;}
+  html body .sidebar .side-bottom {margin-top:8px !important;}
+}
