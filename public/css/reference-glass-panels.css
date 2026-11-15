@@ -1,0 +1,97 @@
+
+/* CAPSU Connect — reference-inspired soft blue glass dashboard.
+   Scoped to visual presentation; does not change application data or behavior. */
+:root {
+  --blue-950:#12385d; --blue-900:#15527d; --blue-700:#087ad7;
+  --blue-600:#138fe5; --blue-100:#e4f3ff; --blue-50:#f4faff;
+  --white:#fff; --bg:#dceef8; --text:#20374b; --muted:#657e93;
+  --border:rgba(255,255,255,.67); --shadow:0 12px 36px rgba(37,104,152,.12);
+  --radius:18px; --cap-bg:#dceef8; --cap-panel:#eaf4fb; --cap-panel2:#f3f9fe;
+  --cap-text:#20374b; --cap-muted:#657e93; --cap-border:#d6e8f4;
+  --cap-blue:#1288e1; --cap-gold:#e5b85c; --cap-gold2:#f6d88b;
+}
+html,body { min-height:100%; }
+body {
+  color:#20374b !important;
+  background: radial-gradient(ellipse 72% 60% at 10% 2%,#6cc7e8 0%,transparent 70%),
+              radial-gradient(ellipse 50% 55% at 100% 10%,#1d8ee5 0%,transparent 80%),
+              linear-gradient(145deg,#a9dbee 0%,#dceaf5 48%,#c5e1f3 100%) fixed !important;
+  background-attachment:fixed !important;
+  font-family:Inter,"Segoe UI",Arial,sans-serif;
+}
+body::before { content:"";position:fixed;right:-11vw;top:-14vh;width:42vw;height:70vh;
+  border-radius:48% 52% 60% 40%;background:rgba(255,255,255,.28);pointer-events:none;z-index:0; }
+body::after { content:"";position:fixed;left:-14vw;bottom:-28vh;width:58vw;height:60vh;
+  border-radius:50%;background:rgba(255,255,255,.18);pointer-events:none;z-index:0; }
+body > * { position:relative;z-index:1; }
+:is(.app,.layout,.admin-layout,.meeting-app,.faculty-app,.dashboard-layout) {
+  border-radius:24px !important;
+}
+:is(.app,.layout,.admin-layout,.meeting-app) {
+  background:rgba(233,244,251,.48) !important;
+  border:1px solid rgba(255,255,255,.65) !important;
+  box-shadow:0 22px 70px rgba(39,100,149,.17),inset 0 1px rgba(255,255,255,.7) !important;
+  backdrop-filter:blur(18px);-webkit-backdrop-filter:blur(18px);
+}
+:is(.sidebar,.admin-sidebar,.side-nav,.sidebar-nav,.left-sidebar) {
+  background:rgba(224,239,249,.70) !important;
+  color:#24516d !important;
+  border-color:rgba(255,255,255,.62) !important;
+  backdrop-filter:blur(15px);
+}
+:is(.sidebar,.admin-sidebar) :is(a,.nav-item,.nav-link) {
+  border-radius:10px !important;color:#3d6482 !important;
+  transition:background .18s ease, color .18s ease, transform .18s ease;
+}
+:is(.sidebar,.admin-sidebar) :is(a,.nav-item,.nav-link):hover {
+  background:rgba(255,255,255,.55) !important;color:#096fc3 !important;
+}
+:is(.sidebar,.admin-sidebar) :is(.active,[aria-current="page"]) {
+  background:linear-gradient(100deg,#138ce6,#0876d8) !important;
+  color:#fff !important;box-shadow:0 6px 15px rgba(12,116,209,.2) !important;
+}
+:is(.sidebar,.admin-sidebar) :is(.active,[aria-current="page"]) * {color:#fff !important}
+:is(.card,.panel,.stat,.stat-card,.metric-card,.dashboard-card,.widget,.modal-card,.table-wrapper,
+    .settings-card,.announcement-card,.meeting-card,.content-card,.id-review-image-card) {
+  background:rgba(244,250,255,.64) !important;
+  border:1px solid rgba(255,255,255,.76) !important;
+  border-radius:16px !important;
+  box-shadow:0 7px 24px rgba(59,116,157,.075),inset 0 1px rgba(255,255,255,.75) !important;
+  color:#20374b !important;
+  backdrop-filter:blur(10px);
+}
+:is(.topbar,.top-header,.admin-header,.page-header,.header,.toolbar) {
+  border-color:rgba(255,255,255,.58) !important;
+}
+:is(h1,h2,h3,h4,.page-title,.panel-title,.card-title,.section-title) {color:#213c52 !important}
+:is(.muted,.subtitle,.stat-label,.helper-text,.text-muted) {color:#6b8599 !important}
+:is(button,.btn,.button,[type="submit"]) {
+  border-radius:10px;
+  transition:filter .2s ease,transform .2s ease;
+}
+:is(button,.btn,.button,[type="submit"]):hover {filter:brightness(1.04)}
+:is(.btn.primary,.button.primary,button.primary,.btn-primary,[type="submit"]) {
+  background:linear-gradient(110deg,#138de5,#0879d9) !important;
+  color:white !important;border-color:transparent !important;
+  box-shadow:0 5px 14px rgba(22,120,209,.18);
+}
+:is(input,textarea,select) {
+  border-radius:10px !important;border:1px solid #d3e5f1 !important;
+  background:rgba(255,255,255,.82) !important;color:#24445e !important;
+}
+:is(input,textarea,select):focus {outline:2px solid rgba(19,141,229,.22);border-color:#148ee6 !important}
+:is(table,thead,tbody,tr,th,td) {border-color:rgba(141,182,208,.27) !important}
+thead,th {background:rgba(218,235,247,.52) !important;color:#3c627d !important}
+tbody tr:hover {background:rgba(255,255,255,.28) !important}
+a {accent-color:#168be1}
+:focus-visible {outline:2px solid #0782df;outline-offset:2px}
+@media (min-width:1100px) {
+  body:has(> .app),body:has(> .admin-layout),body:has(> .meeting-app),body:has(> .layout) {padding:18px}
+  body > :is(.app,.layout,.admin-layout,.meeting-app) {min-height:calc(100vh - 36px);overflow:hidden}
+}
+@media (max-width:767px) {
+  body {background:linear-gradient(145deg,#c2e6f6,#e7f4fb) fixed !important}
+  body > :is(.app,.layout,.admin-layout,.meeting-app) {border-radius:14px !important}
+  :is(.card,.panel,.stat-card,.stat) {border-radius:13px !important}
+}
+@media (prefers-reduced-motion:reduce) {*,*::before,*::after{transition:none !important}}
