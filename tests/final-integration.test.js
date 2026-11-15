@@ -85,14 +85,16 @@ test("Expiry scheduler completes meeting and disconnects its LiveKit room", asyn
   const lifecycle = loadIsolated("services/meeting-lifecycle.js", {
     "./push-notifications": { sendPushToUser: async () => ({}) },
     "./email": { isEmailConfigured: () => false },
-    "./meeting-notifications": { notifyMeetingUsers: async () => {} },
+    "./meeting-notifications": { notifyMeetingUsers: async () => {}, meetingRecipientIds: async () => [2, 3] },
     "livekit-server-sdk": { RoomServiceClient: class { async deleteRoom(name) { deleted.push(name); } } }
   }, { LIVEKIT_URL: "wss://example.livekit.cloud", LIVEKIT_API_KEY: "test", LIVEKIT_API_SECRET: "test" });
   await lifecycle.checkMeetings(db, { to(room) { return { emit(event) { emitted.push({ room, event }); } }; } });
   assert.equal(meeting.status, "completed");
   assert.ok(meeting.livekit_room_closed_at instanceof Date);
   assert.deepEqual(deleted, ["capsu-meeting-9-Y8B3"]);
-  assert.equal(emitted[0].event, "meeting:ended");
+  assert.ok(emitted.some(x => x.event === "meeting:ended" && x.room === "meeting-9"));
+  assert.ok(emitted.some(x => x.event === "meeting:ended" && x.room === "user:2"));
+  assert.ok(emitted.some(x => x.event === "meeting:ended" && x.room === "user:3"));
 });
 
 test("Meeting page declares the elements used by its controller", () => {

@@ -1369,12 +1369,13 @@ function renderMeetings(
             JOIN
             */
 
-            if (room) {
+            if (room && meeting.can_join === true) {
 
                 actions += `
                     <button
                         type="button"
                         class="btn primary"
+                        data-meeting-join-id="${id}"
                         onclick="joinMeeting('${escapeHtml(room)}')"
                     >
                         Join
@@ -2653,11 +2654,12 @@ async function loadOngoingMeetings() {
 
 
                                         ${
-                                            room
+                                            room && meeting.can_join === true
                                                 ? `
                                                     <button
                                                         type="button"
                                                         class="btn primary"
+                                                        data-meeting-join-id="${Number(meeting.id) || 0}"
                                                         onclick="joinMeeting('${escapeHtml(room)}')"
                                                     >
                                                         Open
@@ -2830,11 +2832,12 @@ async function loadDashboardMeetings() {
                                     )}
 
                                     ${
-                                        room
+                                        room && meeting.can_join === true
                                             ? `
                                                 <button
                                                     type="button"
                                                     class="btn primary"
+                                                    data-meeting-join-id="${Number(meeting.id) || 0}"
                                                     onclick="joinMeeting('${escapeHtml(room)}')"
                                                 >
                                                     Join

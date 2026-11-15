@@ -432,21 +432,14 @@ const HOST = process.env.HOST || "0.0.0.0";
 
 server.listen(PORT, HOST, () => {
 
-    // Initialize MongoDB indexes without blocking HTTP startup.
-    require("./database/mongo")
-        .ensureIndexes()
-        .then(() => {
-            console.log("CAPSU Connect: MongoDB indexes ready");
-            const { getDb } = require("./database/mongo");
-            const { startMeetingLifecycle } = require("./services/meeting-lifecycle");
-            return getDb().then(db => startMeetingLifecycle(db, io));
-        })
-        .catch(error => {
-            console.error(
-                "CAPSU Connect MongoDB initialization ERROR:",
-                error.message
-            );
-        });
+    // Start the expiry scheduler whenever MongoDB connects. Index creation
+    // is independent, so an index warning cannot disable automatic meeting end.
+    const { getDb, ensureIndexes } = require("./database/mongo");
+    const { startMeetingLifecycle } = require("./services/meeting-lifecycle");
+    getDb().then(db => startMeetingLifecycle(db, io))
+        .catch(error => console.error("CAPSU meeting expiry startup ERROR:", error.message));
+    ensureIndexes().then(() => console.log("CAPSU Connect: MongoDB indexes ready"))
+        .catch(error => console.error("CAPSU Connect MongoDB indexes ERROR:", error.message));
 
     console.log("");
     console.log("==========================================");

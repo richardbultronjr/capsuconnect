@@ -312,7 +312,11 @@ function handlePersonalInformation(
     const phoneLocal = phoneDigits.startsWith("63") && phoneDigits.length === 12
         ? phoneDigits.slice(2) : phoneDigits.startsWith("0") && phoneDigits.length === 11
         ? phoneDigits.slice(1) : phoneDigits;
-    const phoneNumber = phoneInput ? `+63${phoneLocal}` : "";
+    // Optional field: a blank or supplied number must never block registration.
+    // Normalize standard PH mobile inputs; retain other entries for later editing.
+    const phoneNumber = !phoneInput ? "" : phoneDigits
+        ? `+63${phoneLocal}`.slice(0, 30)
+        : phoneInput.slice(0, 30);
 
     const age =
         Number(
@@ -761,12 +765,6 @@ async function handleRegistration(
 
         return;
 
-    }
-
-    if (phoneNumber && !/^\+639\d{9}$/.test(phoneNumber)) {
-        showMessage("registrationError", "Enter 10 digits starting with 9 (example: 9171234567). The +63 prefix is already added.");
-        focusElement("phoneNumber");
-        return;
     }
 
     if (

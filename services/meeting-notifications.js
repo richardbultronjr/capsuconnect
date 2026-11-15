@@ -16,7 +16,8 @@ async function notifyMeetingUsers(db, io, meeting, type, eventKey, title, body, 
           meeting_id: Number(meeting.id),
           title: String(title).slice(0, 180),
           message: String(body).slice(0, 500),
-          url: `/meeting/${encodeURIComponent(meeting.room_id || "")}`,
+          url: ["completed", "cancelled"].includes(String(meeting.status).toLowerCase())
+            ? "/dashboard.html" : `/meeting/${encodeURIComponent(meeting.room_id || "")}`,
           is_read: 0,
           created_at: new Date()
         } },

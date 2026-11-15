@@ -227,7 +227,7 @@ router.post("/register", async (req, res) => {
     const phone_number = !phoneDigits ? "" : phoneDigits.startsWith("63") && phoneDigits.length === 12
       ? `+${phoneDigits}` : phoneDigits.startsWith("09") && phoneDigits.length === 11
       ? `+63${phoneDigits.slice(1)}` : phoneDigits.startsWith("9") && phoneDigits.length === 10
-      ? `+63${phoneDigits}` : phoneRaw;
+      ? `+63${phoneDigits}` : phoneRaw.slice(0, 30);
     const student_id = clean(b.student_id || b.studentId);
     const course = clean(b.course);
     const year_level = clean(b.year_level || b.yearLevel);
@@ -239,7 +239,6 @@ router.post("/register", async (req, res) => {
     const allowedCourses = new Set(["BSCS", "BSFT", "BSOA", "BAEL"]);
 
     if (!email || !first_name || !last_name || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
-    if (phone_number && !/^\+639\d{9}$/.test(phone_number)) return res.status(400).json({ success: false, message: "Enter a valid Philippine mobile number in +639XXXXXXXXX format." });
     if (!validEmail(email)) return res.status(400).json({ success: false, message: "Please enter a valid email address." });
     if (role === "student") {
       if (!student_id || !course || !year_level || !section) return res.status(400).json({ success: false, message: "Complete your student ID, course, year and section." });

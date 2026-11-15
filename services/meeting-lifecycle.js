@@ -47,22 +47,49 @@ async function sendHostEndingWarning(db, io, meeting) {
   if (isEmailConfigured() && host.email) await sendMeetingEmail(host.email, name, meeting, "endingSoon", { idempotencyKey: `capsu-meeting-ending-soon-${meeting.id}-${endsAt}` });
 }
 
+// Automatically end a meeting at its authoritative database end time.
+// The conditional update prevents a scheduler race from ending an extended meeting.
 async function finishExpiredMeeting(db, io, meeting) {
   const now = new Date();
-  await db.collection("meetings").updateOne(
-    { id: Number(meeting.id), status: { $in: ["approved", "ongoing"] }, end_time: { $lte: now } },
+  const transition = await db.collection("meetings").updateOne(
+    { id: Number(meeting.id), status: { $in: ["pending", "approved", "ongoing"] }, end_time: { $lte: now } },
     { $set: { status: "completed", completed_at: now, updated_at: now } }
   );
-  // A concurrent extension could have moved the end time after this scan.
   const latest = await db.collection("meetings").findOne({ id: Number(meeting.id) });
   if (!latest || !["completed", "cancelled"].includes(latest.status)) return;
-  // Cleanup is retried while livekit_room_closed_at is absent, including after a restart.
+
+  // Announce the transition to every invited participant (student, faculty,
+  // administrator). The dashboard and in-room clients can update immediately.
+  if (transition.modifiedCount) {
+    try {
+      const ids = await meetingRecipientIds(db, latest);
+      for (const id of ids) io?.to(`user:${id}`).emit("meeting:ended", { meetingId: Number(latest.id), reason: "scheduled_end" });
+      // Do not delay forcibly closing the LiveKit room while writing thousands
+      // of individual unread notifications for a large meeting.
+      void notifyMeetingUsers(db, io, latest, "meeting_update", "auto-ended", "Meeting ended",
+        "The scheduled end time was reached. This meeting link is no longer active.", ids)
+        .catch(error => console.warn(`[MEETING LIFECYCLE] End notification write failed for ${meeting.id}:`, error.message));
+    } catch (error) {
+      console.warn(`[MEETING LIFECYCLE] Could not deliver end notification for ${meeting.id}:`, error.message);
+    }
+  }
+
+  // LiveKit deleteRoom forcibly disconnects every participant. Retry if the
+  // LiveKit API is temporarily unavailable; never mark closure as successful
+  // unless deletion succeeded or LiveKit confirmed that no room exists.
+  if (latest.livekit_room_closed_at) return;
   try {
-    await closeLivekitRoom(meeting);
-    await db.collection("meetings").updateOne({ id: Number(meeting.id), status: { $in: ["completed", "cancelled"] } }, { $set: { livekit_room_closed_at: new Date() }, $unset: { livekit_room_close_error: "", livekit_room_close_retry_after: "" } });
+    await closeLivekitRoom(latest);
+    await db.collection("meetings").updateOne(
+      { id: Number(latest.id), status: { $in: ["completed", "cancelled"] } },
+      { $set: { livekit_room_closed_at: new Date() },
+        $unset: { livekit_room_close_error: "", livekit_room_close_retry_after: "" } }
+    );
   } catch (error) {
     console.warn(`[MEETING LIFECYCLE] Room ${meeting.id} closure pending:`, error.message);
-    await db.collection("meetings").updateOne({ id: Number(meeting.id) }, { $set: { livekit_room_close_error: String(error.message).slice(0, 300), livekit_room_close_retry_after: new Date(Date.now() + 60 * 1000) } });
+    await db.collection("meetings").updateOne({ id: Number(meeting.id) },
+      { $set: { livekit_room_close_error: String(error.message).slice(0, 300),
+        livekit_room_close_retry_after: new Date(Date.now() + 60 * 1000) } });
   }
   io?.to(`meeting-${Number(meeting.id)}`).emit("meeting:ended", { meetingId: Number(meeting.id) });
 }
@@ -93,7 +120,7 @@ async function checkMeetings(db, io) {
     // Expired meetings remain closed even when their original JWT is valid.
     const expired = await db.collection("meetings").find({
       $or: [
-        { status: { $in: ["approved", "ongoing"] }, end_time: { $lte: new Date() } },
+        { status: { $in: ["pending", "approved", "ongoing"] }, end_time: { $lte: new Date() } },
         { status: { $in: ["completed", "cancelled"] }, livekit_room_closed_at: { $exists: false },
           $or: [ { livekit_room_close_retry_after: { $exists: false } }, { livekit_room_close_retry_after: { $lte: new Date() } } ] }
       ]
@@ -112,4 +139,4 @@ function startMeetingLifecycle(db, io) {
   console.info("[MEETING LIFECYCLE] Meeting warnings and room expiry enabled");
   return () => { clearInterval(timer); timer = null; };
 }
-module.exports = { startMeetingLifecycle, checkMeetings, closeLivekitRoom, livekitHttpUrl, roomNameFor };
+module.exports = { startMeetingLifecycle, checkMeetings, finishExpiredMeeting, closeLivekitRoom, livekitHttpUrl, roomNameFor };

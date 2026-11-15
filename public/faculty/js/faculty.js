@@ -3878,11 +3878,7 @@ const joinableStatuses = [
 ];
 
 
-const canJoin =
-    !!roomId &&
-    joinableStatuses.includes(
-        status
-    );
+const canJoin = !!roomId && meeting.can_join === true;
 
 
 const isOngoing =
@@ -4076,6 +4072,7 @@ return `
                         <button
                             type="button"
                             class="button primary"
+                            data-meeting-join-id="${Number(meetingId) || 0}"
                             onclick="
                                 joinMeeting(
                                     '${escapeHTML(
@@ -4093,7 +4090,7 @@ return `
                             class="button"
                             disabled
                         >
-                            Meeting Unavailable
+                            ${isCompleted || isCancelled ? "Meeting Ended" : "Meeting Unavailable"}
                         </button>
                       `
             }

@@ -861,6 +861,12 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     lifecyclePoll = setInterval(checkMeetingSchedule, 12000);
     if (typeof window.io === "function") {
       lifecycleSocket = window.io(API_BASE.replace(/\/api$/, ""), { auth: { token: getToken() }, transports: ["websocket", "polling"] });
+      lifecycleSocket.on("meeting:ended", data => {
+        if (Number(data?.meetingId) === Number(meeting.id)) showMeetingEnded();
+      });
+      lifecycleSocket.on("meeting:extended", data => {
+        if (Number(data?.meetingId) === Number(meeting.id)) void checkMeetingSchedule();
+      });
       lifecycleSocket.on("meeting:ending-soon", data => {
         if (Number(data?.meetingId) === Number(meeting.id)) void checkMeetingSchedule();
       });

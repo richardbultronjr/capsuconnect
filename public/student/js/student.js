@@ -2747,17 +2747,7 @@ function renderStudentMeeting(
             .toLowerCase();
 
 
-    const canJoin =
-        Boolean(
-            roomCode
-        ) &&
-        [
-            "scheduled",
-            "ongoing",
-            "active"
-        ].includes(
-            status
-        );
+    const canJoin = Boolean(roomCode) && meeting.can_join === true;
 
 
     const statusLabel =
@@ -2931,6 +2921,7 @@ function renderStudentMeeting(
                             <button
                                 type="button"
                                 class="join-button"
+                                data-meeting-join-id="${Number(meeting.id) || 0}"
                                 onclick="joinStudentMeeting('${escapeJs(
                                     roomCode
                                 )}')"
@@ -2947,7 +2938,7 @@ function renderStudentMeeting(
                                 class="join-button disabled"
                                 disabled
                             >
-                                Meeting Unavailable
+                                ${status === "completed" || status === "cancelled" ? "Meeting Ended" : "Meeting Unavailable"}
                             </button>
                         `
 
