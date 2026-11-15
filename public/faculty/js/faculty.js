@@ -5688,6 +5688,8 @@ if (!id) {
 
 }
 
+window.CAPSUMobileMessages?.openChat();
+
 
 currentConversation =
     conversationsCache.find(

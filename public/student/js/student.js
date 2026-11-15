@@ -3473,7 +3473,8 @@ function renderConversations() {
 
                     return `
 
-                        <div
+                        <button type="button"
+                            data-conversation-id="${id}"
                             class="conversation-item ${
                                 id ===
                                 Number(
@@ -3535,7 +3536,7 @@ function renderConversations() {
 
                             </div>
 
-                        </div>
+                        </button>
 
                     `;
 
@@ -3565,6 +3566,8 @@ async function openConversation(
         Number(
             conversationId
         );
+
+    window.CAPSUMobileMessages?.openChat();
 
 
     const conversation =

@@ -92,6 +92,7 @@ function renderConversations() {
 }
 async function selectConversation(conversationId, name) {
   currentConversationId = conversationId;
+  window.CAPSUMobileMessages?.openChat();
   $("chatUserName").textContent = name;
   $("chatUserStatus").textContent = "Conversation";
   $("chatAvatar").textContent = name.slice(0, 1).toUpperCase();
