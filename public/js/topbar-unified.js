@@ -4,22 +4,16 @@
   var root = document.documentElement;
   var portal = (document.currentScript && document.currentScript.getAttribute('data-portal')) || '';
 
-  function getTheme() {
-    try { return localStorage.getItem(KEY) === 'light' ? 'light' : 'dark'; } catch (e) { return 'dark'; }
+  // CAPSU Connect now supports light mode only.
+  function getTheme() { return 'light'; }
+  function setTheme() {
+    root.setAttribute('data-cap-theme', 'light');
+    root.style.colorScheme = 'light';
+    try { localStorage.setItem(KEY, 'light'); } catch (e) {}
+    document.querySelectorAll('.cap-theme-toggle,.theme-switch,.theme-toggle,#themeToggle,#themeSwitch')
+      .forEach(function (el) { el.remove(); });
   }
-  function setTheme(t) {
-    root.setAttribute('data-cap-theme', t);
-    try { localStorage.setItem(KEY, t); } catch (e) {}
-    var b = document.querySelector('.cap-theme-toggle');
-    if (b) {
-      b.setAttribute('aria-checked', String(t === 'dark'));
-      b.title = 'Switch to ' + (t === 'dark' ? 'light' : 'dark') + ' mode';
-      b.querySelector('.cap-icon').textContent = t === 'dark' ? '☾' : '☀';
-    }
-  }
-
-  // apply immediately (script runs in <head>) to avoid a flash
-  root.setAttribute('data-cap-theme', getTheme());
+  setTheme();
 
   function cleanup() {
     ['capHeaderMenu', 'capHeaderTray', 'capThemeSwitch'].forEach(function (id) {
@@ -52,26 +46,15 @@
     right.className = 'cap-topbar-right';
     if (logout) right.appendChild(logout);
 
-    var sw = document.createElement('button');
-    sw.type = 'button';
-    sw.className = 'cap-theme-toggle';
-    sw.setAttribute('role', 'switch');
-    sw.setAttribute('aria-label', 'Toggle light/dark mode');
-    sw.innerHTML = '<span class="cap-knob"></span><span class="cap-icon"></span>';
-    sw.addEventListener('click', function () {
-      setTheme(root.getAttribute('data-cap-theme') === 'dark' ? 'light' : 'dark');
-    });
-    right.appendChild(sw);
-
     header.appendChild(brand);
     header.appendChild(right);
-    setTheme(getTheme());
+    setTheme();
   }
 
   if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', build);
   else build();
 
   window.addEventListener('storage', function (e) {
-    if (e.key === KEY) root.setAttribute('data-cap-theme', e.newValue === 'light' ? 'light' : 'dark');
+    if (e.key === KEY) setTheme();
   });
 })();

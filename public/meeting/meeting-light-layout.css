@@ -1,0 +1,50 @@
+/* CAPSU Connect — light meeting room and readable, balanced participant gallery. */
+html body .meeting-app{background:linear-gradient(140deg,#dceefa,#f5fbff 55%,#dceef9)!important}
+html body .meeting-header{background:rgba(255,255,255,.95)!important;border:1px solid #d1e2f0!important;box-shadow:0 6px 24px #204d7214!important;margin:12px 16px 0!important}
+html body .meeting-header .brand-name,html body .meeting-header .meeting-title{color:#213c56!important}
+html body .meeting-info{background:#f9fcff!important;border:1px solid #c7deee!important;color:#234660!important}
+html body .meeting-info *{color:#234660!important}
+html body .meeting-screen{padding:14px 332px 98px 16px!important;min-height:0!important}
+html body .meeting-tools:not(.hidden){position:fixed!important;top:100px!important;right:16px!important;bottom:92px!important;width:300px!important;max-height:calc(100dvh - 195px)!important;display:flex!important;flex-direction:column!important;gap:12px!important;z-index:35!important;overflow-y:auto!important;background:transparent!important}
+html body .meeting-tools .tool-panel{background:#f9fcff!important;color:#24445f!important;border:1px solid #cbdfee!important;border-radius:17px!important;box-shadow:0 8px 24px #28597b14!important;min-height:0!important}
+html body .meeting-tools .tool-panel:first-child{flex:1 1 auto!important;display:flex!important;flex-direction:column!important;min-height:180px!important}
+html body .meeting-tools .tool-head{color:#23425d!important;background:#eaf4fc!important;border-bottom:1px solid #d2e2ee!important;font-weight:750!important}
+html body .meeting-tools .chat-feed{flex:1 1 auto!important;min-height:110px!important;overflow-y:auto!important;color:#274963!important}
+html body .meeting-tools .chat-feed *,html body .meeting-tools .tool-note,html body .meeting-tools #liveChatStatus{color:#57738a!important}
+html body .meeting-tools .chat-compose input{color:#213d56!important;background:#fff!important;border:1px solid #bfd8e9!important;min-width:0!important}
+html body .meeting-tools .chat-compose input::placeholder{color:#6a8497!important}
+html body .meeting-tools button{color:#1f5078!important;background:#e2f0fc!important;border:1px solid #bdd8eb!important}
+html body .meeting-tools #liveChatSend{color:#fff!important;background:#1479c8!important}
+html body .meeting-tools #raiseHandButton{background:#e5b950!important;color:#3a2c0c!important;border-color:#d6a43e!important}
+html body .meeting-info,html body .host-panel{z-index:40!important}
+html body .host-panel{left:16px!important;right:auto!important;top:auto!important;bottom:100px!important;max-width:250px!important;background:#f9fcff!important;border:1px solid #c6ddec!important;border-radius:16px!important;color:#213e58!important;box-shadow:0 8px 24px #234f7218!important}
+html body .host-panel-title{color:#315a76!important}
+html body .meeting-controls,html body .cap-dock{z-index:90!important}
+/* Tiles: use the entire available stage rather than tiny, vertically stacked thumbnails. */
+html body #videoGrid.video-grid:not(.screen-share-active){position:relative!important;inset:auto!important;width:100%!important;height:100%!important;min-height:0!important;max-height:100%!important;padding:8px 8px 8px!important;display:grid!important;gap:12px!important;align-content:center!important;justify-content:center!important;grid-template-rows:none!important;grid-auto-rows:minmax(190px,1fr)!important;grid-template-columns:repeat(auto-fit,minmax(min(100%,270px),1fr))!important;overflow-y:auto!important}
+html body #videoGrid.video-grid:not(.screen-share-active) > .video-container,
+html body #videoGrid.video-grid:not(.screen-share-active) > .remote-video-container{width:100%!important;height:100%!important;min-height:190px!important;max-height:none!important;grid-column:auto!important;grid-row:auto!important;border-radius:17px!important;overflow:hidden!important;box-shadow:0 7px 20px #20415d24!important}
+html body #videoGrid.video-grid:not(.screen-share-active):has(> :nth-child(2)):not(:has(> :nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #videoGrid.video-grid:not(.screen-share-active):has(> :nth-child(3)):not(:has(> :nth-child(5))){grid-template-columns:repeat(2,minmax(0,1fr))!important}
+html body #videoGrid.video-grid:not(.screen-share-active):has(> :nth-child(5)){grid-template-columns:repeat(3,minmax(0,1fr))!important}
+html body #videoGrid .participant-avatar-screen{height:100%!important;width:100%!important}
+html body .participant-counter{background:#f9fcff!important;color:#234560!important;border-color:#c9dfed!important}
+html body .meeting-popover,html body .reaction-menu{background:#fff!important;color:#213d56!important;border-color:#c7deee!important}
+html body .meeting-popover :is(strong,span,p,button),html body .reaction-menu button{color:#24445f!important}
+html body .meeting-extension-content{background:#f8fcff!important;color:#213d56!important}
+@media(max-width:1020px){
+ html body .meeting-screen{padding-right:16px!important;padding-bottom:300px!important}
+ html body .meeting-tools:not(.hidden){top:auto!important;right:16px!important;left:16px!important;bottom:82px!important;width:auto!important;max-height:200px!important;display:grid!important;grid-template-columns:minmax(0,1fr) minmax(0,1fr)!important}
+ html body .meeting-tools .tool-panel:first-child{min-height:160px!important}
+ html body .host-panel{bottom:288px!important;max-width:205px!important}
+}
+@media(max-width:640px){
+ html body .meeting-header{margin:7px 8px 0!important;padding:9px 10px!important}
+ html body .meeting-screen{padding:8px 8px 250px!important}
+ html body #videoGrid.video-grid:not(.screen-share-active){grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-auto-rows:minmax(135px,1fr)!important;gap:7px!important}
+ html body #videoGrid.video-grid:not(.screen-share-active) > .video-container,html body #videoGrid.video-grid:not(.screen-share-active) > .remote-video-container{min-height:135px!important}
+ html body .meeting-tools:not(.hidden){left:8px!important;right:8px!important;bottom:75px!important;max-height:158px!important;display:flex!important;flex-direction:row!important;overflow-x:auto!important}
+ html body .meeting-tools .tool-panel{min-width:235px!important}
+ html body .host-panel{bottom:244px!important;left:8px!important}
+ html body .meeting-info{top:72px!important}
+}

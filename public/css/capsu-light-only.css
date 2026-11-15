@@ -1,0 +1,15 @@
+/* CAPSU Connect — light theme is the only available theme. */
+:root,html,html[data-cap-theme="dark"],html[data-cap-theme="light"]{
+ color-scheme:light!important;
+ --cap-bg:#e5f3fb!important;--cap-panel:#f8fcff!important;
+ --cap-panel2:#eef7ff!important;--cap-text:#213c56!important;
+ --cap-muted:#506d84!important;--cap-border:#c7deee!important;
+ --g-text:#213c56!important;--g-muted:#506d84!important;
+ --g-surface:rgba(250,253,255,.94)!important;
+ --g-surface-hi:#fff!important;--g-border:#c7deee!important;
+ --g-border-soft:#d2e3f0!important;--g-shadow:0 8px 26px rgba(33,83,125,.11)!important;
+ --g-page:linear-gradient(135deg,#dceef9,#eef8ff 55%,#d9eefa)!important;
+}
+html body{color:#213c56!important;color-scheme:light!important}
+.cap-theme-toggle,.theme-switch,.theme-toggle,#themeToggle,#themeSwitch,
+#capThemeSwitch,[aria-label="Toggle light/dark mode"]{display:none!important}

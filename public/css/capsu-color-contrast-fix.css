@@ -47,7 +47,6 @@ html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav) {
 }
 html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
   :is(.nav-item,.nav-link,a,button):not(.logout):not(.logout-button):not(.active):not([aria-current="page"]) {
-  color:#ffffff !important;
 }
 html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
   :is(.nav-item,.nav-link,a,button).active,
@@ -150,3 +149,13 @@ html body :is(.btn-primary,button.primary,.primary-button,[type="submit"]) * {
   html body :is(.sidebar,.admin-sidebar,.left-sidebar) {max-height:100dvh;overflow-y:auto;}
   html body .sidebar .side-bottom {margin-top:8px !important;}
 }
+
+
+/* Registration: permanently displayed +63 country code, optional local number. */
+.capsu-phone-field {display:flex;align-items:stretch;width:100%;border:1px solid #b9d4e8;border-radius:11px;overflow:hidden;background:#fff;}
+.capsu-phone-prefix {display:flex;align-items:center;justify-content:center;min-width:58px;padding:0 12px;background:#e6f2fc;color:#1d527b!important;font-weight:750;border-right:1px solid #b9d4e8;}
+.capsu-phone-field #phoneNumber {flex:1;min-width:0;border:0!important;outline-offset:-2px;border-radius:0!important;background:#fff!important;color:#213d56!important;}
+.capsu-phone-field:focus-within {outline:2px solid #318cda;outline-offset:2px;}
+/* Account attachments modal must remain above fixed headers and sidebars. */
+#studentIdReviewModal:not([hidden]) {z-index:99999!important;}
+#studentIdReviewModal[hidden] {display:none!important;}
