@@ -47,7 +47,7 @@ html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav) {
 }
 html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
   :is(.nav-item,.nav-link,a,button):not(.logout):not(.logout-button):not(.active):not([aria-current="page"]) {
-  color:#245475 !important;
+  color:#ffffff !important;
 }
 html body :is(.sidebar,.admin-sidebar,.left-sidebar,.side-nav)
   :is(.nav-item,.nav-link,a,button).active,
