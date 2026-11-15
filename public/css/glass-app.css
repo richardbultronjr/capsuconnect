@@ -195,7 +195,7 @@ tbody tr:hover { background: rgba(216,180,90,.055); }
 .table-wrapper, .table-container { overflow-x: auto; }
 .badge, .role-badge, .nav-badge, .notification-count, .conversation-count {
   border: 1px solid rgba(216,180,90,.22);
-  color: var(--cc-gold-light);
+  color: #ffffff;
   background: rgba(216,180,90,.1);
 }
 
