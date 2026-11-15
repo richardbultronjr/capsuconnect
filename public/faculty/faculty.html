@@ -52,9 +52,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/css/capsu-color-contrast-fix.css?v=2">
 <link rel="stylesheet" href="/css/capsu-light-only.css?v=1">
 <link rel="stylesheet" href="/css/capsu-mobile-messages-v3.css?v=1">
+<link rel="stylesheet" href="/css/capsu-mobile-messenger-v4.css?v=2">
+<link rel="stylesheet" href="/faculty/faculty-student-style.css?v=1">
 </head>
 
-<body>
+<body class="faculty-student-ui">
 
 
 <!-- =========================================================
@@ -189,6 +191,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
 
     <nav class="navigation">
+        <div class="faculty-nav-label" aria-hidden="true">WORKSPACE</div>
 
         <button
             class="nav-item active"
@@ -265,6 +268,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         </button>
 
 
+        <div class="faculty-nav-label faculty-nav-account" aria-hidden="true">ACCOUNT</div>
+
         <button
             class="nav-item"
             data-section="profile"
@@ -288,7 +293,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         type="button"
     >
 
-        ↪ Logout
+        Sign out
 
     </button>
 
@@ -1854,6 +1859,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     <script src="/js/unread-notifications.js" defer></script>
 <script src="/js/meeting-link-expiry.js" defer></script>
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
+<script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
 </body>
 
 </html>

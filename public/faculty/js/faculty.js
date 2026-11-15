@@ -5514,6 +5514,8 @@ container.innerHTML =
                         data-id="${escapeHTML(
                             id
                         )}"
+                        data-capsu-unread="${unread}"
+                        data-capsu-kind="${['group','community'].includes(String(conversation.conversation_type || conversation.type || (conversation.is_group ? 'group' : '')).toLowerCase()) ? 'group' : 'direct'}"
                     >
 
                         <div

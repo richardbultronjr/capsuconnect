@@ -3475,6 +3475,8 @@ function renderConversations() {
 
                         <button type="button"
                             data-conversation-id="${id}"
+                            data-capsu-unread="${unread}"
+                            data-capsu-kind="${['group', 'community'].includes(String(conversation.conversation_type || conversation.type || (conversation.is_group ? 'group' : '')).toLowerCase()) ? 'group' : 'direct'}"
                             class="conversation-item ${
                                 id ===
                                 Number(
@@ -3522,19 +3524,10 @@ function renderConversations() {
                                     )}
 
 
-                                    ${
-                                        unread > 0
-                                            ? `
-                                                <strong>
-                                                    (${unread})
-                                                </strong>
-                                            `
-                                            : ""
-                                    }
-
                                 </div>
 
                             </div>
+                            ${unread > 0 ? `<span class="conversation-unread" aria-label="${unread} unread messages">${unread}</span>` : ''}
 
                         </button>
 
@@ -3545,6 +3538,7 @@ function renderConversations() {
             .join("");
 
 }
+
 
 
 function filterConversations() {

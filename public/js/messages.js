@@ -82,7 +82,7 @@ function renderConversations() {
   list.innerHTML = rows.map(c => {
     const group = c.conversation_type === "group";
     const name = c.name || (group ? "Group chat" : "Direct message");
-    return `<button type="button" class="conversation-item ${Number(c.id) === Number(currentConversationId) ? "active" : ""}" data-conversation-id="${Number(c.id)}" data-conversation-name="${escapeHtml(name)}">
+    return `<button type="button" class="conversation-item ${Number(c.id) === Number(currentConversationId) ? "active" : ""}" data-conversation-id="${Number(c.id)}" data-conversation-name="${escapeHtml(name)}" data-capsu-unread="${Number(c.unread_count) || 0}" data-capsu-kind="${group ? 'group' : 'direct'}">
       <span class="conversation-avatar">${group ? "👥" : escapeHtml(name.slice(0, 1).toUpperCase())}</span>
       <span class="conversation-copy"><span class="conversation-name">${escapeHtml(name)}</span><span class="conversation-preview">${escapeHtml(c.last_message || (group ? "Group chat" : "Direct message"))}</span></span>
       ${Number(c.unread_count) > 0 ? `<span class="conversation-unread">${Number(c.unread_count)}</span>` : ""}
