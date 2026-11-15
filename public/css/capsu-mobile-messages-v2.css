@@ -1,0 +1,225 @@
+/* CAPSU Connect — mobile messaging UI.
+   Inspired by the supplied light/blue mobile dashboard reference.
+   Deliberately loaded after the old responsive rules which hid inbox lists. */
+.capsu-mobile-back { display:none; }
+@media (max-width: 800px) {
+  html body #section-messages,
+  html body .messages-page,
+  html body .messaging-page { min-width:0 !important; }
+
+  /* A compact white app card with a blue left accent instead of a full-height
+     empty chat occupying the phone screen. */
+  html body #section-messages .messages-layout,
+  html body .messages-app,
+  html body .messaging-container {
+    display:flex !important;
+    flex-direction:column !important;
+    grid-template-columns:none !important;
+    width:100% !important;
+    min-width:0 !important;
+    height:min(60dvh, 560px) !important;
+    min-height:min(370px, 60dvh) !important;
+    max-height:calc(100dvh - 150px) !important;
+    overflow:hidden !important;
+    margin:10px 0 20px !important;
+    padding:0 !important;
+    border:1px solid #d2e5f3 !important;
+    border-left:5px solid #168cce !important;
+    border-radius:17px !important;
+    background:#fff !important;
+    box-shadow:0 10px 25px rgba(24,91,145,.11) !important;
+  }
+
+  /* The legacy student and faculty styles used display:none on mobile.
+     The conversation list is the DEFAULT view, never the chat placeholder. */
+  html body #section-messages .messages-layout .conversation-panel,
+  html body .messages-app .messages-sidebar,
+  html body .messaging-container .conversation-panel {
+    display:flex !important;
+    flex-direction:column !important;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    max-height:none !important;
+    border:0 !important;
+    background:#fff !important;
+    overflow:hidden !important;
+  }
+  html body #section-messages .messages-layout .chat-panel,
+  html body .messages-app .chat-panel,
+  html body .messaging-container .chat-panel {
+    display:none !important;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-width:0 !important;
+    min-height:0 !important;
+    height:100% !important;
+    overflow:hidden !important;
+    background:#fff !important;
+  }
+  /* A conversation was selected: switch to chat with a visible back button. */
+  html body #section-messages .messages-layout.capsu-mobile-chat-open .conversation-panel,
+  html body .messages-app.capsu-mobile-chat-open .messages-sidebar,
+  html body .messaging-container.capsu-mobile-chat-open .conversation-panel {
+    display:none !important;
+  }
+  html body #section-messages .messages-layout.capsu-mobile-chat-open .chat-panel,
+  html body .messages-app.capsu-mobile-chat-open .chat-panel,
+  html body .messaging-container.capsu-mobile-chat-open .chat-panel {
+    display:flex !important;
+    flex-direction:column !important;
+  }
+
+  html body #section-messages .conversation-header,
+  html body .messages-app .messages-sidebar-header,
+  html body .messaging-container .conversation-header {
+    display:flex !important;
+    flex:0 0 auto !important;
+    align-items:center !important;
+    min-height:62px !important;
+    height:auto !important;
+    padding:12px 15px !important;
+    border-bottom:1px solid #d9e8f3 !important;
+    background:linear-gradient(105deg,#f2faff,#fff) !important;
+  }
+  html body #section-messages .conversation-header strong,
+  html body .messages-app .messages-sidebar-title h2,
+  html body .messaging-container .conversation-header h3 {
+    color:#173f65 !important;
+    font-size:16px !important;
+    font-weight:800 !important;
+    margin:0 !important;
+  }
+  html body #section-messages .conversation-search,
+  html body .messages-app .conversation-search,
+  html body .messaging-container .search-box {
+    flex:0 0 auto !important;
+    margin:10px 12px !important;
+    padding:0 10px !important;
+    min-height:42px !important;
+    border:1px solid #d3e4f0 !important;
+    border-radius:12px !important;
+    background:#f5faff !important;
+  }
+  html body #section-messages #conversationList,
+  html body .messages-app #conversationList,
+  html body .messaging-container #conversationList {
+    display:block !important;
+    flex:1 1 auto !important;
+    width:100% !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    padding:6px 8px 12px !important;
+    background:#fff !important;
+  }
+  html body #section-messages #conversationList .conversation-item,
+  html body .messages-app #conversationList .conversation,
+  html body .messaging-container #conversationList .conversation-item {
+    display:flex !important;
+    align-items:center !important;
+    min-height:68px !important;
+    width:100% !important;
+    padding:10px 12px !important;
+    margin:3px 0 !important;
+    border:1px solid #e4eef6 !important;
+    border-radius:13px !important;
+    background:#fff !important;
+    color:#1b405e !important;
+    box-shadow:0 2px 8px rgba(29,86,127,.04) !important;
+    text-align:left !important;
+  }
+  html body #section-messages #conversationList .conversation-item.active,
+  html body .messages-app #conversationList .conversation.active,
+  html body .messaging-container #conversationList .conversation-item.active {
+    border-color:#a8d5f2 !important;
+    background:#eaf6ff !important;
+  }
+  html body #section-messages #conversationList .conversation-name,
+  html body .messages-app #conversationList .conversation-name,
+  html body .messaging-container #conversationList .conversation-name {color:#183d5f !important;font-size:13px !important;}
+  html body #section-messages #conversationList .conversation-preview,
+  html body .messages-app #conversationList .conversation-preview,
+  html body .messaging-container #conversationList .conversation-preview {color:#638198 !important;font-size:11px !important;}
+
+  html body #section-messages .chat-header,
+  html body .messages-app .chat-header,
+  html body .messaging-container .chat-header {
+    display:flex !important;
+    flex:0 0 auto !important;
+    gap:9px !important;
+    height:auto !important;
+    min-height:64px !important;
+    padding:10px 12px !important;
+    border-bottom:1px solid #dce9f3 !important;
+    background:#f5fbff !important;
+  }
+  html body .capsu-mobile-back {
+    display:inline-flex !important;
+    flex:0 0 auto !important;
+    align-items:center !important;
+    justify-content:center !important;
+    gap:5px !important;
+    min-height:36px !important;
+    padding:7px 10px !important;
+    border:1px solid #c5e0f2 !important;
+    border-radius:10px !important;
+    background:#e8f5ff !important;
+    color:#175889 !important;
+    font-size:12px !important;
+    font-weight:750 !important;
+  }
+  html body #section-messages .chat-messages,
+  html body .messages-app .chat-messages,
+  html body .messaging-container .message-list {
+    flex:1 1 auto !important;
+    min-height:0 !important;
+    max-height:none !important;
+    overflow-y:auto !important;
+    overflow-x:hidden !important;
+    padding:12px !important;
+    background:#f9fcff !important;
+  }
+  html body #section-messages .chat-placeholder,
+  html body .messages-app .chat-placeholder {min-height:0 !important; flex:1 1 auto !important;}
+  html body #section-messages .message-form,
+  html body .messages-app .message-form,
+  html body .messaging-container .message-composer {
+    flex:0 0 auto !important;
+    padding:10px !important;
+    min-height:58px !important;
+    border-top:1px solid #dce9f3 !important;
+    background:#fff !important;
+  }
+  html body #section-messages .message-form input,
+  html body .messages-app .message-form input,
+  html body .messaging-container .message-composer input {
+    min-width:0 !important;
+    font-size:16px !important; /* prevent iOS focus zoom */
+    color:#1f415b !important;
+    background:#fff !important;
+  }
+  html body #section-messages .message-form button,
+  html body .messages-app .message-form button,
+  html body .messaging-container .message-composer button {
+    flex:0 0 auto !important;
+    min-height:39px !important;
+    border-radius:10px !important;
+    color:#fff !important;
+    background:#187dca !important;
+  }
+  html body #section-messages .message-row.mine .message-bubble,
+  html body .messages-app .message-row.mine .message-bubble {color:#fff !important;}
+  html body #section-messages .message-row.mine .message-bubble * {color:inherit !important;}
+}
+@media (max-width: 380px) {
+  html body #section-messages .messages-layout,
+  html body .messages-app,
+  html body .messaging-container {min-height:min(390px,68dvh) !important;}
+  html body #section-messages .chat-header,
+  html body .messages-app .chat-header,
+  html body .messaging-container .chat-header {gap:6px !important;padding:9px 8px !important;}
+  html body .capsu-mobile-back {padding:6px 8px !important;}
+}

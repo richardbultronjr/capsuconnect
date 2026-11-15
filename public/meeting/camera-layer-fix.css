@@ -1,0 +1,42 @@
+/* CAPSU Connect — prevent camera video from appearing underneath initials.
+   Loaded last after the legacy meeting themes. */
+html body #videoGrid .video-container.camera-on > .participant-avatar-screen,
+html body #videoGrid .remote-video-container.camera-on > .participant-avatar-screen,
+html body #videoGrid .video-container > .participant-avatar-screen.avatar-hidden,
+html body #videoGrid .remote-video-container > .participant-avatar-screen.avatar-hidden,
+html body #videoGrid .video-container > .participant-avatar-screen[hidden] {
+  display: none !important;
+  visibility: hidden !important;
+  opacity: 0 !important;
+  pointer-events: none !important;
+}
+html body #videoGrid .video-container.camera-on > .camera-off-indicator,
+html body #videoGrid .remote-video-container.camera-on > .camera-off-indicator,
+html body #videoGrid .camera-off-indicator[hidden] { display:none !important; }
+html body #videoGrid .video-container.camera-on > video.meeting-video,
+html body #videoGrid .remote-video-container.camera-on > video.camera-track-video {
+  display: block !important;
+  visibility: visible !important;
+  opacity: 1 !important;
+  z-index: 3 !important;
+  width: 100% !important;
+  height: 100% !important;
+  object-fit: cover !important;
+}
+html body #videoGrid .video-container video.video-hidden { display:none !important; }
+html body #videoGrid .video-container .video-label,
+html body #videoGrid .video-container .video-status { z-index: 7 !important; }
+/* Keep the participant cards proportional on desktop instead of small thumbnails. */
+@media(min-width:1021px) {
+  html body #videoGrid.video-grid:not(.screen-share-active) {
+    width:100% !important;
+    margin:0 auto !important;
+    grid-auto-rows:minmax(210px, min(39vh, 440px)) !important;
+    align-content:center !important;
+  }
+  html body #videoGrid.video-grid:not(.screen-share-active) > .video-container {
+    aspect-ratio:16 / 9 !important;
+    max-width:none !important;
+    max-height:none !important;
+  }
+}

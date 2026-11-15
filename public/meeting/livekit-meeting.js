@@ -346,9 +346,17 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     if (initials) initials.textContent = initialsFor(name);
     const participant = [...(room?.remoteParticipants?.values?.() || [])].find(p => p.identity === wrapper.dataset.participant);
     if (participant) applyAvatarPhoto(avatar, participant, false);
-    const video = wrapper.querySelector("video");
-    const hasVideo = Boolean(cameraOn && video && video.readyState >= 1);
+    const video = wrapper.querySelector("video.camera-track-video");
+    // A subscribed camera track can be muted or still waiting for its first frame.
+    // Keep the initials until a real video frame is available, then remove the
+    // avatar entirely (not merely lower its opacity or z-index).
+    const hasVideo = Boolean(cameraOn && video && video.readyState >= 2 && video.videoWidth > 0);
     avatar.classList.toggle("avatar-hidden", hasVideo);
+    avatar.hidden = hasVideo;
+    wrapper.classList.toggle("camera-on", hasVideo);
+    wrapper.classList.toggle("camera-off", !hasVideo);
+    const badge = wrapper.querySelector(".camera-off-indicator");
+    if (badge) badge.hidden = hasVideo;
     if (video) video.classList.toggle("video-hidden", !cameraOn);
   }
 
@@ -359,12 +367,18 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     if (initials) initials.textContent = initialsFor(currentName());
     applyAvatarPhoto(avatar, room?.localParticipant, true);
     const video = $("localVideo");
-    const hasVideo = Boolean(cameraEnabled && video && video.srcObject);
-    if (avatar) avatar.classList.toggle("avatar-hidden", hasVideo);
+    const hasVideo = Boolean(cameraEnabled && video && video.srcObject && video.readyState >= 2 && video.videoWidth > 0);
+    if (avatar) {
+      avatar.classList.toggle("avatar-hidden", hasVideo);
+      avatar.hidden = hasVideo;
+    }
     if (video) video.classList.toggle("video-hidden", !cameraEnabled);
-    if (container) container.classList.toggle("camera-off", !cameraEnabled);
+    if (container) {
+      container.classList.toggle("camera-on", hasVideo);
+      container.classList.toggle("camera-off", !hasVideo);
+    }
     const status = container?.querySelector(".camera-off-indicator");
-    if (status) status.hidden = cameraEnabled;
+    if (status) status.hidden = hasVideo;
   }
 
   function ensureRemoteWrapper(participant) {
@@ -417,9 +431,19 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       element.style.width = "100%";
       element.style.height = "100%";
       element.style.objectFit = "cover";
-      element.classList.add("meeting-video");
-      element.addEventListener("loadedmetadata", () => syncAvatar(wrapper, participantLabel(participant), !track.isMuted));
-      element.addEventListener("playing", () => syncAvatar(wrapper, participantLabel(participant), !track.isMuted));
+      element.classList.add("meeting-video", "camera-track-video");
+      const syncCameraFrame = () => syncAvatar(wrapper, participantLabel(participant), !track.isMuted && !publication.isMuted);
+      ["loadedmetadata", "loadeddata", "playing", "resize", "emptied", "pause"].forEach(eventName => {
+        element.addEventListener(eventName, syncCameraFrame);
+      });
+      // First-frame callback is particularly useful when a desktop camera
+      // starts after subscription or resumes from mute.
+      if (typeof element.requestVideoFrameCallback === "function") {
+        element.requestVideoFrameCallback(syncCameraFrame);
+      }
+      wrapper.querySelectorAll("video.camera-track-video").forEach(previous => {
+        if (previous !== element) previous.remove();
+      });
     } else {
       element.autoplay = true;
       element.style.display = "none";
@@ -471,8 +495,18 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     video.muted = true;
     video.autoplay = true;
     video.playsInline = true;
+    if (video.dataset.capsuCameraEvents !== "true") {
+      video.dataset.capsuCameraEvents = "true";
+      ["loadedmetadata", "loadeddata", "playing", "resize", "emptied", "pause"].forEach(eventName => {
+        video.addEventListener(eventName, refreshLocalAvatar);
+      });
+      if (typeof video.requestVideoFrameCallback === "function") {
+        video.requestVideoFrameCallback(refreshLocalAvatar);
+      }
+    }
     publication.track.attach(video);
     video.play?.().catch(() => {});
+    refreshLocalAvatar();
   }
 
   function updateControls() {
