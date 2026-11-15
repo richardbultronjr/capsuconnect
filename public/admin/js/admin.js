@@ -4869,35 +4869,113 @@ async function loadAdminRegistrationImage(endpoint, imageId, missingId, openId, 
     }
 }
 
-function viewStudentIdPhotos(userId) {
+let activeAttachmentUserId = null;
+
+function showMissingRegistrationImage(imageId, missingId, openId, linkId, message) {
+    const image = $(imageId), missing = $(missingId), open = $(openId), link = $(linkId);
+    if (image) image.hidden = true;
+    if (open) open.hidden = true;
+    if (link) link.hidden = true;
+    if (missing) { missing.hidden = false; missing.textContent = message; }
+}
+
+async function viewStudentIdPhotos(userId) {
     const user = [...pendingApprovalUsers, ...accountManagementUsers].find(item => Number(item.id) === Number(userId));
     if (!user) { alert("Account details not found. Reload Account Management."); return; }
     const modal = $("studentIdReviewModal");
     if (!modal) return;
     closeStudentIdReview();
+    activeAttachmentUserId = Number(user.id);
     const generation = ++registrationPhotoGeneration;
     const studentName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `User ${user.id}`;
-    $("studentIdReviewStudent").textContent = `${studentName} · ${user.role === "student" ? `Student ID: ${user.student_id || "Not provided"} · ${user.course || ""}` : "Faculty applicant"}`;
-    $("studentIdReviewTitle").textContent = "Registration photo verification";
+    $("studentIdReviewStudent").textContent = `${studentName} · ${user.role === "student" ? `Student ID: ${user.student_id || "Not provided"} · ${user.course || ""}` : "Account attachments"}`;
+    $("studentIdReviewTitle").textContent = "Registration attachments · MongoDB";
     modal.hidden = false;
     document.body.style.overflow = "hidden";
-    loadAdminRegistrationImage(`/users/${user.id}/registration-photo`, "registrationPortraitImage", "registrationPortraitMissing", "registrationPortraitOpen", "registrationPortraitLink", generation);
-    if (user.role === "student") {
-        loadAdminRegistrationImage(`/users/${user.id}/school-id/front`, "studentIdFrontImage", "studentIdFrontMissing", "studentIdFrontOpen", "studentIdFrontLink", generation);
-        loadAdminRegistrationImage(`/users/${user.id}/school-id/back`, "studentIdBackImage", "studentIdBackMissing", "studentIdBackOpen", "studentIdBackLink", generation);
-    } else {
-        for (const side of ["Front", "Back"]) {
-            $(`studentId${side}Image`).hidden = true;
-            $(`studentId${side}Open`).hidden = true;
-            $(`studentId${side}Link`).hidden = true;
-            const missing = $(`studentId${side}Missing`);
-            missing.hidden = false; missing.textContent = "Not required for faculty applications.";
+    $("attachmentReviewStatus").textContent = "Checking saved attachments in MongoDB…";
+    for (const kind of ["portrait", "front", "back"]) {
+        const control = $(`${kind}UploadControls`);
+        if (control) control.hidden = user.role !== "student" && kind !== "portrait";
+        const input = $(`${kind}UploadInput`);
+        if (input) input.value = "";
+    }
+    const elements = {
+        portrait: ["registrationPortraitImage", "registrationPortraitMissing", "registrationPortraitOpen", "registrationPortraitLink"],
+        front: ["studentIdFrontImage", "studentIdFrontMissing", "studentIdFrontOpen", "studentIdFrontLink"],
+        back: ["studentIdBackImage", "studentIdBackMissing", "studentIdBackOpen", "studentIdBackLink"]
+    };
+    try {
+        const response = await fetch(`${API_BASE}/users/${user.id}/attachments`, {
+            headers: { "Authorization": `Bearer ${getToken()}` }, cache: "no-store"
+        });
+        if (generation !== registrationPhotoGeneration) return;
+        if (!response.ok) throw new Error(response.status === 404 ? "Account not found." : "Unable to check stored attachments. Confirm your admin session and backend deployment.");
+        const payload = await response.json();
+        if (!payload.success) throw new Error(payload.message || "Unable to check attachments.");
+        for (const kind of ["portrait", "front", "back"]) {
+            const ids = elements[kind];
+            if (kind !== "portrait" && user.role !== "student") {
+                showMissingRegistrationImage(...ids, "Not required for this account.");
+                continue;
+            }
+            const attachment = payload.attachments?.[kind];
+            if (attachment?.available && attachment.url) {
+                loadAdminRegistrationImage(attachment.url.replace(/^\/api/, ""), ...ids, generation);
+            } else {
+                showMissingRegistrationImage(...ids, "No image saved. Ask the applicant for a copy, then upload it below.");
+            }
         }
+        $("attachmentReviewStatus").textContent = "Images are served through administrator-only API links. Missing images can be restored below.";
+    } catch (error) {
+        if (generation !== registrationPhotoGeneration) return;
+        for (const ids of Object.values(elements)) showMissingRegistrationImage(...ids, "Attachment status unavailable.");
+        $("attachmentReviewStatus").textContent = error.message || "Unable to load attachments.";
     }
 }
 
+async function uploadRegistrationAttachment(kind) {
+    const userId = activeAttachmentUserId;
+    const input = $(`${kind}UploadInput`);
+    const button = $(`${kind}UploadButton`);
+    const status = $("attachmentReviewStatus");
+    if (!userId || !input || !button || !status) return;
+    const file = input.files?.[0];
+    if (!file) { status.textContent = "Choose an image before clicking Save image."; return; }
+    const max = kind === "portrait" ? 5 * 1024 * 1024 : 15 * 1024 * 1024;
+    if (!["image/jpeg", "image/png", "image/webp"].includes(file.type) || file.size > max) {
+        status.textContent = `Choose a JPEG, PNG, or WebP image under ${Math.floor(max / 1048576)} MB.`;
+        return;
+    }
+    button.disabled = true;
+    status.textContent = "Uploading image securely to MongoDB…";
+    try {
+        const image = await new Promise((resolve, reject) => {
+            const reader = new FileReader();
+            reader.onload = () => resolve(reader.result);
+            reader.onerror = () => reject(new Error("Unable to read selected file."));
+            reader.readAsDataURL(file);
+        });
+        const response = await fetch(`${API_BASE}/users/${userId}/attachments/${kind}`, {
+            method: "POST", headers: { "Authorization": `Bearer ${getToken()}`, "Content-Type": "application/json" },
+            body: JSON.stringify({ image })
+        });
+        const payload = await response.json().catch(() => ({}));
+        if (!response.ok || !payload.success) throw new Error(payload.message || `Upload failed (${response.status}).`);
+        if (activeAttachmentUserId === userId) {
+            await viewStudentIdPhotos(userId);
+            $("attachmentReviewStatus").textContent = "Image saved in MongoDB. The protected preview is now available.";
+        }
+    } catch (error) {
+        status.textContent = error.message || "Unable to upload image.";
+    } finally {
+        button.disabled = false;
+    }
+}
+window.uploadRegistrationAttachment = uploadRegistrationAttachment;
+
 function closeStudentIdReview() {
     registrationPhotoGeneration++;
+    activeAttachmentUserId = null;
     const modal = $("studentIdReviewModal");
     if (modal) modal.hidden = true;
     document.body.style.overflow = "";

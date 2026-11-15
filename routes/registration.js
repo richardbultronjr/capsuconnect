@@ -3,9 +3,8 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
 const { getDb, nextId } = require("../database/mongo");
+const { saveImageRecord } = require("../services/registration-images");
 const { isEmailConfigured, sendRegistrationOtp } = require("../services/email");
 
 const router = express.Router();
@@ -30,21 +29,12 @@ function equalHashes(left, right) {
   return a.length === b.length && a.length > 0 && crypto.timingSafeEqual(a, b);
 }
 
-// Save a validated school-ID data URL under public/assets/<student ID>/.
-// Filenames are deterministic: F-<student ID>.<ext> and B-<student ID>.<ext>.
-const LEGACY_ASSETS_DIR = path.join(__dirname, "..", "public", "assets");
+// Registration images are stored privately as binary documents in MongoDB.
 const IMAGE_TYPES = {
   "image/jpeg": { extension: "jpg", signature: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   "image/png": { extension: "png", signature: (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) },
   "image/webp": { extension: "webp", signature: (b) => b.length > 12 && b.toString("ascii", 0, 4) === "RIFF" && b.toString("ascii", 8, 12) === "WEBP" }
 };
-
-function safeStudentFolder(studentId) {
-  // Keep only filename-safe characters; never permit traversal or nested paths.
-  const folder = String(studentId || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
-  if (!folder || folder === "." || folder === "..") throw new Error("Invalid student ID for photo storage.");
-  return folder;
-}
 
 // Decode and validate before writing anything. Each side is stored in its own
 // MongoDB document, avoiding the BSON 16 MB document limit for two 15 MB photos.
@@ -57,13 +47,6 @@ function decodeImage(image, label, maxBytes) {
     throw new Error(`Invalid ${label} image or file too large (maximum ${Math.floor(maxBytes / 1048576)} MB).`);
   }
   return { bytes, mime_type: match[1] };
-}
-
-async function savePrivateSchoolIdImage(db, userId, side, decoded) {
-  await db.collection("school_id_images").updateOne({ user_id: userId, side },
-    { $set: { user_id: userId, side, content_type: decoded.mime_type, image_data: decoded.bytes, updated_at: new Date() } },
-    { upsert: true });
-  return { uploaded_at: new Date(), protected: true, side };
 }
 
 async function isEmailDomainAllowed(db, email) {
@@ -296,25 +279,22 @@ router.post("/register", async (req, res) => {
     const now = new Date();
     let schoolIdPhotos = null;
     if (role === "student") {
-      const front = await savePrivateSchoolIdImage(db, userId, "front", frontImage);
-      const back = await savePrivateSchoolIdImage(db, userId, "back", backImage);
+      const front = await saveImageRecord(db, userId, "front", frontImage);
+      const back = await saveImageRecord(db, userId, "back", backImage);
       schoolIdPhotos = { front, back };
     }
+    const portraitAttachment = portrait ? await saveImageRecord(db, userId, "portrait", portrait) : null;
     const doc = {
       id: userId, username, email, password: await bcrypt.hash(password, 12),
       first_name, last_name, role, campus: clean(b.campus), department: clean(b.department),
       ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor), school_id_photos: schoolIdPhotos } : { faculty_id: clean(b.faculty_id) }),
       address: clean(b.address), phone_number: phone_number || null, birth_date: b.birth_date || null, age: Number(b.age) || null,
+      registration_attachments: { ...(portraitAttachment ? { portrait: portraitAttachment } : {}), ...(schoolIdPhotos || {}) },
       account_status: "pending", email_verified: 1, avatar: portrait ? `/assets/${userId}/profile.jpg` : null, is_online: 0,
       last_seen: null, created_at: now, updated_at: now
     };
     if (exists?.account_status === "rejected") await db.collection("users").replaceOne({ id: exists.id }, doc);
     else await db.collection("users").insertOne(doc);
-    if (portrait) {
-      await db.collection("profile_images").updateOne({ user_id: userId },
-        { $set: { user_id: userId, content_type: portrait.mime_type, data_base64: portrait.bytes.toString("base64"), size: portrait.bytes.length, updated_at: now } },
-        { upsert: true });
-    }
     await db.collection("registration_otps").deleteOne({ email, verifiedAt: verification.verifiedAt });
     return res.status(201).json({ success: true, message: "Email verified. Registration submitted; please wait for administrator approval.", user: { id: doc.id, username, email, role: doc.role, account_status: doc.account_status } });
   } catch (error) {

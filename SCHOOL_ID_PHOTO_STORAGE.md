@@ -1,28 +1,9 @@
-# CAPSU Connect — School ID Photo Storage
+# School ID photo storage (current)
 
-Student registration now writes the actual front/back ID photo files on the backend instead of saving their base64 contents in MongoDB.
+CAPSU Connect stores new student ID photos **privately in MongoDB** as binary image bytes. Each side is saved as a separate document in the `school_id_images` collection with `user_id`, `side`, `image_data`, `content_type`, `size`, `url`, and timestamps. New profile/registration portraits are saved in `profile_images`.
 
-## Folder and filenames
+MongoDB also stores attachment metadata and protected API URLs under `users.registration_attachments`. Example: `/api/users/9/school-id/front`. The URL is **not** a MongoDB connection string and is only usable with an authenticated administrator session. A MongoDB URL or credentials must never be sent to the browser.
 
-For student ID `2026-00123`, files are written as:
+Older registrations may have saved images on Render's ephemeral filesystem. The administrator viewer will show a missing-image state if the old file has disappeared. An administrator can upload a replacement image through **Account Management > View attachments**. The file is then saved directly to MongoDB, without writing to `public/assets`.
 
-```text
-public/assets/2026-00123/F-2026-00123.jpg
-public/assets/2026-00123/B-2026-00123.jpg
-```
-
-The extension is selected from the validated image type (`jpg`, `png`, or `webp`). The user's MongoDB `school_id_photos` field stores each file's name, MIME type, relative path, and upload timestamp.
-
-## Validation
-
-- Front and back photos are both required for student registration.
-- JPEG, PNG, and WEBP are supported.
-- Each file is limited to 15 MB. The JSON body parser allows 45 MB to accommodate both images encoded as base64.
-- The server checks the image signature and sanitizes the student ID before using it as a folder/file name.
-- Registration frontend logs no longer print photo data URLs.
-
-## Deployment warning
-
-Render's ordinary service filesystem is ephemeral. Files written to `public/assets` can be lost when the service is redeployed, restarted, or moved. For persistent production storage, use a persistent disk or object storage (such as S3/Cloudinary) and update the save function accordingly.
-
-Also, `public/assets` is served by Express static middleware. School ID photos are sensitive personal information; files stored there may be publicly reachable by URL. For production, use private storage and an authenticated admin-only endpoint rather than publicly serving these images.
+See `CAPSU_MONGODB_REGISTRATION_PHOTOS_FIX.md` for the API routes, limits, testing, and deployment steps.

@@ -2,10 +2,9 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const crypto = require("crypto");
-const fs = require("fs/promises");
-const path = require("path");
 const { getDb, nextId, intId, withoutPassword, regexEscape } = require("../database/mongo");
 const { authenticateToken, requireAdmin } = require("../middleware/auth");
+const { decodeImageDataUrl, saveImageRecord, getAttachmentStatus, readAttachment } = require("../services/registration-images");
 const router = express.Router();
 const ALLOWED_ROLES = ["student", "faculty", "admin"];
 const ALLOWED_STATUSES = ["pending", "active", "rejected", "suspended", "archived"];
@@ -37,52 +36,78 @@ router.get("/", async (req, res) => {
   }
 });
 
-// Serve sensitive registration images only to authenticated administrators.
-router.get("/:id/school-id/:side", async (req, res) => {
+// Private image URLs are stable, but bytes are read from MongoDB at request time.
+// All routes here are protected by authenticateToken + requireAdmin above.
+async function sendProtectedImage(req, res, kind) {
   try {
     const id = intId(req.params.id);
-    const side = String(req.params.side || "").toLowerCase();
-    if (!id || !["front", "back"].includes(side)) return res.sendStatus(400);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid account ID." });
     const db = await getDb();
-    const account = await db.collection("users").findOne({ id }, { projection: { student_id: 1, school_id_photos: 1 } });
-    if (!account) return res.sendStatus(404);
-    const record = await db.collection("school_id_images").findOne({ user_id: id, side });
-    if (record?.image_data) {
-      const binary = record.image_data;
-      const bytes = Buffer.isBuffer(binary) ? binary : binary.value(true);
-      res.set({ "Cache-Control": "private, no-store", "Content-Type": record.content_type || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
-      return res.send(bytes);
-    }
-    // Read-only fallback for old registrations stored on local Render disk.
-    const photo = account.school_id_photos?.[side];
-    const filename = path.basename(String(photo?.file_name || ""));
-    const folder = String(account.student_id || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
-    if (!folder || !/^([FB])-[-_a-zA-Z0-9]+\.(jpg|png|webp)$/.test(filename)) return res.sendStatus(404);
-    const expectedPrefix = side === "front" ? "F-" : "B-";
-    if (!filename.startsWith(expectedPrefix)) return res.sendStatus(404);
-    const file = await fs.readFile(path.join(__dirname, "..", "public", "assets", folder, filename));
-    const mime = filename.endsWith("png") ? "image/png" : filename.endsWith("webp") ? "image/webp" : "image/jpeg";
-    res.set({ "Cache-Control": "private, no-store", "Content-Type": mime, "X-Content-Type-Options": "nosniff" });
-    return res.send(file);
+    const account = await db.collection("users").findOne({ id },
+      { projection: { student_id: 1, school_id_photos: 1, role: 1 } });
+    if (!account) return res.status(404).json({ success: false, message: "Account not found." });
+    const photo = await readAttachment(db, id, kind, account);
+    if (!photo) return res.status(404).json({ success: false, message: "Attachment not uploaded or unavailable." });
+    res.set({ "Cache-Control": "private, no-store", "Content-Type": photo.mime_type,
+      "Content-Disposition": "inline", "X-Content-Type-Options": "nosniff",
+      "Cross-Origin-Resource-Policy": "cross-origin" });
+    return res.send(photo.bytes);
   } catch (error) {
-    if (error.code === "ENOENT") return res.sendStatus(404);
-    console.error("SCHOOL ID REVIEW ERROR:", error);
-    return res.sendStatus(500);
+    console.error("ADMIN IMAGE READ ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load attachment." });
+  }
+}
+
+router.get("/:id/school-id/:side", (req, res) => {
+  const side = String(req.params.side || "").toLowerCase();
+  if (!["front", "back"].includes(side)) return res.sendStatus(400);
+  return sendProtectedImage(req, res, side);
+});
+router.get("/:id/registration-photo", (req, res) => sendProtectedImage(req, res, "portrait"));
+
+// Check which photos really exist before requesting them (prevents noisy 404s
+// for accounts created before private MongoDB image storage was introduced).
+router.get("/:id/attachments", async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid account ID." });
+    const db = await getDb();
+    const account = await db.collection("users").findOne({ id },
+      { projection: { id: 1, role: 1, student_id: 1, school_id_photos: 1 } });
+    if (!account) return res.status(404).json({ success: false, message: "Account not found." });
+    return res.json({ success: true, user_id: id, attachments: await getAttachmentStatus(db, id, account) });
+  } catch (error) {
+    console.error("ADMIN ATTACHMENT STATUS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to check attachments." });
   }
 });
 
-router.get("/:id/registration-photo", async (req, res) => {
+// Admin may restore a missing attachment from a copy supplied by the applicant.
+// Images are never placed in /public/assets; only the protected URL is saved.
+router.post("/:id/attachments/:kind", async (req, res) => {
   try {
     const id = intId(req.params.id);
-    if (!id) return res.sendStatus(400);
+    const kind = String(req.params.kind || "").toLowerCase();
+    if (!id || !["portrait", "front", "back"].includes(kind))
+      return res.status(400).json({ success: false, message: "Invalid account or attachment type." });
     const db = await getDb();
-    const account = await db.collection("users").findOne({ id }, { projection: { id: 1 } });
-    if (!account) return res.sendStatus(404);
-    const photo = await db.collection("profile_images").findOne({ user_id: id });
-    if (!photo?.data_base64) return res.sendStatus(404);
-    res.set({ "Cache-Control": "private, no-store", "Content-Type": photo.content_type || "image/jpeg", "X-Content-Type-Options": "nosniff" });
-    return res.send(Buffer.from(photo.data_base64, "base64"));
-  } catch (error) { console.error("ADMIN PROFILE PHOTO ERROR:", error); return res.sendStatus(500); }
+    const account = await db.collection("users").findOne({ id }, { projection: { id: 1, role: 1 } });
+    if (!account) return res.status(404).json({ success: false, message: "Account not found." });
+    if (kind !== "portrait" && account.role !== "student")
+      return res.status(400).json({ success: false, message: "School ID attachments are for student accounts." });
+    let decoded;
+    try { decoded = decodeImageDataUrl(req.body?.image, kind); }
+    catch (error) { return res.status(400).json({ success: false, message: error.message }); }
+    const attachment = await saveImageRecord(db, id, kind, decoded);
+    const $set = { [`registration_attachments.${kind}`]: attachment, updated_at: new Date() };
+    if (kind === "portrait") $set.avatar = `/assets/${id}/profile.jpg?v=${Date.now()}`;
+    else $set[`school_id_photos.${kind}`] = { protected: true, storage: "mongodb", url: attachment.url, uploaded_at: attachment.uploaded_at };
+    await db.collection("users").updateOne({ id }, { $set });
+    return res.json({ success: true, message: "Attachment securely saved in MongoDB.", attachment });
+  } catch (error) {
+    console.error("ADMIN ATTACHMENT UPLOAD ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to save attachment." });
+  }
 });
 
 router.get("/statistics", async (req, res) => {

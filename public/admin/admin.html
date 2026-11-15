@@ -2285,6 +2285,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     <img id="registrationPortraitImage" alt="Applicant registration profile portrait" hidden>
                 </a>
                 <p id="registrationPortraitMissing">No profile photo uploaded.</p>
+                <div class="registration-attachment-upload" id="portraitUploadControls">
+                    <label for="portraitUploadInput">Upload / replace profile photo (MongoDB)</label>
+                    <input type="file" id="portraitUploadInput" accept="image/jpeg,image/png,image/webp" aria-label="Choose portrait image" />
+                    <button type="button" class="btn light" id="portraitUploadButton" onclick="uploadRegistrationAttachment('portrait')">Save image</button>
+                </div>
                 <a id="registrationPortraitLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open full-size photo</a>
             </section>
             <section class="id-review-image-card">
@@ -2293,6 +2298,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     <img id="studentIdFrontImage" alt="Front of student's school ID" />
                 </a>
                 <p id="studentIdFrontMissing" hidden>Front photo not uploaded.</p>
+                <div class="registration-attachment-upload" id="frontUploadControls">
+                    <label for="frontUploadInput">Upload / replace front photo (MongoDB)</label>
+                    <input type="file" id="frontUploadInput" accept="image/jpeg,image/png,image/webp" aria-label="Choose front image" />
+                    <button type="button" class="btn light" id="frontUploadButton" onclick="uploadRegistrationAttachment('front')">Save image</button>
+                </div>
                 <a id="studentIdFrontLink" href="#" target="_blank" rel="noopener noreferrer">Open full-size image</a>
             </section>
             <section class="id-review-image-card">
@@ -2301,10 +2311,16 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     <img id="studentIdBackImage" alt="Back of student's school ID" />
                 </a>
                 <p id="studentIdBackMissing" hidden>Back photo not uploaded.</p>
+                <div class="registration-attachment-upload" id="backUploadControls">
+                    <label for="backUploadInput">Upload / replace back photo (MongoDB)</label>
+                    <input type="file" id="backUploadInput" accept="image/jpeg,image/png,image/webp" aria-label="Choose back image" />
+                    <button type="button" class="btn light" id="backUploadButton" onclick="uploadRegistrationAttachment('back')">Save image</button>
+                </div>
                 <a id="studentIdBackLink" href="#" target="_blank" rel="noopener noreferrer">Open full-size image</a>
             </section>
         </div>
         <div class="id-review-footer">
+            <p id="attachmentReviewStatus" role="status" aria-live="polite">Photos are stored privately in MongoDB.</p>
             <button type="button" class="btn light" onclick="closeStudentIdReview()">Close</button>
         </div>
     </div>
@@ -5179,6 +5195,26 @@ document.addEventListener(
 
 
     <script src="/js/unread-notifications.js" defer></script>
+<style>
+/* Registration attachment viewer: light-only design, consistent with admin portal. */
+.id-review-overlay{background:rgba(21,48,77,.5)!important;z-index:9999!important}
+.id-review-dialog{background:#f5fbff!important;color:#213e58!important;border:1px solid #bcd7eb!important;box-shadow:0 24px 70px rgba(28,65,102,.28)!important}
+.id-review-header{border-bottom:1px solid #c9dfef!important}
+.id-review-header h2,.id-review-image-card h3{color:#203d59!important}
+.id-review-header p,.id-review-image-card p{color:#55718a!important}
+.id-review-images{grid-template-columns:repeat(3,minmax(0,1fr))!important}
+.id-review-image-card{background:#fff!important;color:#23415c!important;border:1px solid #c8dfef!important}
+.id-review-image-card img{background:#edf5fa!important}
+.id-review-image-card a{color:#116ba9!important}
+.id-review-footer{border-top:1px solid #c9dfef!important;align-items:center;gap:15px;flex-wrap:wrap}
+#attachmentReviewStatus{flex:1;color:#426582!important;font-size:13px}
+.registration-attachment-upload{margin-top:12px;padding-top:10px;border-top:1px solid #d4e4f0;display:flex;flex-direction:column;gap:8px}
+.registration-attachment-upload label{font-size:12px;font-weight:700;color:#294c69!important}
+.registration-attachment-upload input[type=file]{font-size:12px;max-width:100%;color:#294c69!important}
+.registration-attachment-upload button{align-self:flex-start}
+@media(max-width:850px){.id-review-images{grid-template-columns:repeat(2,minmax(0,1fr))!important}}
+@media(max-width:620px){.id-review-images{grid-template-columns:minmax(0,1fr)!important}}
+</style>
 </body>
 
 </html>

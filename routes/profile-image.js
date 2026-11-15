@@ -1,5 +1,6 @@
 "use strict";
 const { getDb } = require("../database/mongo");
+const { saveImageRecord } = require("../services/registration-images");
 
 async function saveProfileImage(req, res, allowedRoles) {
   try {
@@ -29,16 +30,11 @@ async function saveProfileImage(req, res, allowedRoles) {
       return res.status(404).json({ success: false, message: "Account not found." });
     }
 
-    // Stored in MongoDB so it survives Render restarts/redeploys.
-    await db.collection("profile_images").updateOne(
-      { user_id: id },
-      { $set: { user_id: id, content_type: "image/jpeg", data_base64: match[1], size: buffer.length, updated_at: new Date() } },
-      { upsert: true }
-    );
-
-    // ?v= makes browsers fetch the new photo instead of a cached old one.
+    // Save binary image bytes in MongoDB, not base64 in the user document.
+    const attachment = await saveImageRecord(db, id, "portrait", { bytes: buffer, mime_type: "image/jpeg" });
     const avatar = `/assets/${id}/profile.jpg?v=${Date.now()}`;
-    await db.collection("users").updateOne({ id }, { $set: { avatar, updated_at: new Date() } });
+    await db.collection("users").updateOne({ id },
+      { $set: { avatar, "registration_attachments.portrait": attachment, updated_at: new Date() } });
     return res.json({ success: true, message: "Profile photo updated successfully.", avatar, user: { ...user, avatar } });
   } catch (error) {
     console.error("PROFILE IMAGE UPLOAD ERROR:", error);

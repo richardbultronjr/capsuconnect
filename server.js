@@ -243,6 +243,7 @@ app.get("/assets/:id/profile.jpg", async (req, res, next) => {
                 projection: {
                     _id: 0,
                     data_base64: 1,
+                    image_data: 1,
                     content_type: 1
                 }
             }
@@ -252,9 +253,9 @@ app.get("/assets/:id/profile.jpg", async (req, res, next) => {
         // authenticated administrator review endpoint.
         const account = await db.collection("users").findOne({ id }, { projection: { account_status: 1 } });
         if (!account || String(account.account_status) !== "active") return next();
-        if (!doc?.data_base64) {
-            return next();
-        }
+        const { imageBytes } = require("./services/registration-images");
+        const bytes = imageBytes(doc);
+        if (!bytes?.length) return next();
 
         res.set({
             "Content-Type": doc.content_type || "image/jpeg",
@@ -262,9 +263,7 @@ app.get("/assets/:id/profile.jpg", async (req, res, next) => {
             "Cross-Origin-Resource-Policy": "cross-origin"
         });
 
-        return res.send(
-            Buffer.from(doc.data_base64, "base64")
-        );
+        return res.send(bytes);
 
     } catch (error) {
         console.error("PROFILE IMAGE ERROR:", error.message);
