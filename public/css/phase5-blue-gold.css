@@ -84,7 +84,7 @@ body :is(input, select, textarea) {
 body :is(input::placeholder, textarea::placeholder) { color: #a6bddb !important; }
 body select option { color: #081c3c; background: #f1f6fc; }
 body :is(.active, .nav-item.active, [aria-current="page"]) {
-  background: rgba(223, 175, 72, .19) !important;
+  background: rgba(223, 175, 72, 0) !important;
   border-color: rgba(238, 197, 102, 0) !important;
 }
 body table th { color: #fff !important; background: rgba(37, 93, 163, .6) !important; }
