@@ -179,6 +179,7 @@ const io = new Server(server, {
 // Only ONE initialization for each socket system.
 // =========================================================
 
+app.set("io", io);
 initializeMeetingSocket(io);
 initializeChatSocket(io);
 
@@ -424,6 +425,9 @@ server.listen(PORT, HOST, () => {
         .ensureIndexes()
         .then(() => {
             console.log("CAPSU Connect: MongoDB indexes ready");
+            const { getDb } = require("./database/mongo");
+            const { startMeetingLifecycle } = require("./services/meeting-lifecycle");
+            return getDb().then(db => startMeetingLifecycle(db, io));
         })
         .catch(error => {
             console.error(

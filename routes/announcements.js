@@ -142,6 +142,8 @@ router.post("/", async (req, res) => {
       const recipients = [];
       for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, doc)) recipients.push(user);
       delivery = await sendAnnouncementNotifications(recipients, doc);
+      const io = req.app.get("io");
+      if (io) for (const recipient of recipients) io.to(`user:${Number(recipient.id)}`).emit("notification:changed", { type: "announcement", announcementId: doc.id });
       for (const recipient of recipients) {
         const role = String(recipient.role || "student").toLowerCase();
         const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
@@ -199,6 +201,8 @@ router.put("/:id", async (req, res) => {
       const recipients = [];
       for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, updated)) recipients.push(user);
       delivery = await sendAnnouncementNotifications(recipients, updated);
+      const io = req.app.get("io");
+      if (io) for (const recipient of recipients) io.to(`user:${Number(recipient.id)}`).emit("notification:changed", { type: "announcement", announcementId: updated.id });
       for (const recipient of recipients) {
         const role = String(recipient.role || "student").toLowerCase();
         const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";

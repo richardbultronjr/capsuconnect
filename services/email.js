@@ -129,6 +129,7 @@ function meetingEmailContent(meeting, eventType, userName = "there") {
     approved: { subject: `Meeting approved: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting approved", lead: `Hi ${escapeHtml(userName)}, the meeting you are invited to has been approved.` },
     updated: { subject: `Meeting updated: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting details updated", lead: `Hi ${escapeHtml(userName)}, the details of a meeting you are invited to have changed. Please review the updated schedule.` },
     cancelled: { subject: `Meeting cancelled: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting cancelled", lead: `Hi ${escapeHtml(userName)}, the meeting below has been cancelled. You do not need to join it.` },
+    endingSoon: { subject: `Meeting ending in five minutes: ${meeting.title || "CAPSU Connect meeting"}`, heading: "Meeting ending in five minutes", lead: `Hi ${escapeHtml(userName)}, your meeting is scheduled to end in five minutes. Please extend it if more time is needed.` },
     reminder: { subject: `Reminder: ${meeting.title || "CAPSU Connect meeting"} is coming up`, heading: "Meeting reminder", lead: `Hi ${escapeHtml(userName)}, this is a reminder that your CAPSU Connect meeting starts in about one hour.` }
   };
   const message = messages[eventType] || messages.scheduled;

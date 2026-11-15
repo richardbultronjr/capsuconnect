@@ -98,6 +98,10 @@ async function selectConversation(conversationId, name) {
   messageList.innerHTML = `<div class="empty-chat"><p>Loading messages…</p></div>`;
   socket.emit("join-conversation", conversationId);
   await loadMessages(conversationId);
+  try {
+    await api(`/conversations/${conversationId}/read`, { method: "PUT" });
+    if (window.CAPSURefreshUnreadCounts) window.CAPSURefreshUnreadCounts();
+  } catch (error) { console.debug("Unable to sync unread message count:", error); }
   renderConversations();
 }
 async function loadMessages(conversationId) {

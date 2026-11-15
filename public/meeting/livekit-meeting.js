@@ -20,6 +20,8 @@
   const remoteElements = new Map();
   let pinnedScreenShare = null;
   let localScreenShareTrack = null;
+  const MAX_GALLERY_TILES = 10;
+  let galleryOverflowTile = null;
 
   function getToken() {
     return String(
@@ -117,7 +119,8 @@
     const grid = $("videoGrid");
     if (!grid) return;
     const tiles = [...grid.querySelectorAll(".video-container, .remote-video-container")];
-    const count = Math.max(1, tiles.length);
+    const visibleTiles = applyGalleryLimit(grid, tiles);
+    const count = Math.max(1, visibleTiles.length + (galleryOverflowTile && !galleryOverflowTile.hidden ? 1 : 0));
     grid.classList.remove("layout-three");
     if (pinnedScreenShare) {
       grid.classList.add("screen-share-active");
@@ -135,11 +138,49 @@
     grid.style.gridTemplateColumns = `repeat(${columns}, minmax(0, 1fr))`;
     grid.style.gridTemplateRows = `repeat(${rows}, minmax(0, 1fr))`;
     if (count === 3) grid.classList.add("layout-three");
-    tiles.forEach(tile => {
+    visibleTiles.forEach(tile => {
       tile.style.gridColumn = "";
       tile.style.gridRow = "";
     });
-    if (count === 3 && tiles[0]) tiles[0].style.gridRow = "span 2";
+    if (count === 3 && visibleTiles[0]) visibleTiles[0].style.gridRow = "span 2";
+  }
+
+  // Show at most ten participant tiles. Speaking participants are prioritized,
+  // followed by participants with camera and microphone enabled.
+  function applyGalleryLimit(grid, tiles) {
+    const active = new Set((room?.activeSpeakers || []).map(p => p?.identity).filter(Boolean));
+    const localId = room?.localParticipant?.identity;
+    const score = (tile) => {
+      const local = tile.id === "localVideoContainer";
+      const participant = local ? room?.localParticipant : room?.remoteParticipants?.get(tile.dataset.participant);
+      if (!participant) return 0;
+      const speaking = active.has(participant.identity) ? 100 : 0;
+      const publications = [...(participant.trackPublications?.values?.() || [])];
+      const camera = publications.some(pub => pub.source === LivekitClient.Track.Source.Camera && !pub.isMuted);
+      const microphone = publications.some(pub => pub.source === LivekitClient.Track.Source.Microphone && !pub.isMuted);
+      return speaking + (camera ? 20 : 0) + (microphone ? 10 : 0) + (local && participant.identity === localId ? 1 : 0);
+    };
+    const ordered = [...tiles].sort((a, b) => score(b) - score(a));
+    const visible = ordered.slice(0, MAX_GALLERY_TILES);
+    const hiddenCount = Math.max(0, ordered.length - visible.length);
+    const visibleSet = new Set(visible);
+    ordered.forEach(tile => { tile.hidden = !visibleSet.has(tile); });
+    // DOM order controls CSS grid order, so move the prioritized tiles to the front.
+    visible.forEach(tile => grid.appendChild(tile));
+    if (hiddenCount) {
+      if (!galleryOverflowTile) {
+        galleryOverflowTile = document.createElement("div");
+        galleryOverflowTile.className = "gallery-overflow-tile";
+        galleryOverflowTile.setAttribute("role", "status");
+      }
+      galleryOverflowTile.textContent = `+${hiddenCount} more`;
+      galleryOverflowTile.hidden = false;
+      grid.appendChild(galleryOverflowTile);
+    } else if (galleryOverflowTile) {
+      galleryOverflowTile.hidden = true;
+      galleryOverflowTile.remove();
+    }
+    return visible;
   }
 
   function showPinnedScreenShare(track, participant, isLocal = false) {
@@ -469,7 +510,11 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       }
     } catch (error) {
       console.warn("LiveKit screen share error:", error);
-      alert("Screen sharing was blocked or is not supported in this browser.");
+      const mobile = /Android|iPhone|iPad|iPod/i.test(navigator.userAgent);
+      const message = mobile
+        ? "This device or browser does not currently support screen sharing in CAPSU Connect. Try an updated browser on a supported device."
+        : "Screen sharing was blocked or is not supported in this browser. Check browser permissions and try again.";
+      alert(message);
     }
     updateControls();
   }
@@ -663,6 +708,7 @@ function applyAvatarPhoto(avatar, participant, local = false) {
     remoteElements.forEach((tile, identity) => {
       tile.classList.toggle("participant-speaking", activeIds.has(identity));
     });
+    updateVideoGridLayout();
   }
   function onRoomData(payload, participant, kind, topic) {
     try {

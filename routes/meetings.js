@@ -91,6 +91,36 @@ const parseDate = (value) => {
   return Number.isNaN(d.getTime()) ? null : d;
 };
 async function findMeeting(db, id) { return db.collection("meetings").findOne({ id: intId(id) }, { projection: { _id: 0 } }); }
+
+// Enforce meeting windows on the server, not only through disabled UI buttons.
+function meetingWindowState(meeting, now = new Date()) {
+  const start = parseDate(meeting?.start_time || meeting?.scheduled_at);
+  const end = parseDate(meeting?.end_time);
+  if (["cancelled", "completed"].includes(clean(meeting?.status).toLowerCase())) {
+    return { allowed: false, code: "MEETING_ENDED", message: "This meeting has ended or was cancelled." };
+  }
+  if (clean(meeting?.status).toLowerCase() === "pending") {
+    return { allowed: false, code: "MEETING_NOT_APPROVED", message: "This meeting is waiting for administrator approval." };
+  }
+  if (start && now < start) {
+    return { allowed: false, code: "MEETING_NOT_STARTED", message: `This meeting opens at ${start.toLocaleString()}.`, starts_at: start };
+  }
+  if (end && now >= end) {
+    return { allowed: false, code: "MEETING_TIME_EXPIRED", message: "The scheduled meeting time has ended." };
+  }
+  return { allowed: true, starts_at: start, ends_at: end };
+}
+
+async function enforceMeetingWindow(db, meeting) {
+  const state = meetingWindowState(meeting);
+  if (state.code === "MEETING_TIME_EXPIRED") {
+    await db.collection("meetings").updateOne(
+      { id: Number(meeting.id), status: { $nin: ["completed", "cancelled"] } },
+      { $set: { status: "completed", completed_at: new Date(), updated_at: new Date() } }
+    );
+  }
+  return state;
+}
 async function isInvited(db, meeting, userId) {
   if (Number(meeting.host_id) === Number(userId)) return true;
   return Boolean(await db.collection("meeting_participants").findOne({ meeting_id: Number(meeting.id), user_id: Number(userId) }));
@@ -351,7 +381,8 @@ router.get("/room/:roomId", requireAuth, async (req, res) => {
     const meeting = await db.collection("meetings").findOne({ room_id: { $regex: `^${regexEscape(roomId)}$`, $options: "i" } }, { projection: { _id: 0 } });
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting room not found." });
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
-    if (["cancelled", "completed"].includes(meeting.status)) return res.status(403).json({ success: false, message: "This meeting is no longer available." });
+    const windowState = await enforceMeetingWindow(db, meeting);
+    if (!windowState.allowed) return res.status(403).json({ success: false, code: windowState.code, message: windowState.message, starts_at: windowState.starts_at || null, ends_at: windowState.ends_at || null });
     console.log("[MEETING API] room lookup successful", { meetingId: meeting.id, userId: req.user.id });
     return res.json({ success: true, meeting: await enrichMeeting(db, meeting) });
   } catch (error) {
@@ -368,9 +399,8 @@ router.post("/:id/attendance", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
-    if (["cancelled", "completed"].includes(String(meeting.status || "").toLowerCase())) {
-      return res.status(403).json({ success: false, message: "This meeting is no longer available." });
-    }
+    const windowState = await enforceMeetingWindow(db, meeting);
+    if (!windowState.allowed) return res.status(403).json({ success: false, code: windowState.code, message: windowState.message });
 
     const userId = Number(req.user.id);
     const host = Number(meeting.host_id) === userId;
@@ -427,9 +457,8 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) {
       return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
     }
-    if (["cancelled", "completed"].includes(String(meeting.status || "").toLowerCase())) {
-      return res.status(403).json({ success: false, message: "This meeting is no longer available." });
-    }
+    const windowState = await enforceMeetingWindow(db, meeting);
+    if (!windowState.allowed) return res.status(403).json({ success: false, code: windowState.code, message: windowState.message, starts_at: windowState.starts_at || null, ends_at: windowState.ends_at || null });
 
     const user = await db.collection("users").findOne(
       { id: Number(req.user.id) },
@@ -448,7 +477,9 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       metadata: JSON.stringify({
         id: Number(user.id),
         profile_image: user.profile_image || user.profileImage || `/assets/${encodeURIComponent(String(user.id))}/profile.jpg`,
-        role: user.role || ""
+        role: user.role || "",
+        can_pin_screen_share: ["admin", "faculty"].includes(clean(user.role).toLowerCase()),
+        can_stop_student_screen_share: ["admin", "faculty"].includes(clean(user.role).toLowerCase())
       }),
       ttl: "1h"
     });
@@ -477,6 +508,47 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
   }
 });
 
+// Faculty/admin can stop a student's published LiveKit screen-share track.
+// This is enforced by the server; client-side hiding of controls is not security.
+router.post("/:id/screen-share/stop", requireAuth, async (req, res) => {
+  try {
+    const actorRole = clean(req.user.role).toLowerCase();
+    if (!["admin", "faculty"].includes(actorRole)) {
+      return res.status(403).json({ success: false, message: "Only faculty or administrators can stop a student's screen share." });
+    }
+    const id = intId(req.params.id);
+    const participantIdentity = clean(req.body?.participantIdentity);
+    const trackSid = clean(req.body?.trackSid);
+    if (!id || !/^capsu-user-\d+$/.test(participantIdentity) || !trackSid || trackSid.length > 128) {
+      return res.status(400).json({ success: false, message: "A valid meeting, participant identity, and screen-share track ID are required." });
+    }
+    const db = await getDb();
+    const meeting = await findMeeting(db, id);
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) {
+      return res.status(403).json({ success: false, message: "Only the meeting host or an administrator can moderate this meeting." });
+    }
+    const targetId = Number(participantIdentity.replace("capsu-user-", ""));
+    const target = await db.collection("users").findOne({ id: targetId }, { projection: { role: 1, _id: 0 } });
+    if (!target || clean(target.role).toLowerCase() !== "student") {
+      return res.status(403).json({ success: false, message: "Moderators may only stop screen sharing for student participants." });
+    }
+    const livekitUrl = clean(process.env.LIVEKIT_URL);
+    const apiKey = clean(process.env.LIVEKIT_API_KEY);
+    const apiSecret = clean(process.env.LIVEKIT_API_SECRET);
+    if (!livekitUrl || !apiKey || !apiSecret) return res.status(503).json({ success: false, message: "LiveKit server credentials are not configured." });
+    const { RoomServiceClient } = require("livekit-server-sdk");
+    const service = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
+    const roomName = `capsu-meeting-${Number(meeting.id)}-${clean(meeting.room_id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    await service.removePublishedTrack(roomName, participantIdentity, trackSid);
+    console.info("[MEETING MODERATION] Student screen share stopped", { meetingId: id, actorId: req.user.id, targetId, trackSid });
+    return res.json({ success: true, message: "Student screen sharing has been stopped." });
+  } catch (error) {
+    console.error("STOP STUDENT SCREEN SHARE ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to stop this screen share. Confirm the participant is still sharing and LiveKit is reachable." });
+  }
+});
+
 router.post("/:id/start", requireAuth, async (req, res) => {
   try {
     const id = intId(req.params.id);
@@ -491,6 +563,32 @@ router.post("/:id/start", requireAuth, async (req, res) => {
   } catch (error) {
     console.error("START MEETING ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to start meeting." });
+  }
+});
+
+// Host/admin may extend an active meeting. The new end time is persisted so
+// subsequent token requests and all clients use the same authoritative window.
+router.post("/:id/extend", requireAuth, async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid meeting ID." });
+    const db = await getDb();
+    const meeting = await findMeeting(db, id);
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "Only the host or administrator can extend this meeting." });
+    if (!["ongoing", "approved"].includes(clean(meeting.status).toLowerCase())) return res.status(409).json({ success: false, message: "Only an active or approved meeting can be extended." });
+    const minutes = Number(req.body?.minutes ?? 15);
+    if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) return res.status(400).json({ success: false, message: "Extension must be between 5 and 120 minutes." });
+    const currentEnd = parseDate(meeting.end_time);
+    if (!currentEnd) return res.status(409).json({ success: false, message: "This meeting has no valid scheduled end time." });
+    const newEnd = new Date(Math.max(currentEnd.getTime(), Date.now()) + minutes * 60000);
+    await db.collection("meetings").updateOne({ id }, { $set: { end_time: newEnd, extended_at: new Date(), updated_at: new Date() }, $unset: { ending_warning_sent_at: "", ending_warning_delivery_error: "" }, $inc: { extension_count: 1 } });
+    const updated = await findMeeting(db, id);
+    await notifyMeetingParticipants(db, updated, "updated");
+    return res.json({ success: true, message: `Meeting extended by ${minutes} minutes.`, meeting: await enrichMeeting(db, updated), ends_at: newEnd });
+  } catch (error) {
+    console.error("EXTEND MEETING ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to extend meeting." });
   }
 });
 

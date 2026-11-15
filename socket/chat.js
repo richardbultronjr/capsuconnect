@@ -21,6 +21,8 @@ function initializeChatSocket(io) {
   });
 
   io.on("connection", socket => {
+    const connectedUserId = Number(socket.data.chatUser.id);
+    socket.join(`user:${connectedUserId}`);
     socket.on("join-conversation", async conversationIdValue => {
       try {
         const conversationId = intId(conversationIdValue);
@@ -53,6 +55,11 @@ function initializeChatSocket(io) {
         await db.collection("messages").insertOne(doc);
         await db.collection("conversations").updateOne({ id: conversationId }, { $set: { updated_at: doc.created_at } });
         io.to(`conversation:${conversationId}`).emit("new-message", { ...doc, conversationId, username: socket.data.chatUser.username, first_name: socket.data.chatUser.first_name, last_name: socket.data.chatUser.last_name, role: socket.data.chatUser.role });
+        const members = await db.collection("conversation_participants").find({ conversation_id: conversationId }, { projection: { user_id: 1, _id: 0 } }).toArray();
+        for (const member of members) {
+          const recipientId = Number(member.user_id);
+          if (recipientId && recipientId !== senderId) io.to(`user:${recipientId}`).emit("notification:changed", { type: "message", conversationId, messageId: doc.id });
+        }
       } catch (error) {
         console.error("CHAT SEND ERROR:", error);
         socket.emit("chat:error", { message: "Unable to send message." });
