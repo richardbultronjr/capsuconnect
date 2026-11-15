@@ -12,7 +12,11 @@ function initializeChatSocket(io) {
       if (!id) return next(new Error("Invalid token."));
       const db = await getDb();
       const user = await db.collection("users").findOne({ id, account_status: "active" }, { projection: { _id: 0, password: 0 } });
-      if (!user) return next(new Error("Active user account required."));
+      if (!user || decoded.purpose === "password_change" || user.must_change_password ||
+          Number(decoded.auth_version || 0) !== Number(user.auth_version || 0) ||
+          String(decoded.role).toLowerCase() !== String(user.role).toLowerCase()) {
+        return next(new Error("Active account and current sign-in required."));
+      }
       socket.data.chatUser = withoutPassword(user);
       return next();
     } catch (error) {

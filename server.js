@@ -213,7 +213,7 @@ app.use(cors(corsOptions));
 app.options(/.*/, cors(corsOptions));
 
 app.use(express.json({
-    limit: "45mb"
+    limit: "55mb"
 }));
 
 app.use(express.urlencoded({
@@ -247,6 +247,10 @@ app.get("/assets/:id/profile.jpg", async (req, res, next) => {
             }
         );
 
+        // Pending registration photos should only be fetched through the
+        // authenticated administrator review endpoint.
+        const account = await db.collection("users").findOne({ id }, { projection: { account_status: 1 } });
+        if (!account || String(account.account_status) !== "active") return next();
         if (!doc?.data_base64) {
             return next();
         }
@@ -265,6 +269,14 @@ app.get("/assets/:id/profile.jpg", async (req, res, next) => {
         console.error("PROFILE IMAGE ERROR:", error.message);
         return next();
     }
+});
+
+// Never serve old school-ID files directly through express.static.
+// Administrators can access legacy files through /api/users/:id/school-id/:side.
+app.use("/assets/:folder/:filename", (req, res, next) => {
+    // Express has already decoded route parameters, including encoded dashes.
+    if (/^[FB]-[^/]+\.(?:jpg|png|webp)$/i.test(String(req.params.filename || ""))) return res.sendStatus(404);
+    return next();
 });
 
 // =========================================================

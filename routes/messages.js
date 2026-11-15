@@ -3,13 +3,19 @@ const express = require("express");
 const jwt = require("jsonwebtoken");
 const { getDb, nextId, intId, userDisplayName, withoutPassword } = require("../database/mongo");
 const router = express.Router();
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
   try {
     const header = req.headers.authorization || "";
     if (!header.startsWith("Bearer ") || !process.env.JWT_SECRET) return res.status(401).json({ success: false, message: "Authentication token required." });
     req.user = jwt.verify(header.slice(7).trim(), process.env.JWT_SECRET);
     req.user.id = intId(req.user.id || req.user.userId);
-    if (!req.user.id) return res.status(401).json({ success: false, message: "Invalid token." });
+    if (!req.user.id || req.user.purpose === "password_change") return res.status(401).json({ success: false, message: "Sign in with your account password to continue." });
+    const db = await getDb();
+    const user = await db.collection("users").findOne({ id: req.user.id }, { projection: { role: 1, account_status: 1, auth_version: 1, must_change_password: 1 } });
+    if (!user || String(user.account_status || "active") !== "active" || user.must_change_password ||
+        Number(req.user.auth_version || 0) !== Number(user.auth_version || 0) || String(req.user.role || "").toLowerCase() !== String(user.role || "").toLowerCase()) {
+      return res.status(401).json({ success: false, message: "Session invalidated. Sign in again." });
+    }
     return next();
   } catch { return res.status(401).json({ success: false, message: "Invalid or expired token." }); }
 }

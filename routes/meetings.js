@@ -8,7 +8,7 @@ const { sendPushToUser } = require("../services/push-notifications");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 
-function requireAuth(req, res, next) {
+async function requireAuth(req, res, next) {
     const isMeetingRequest =
         req.originalUrl.includes("/api/meetings");
 
@@ -50,6 +50,13 @@ function requireAuth(req, res, next) {
 
         req.user.id = intId(req.user.id || req.user.userId);
         req.user.role = clean(req.user.role).toLowerCase();
+        if (req.user.purpose === "password_change") return res.status(403).json({ success: false, message: "Change your temporary password before joining meetings." });
+        const db = await getDb();
+        const user = await db.collection("users").findOne({ id: req.user.id }, { projection: { role: 1, account_status: 1, auth_version: 1, must_change_password: 1 } });
+        if (!user || String(user.account_status || "active") !== "active" || Boolean(user.must_change_password) ||
+            Number(user.auth_version || 0) !== Number(req.user.auth_version || 0) || clean(user.role).toLowerCase() !== req.user.role) {
+            return res.status(401).json({ success: false, message: "Account or session changed. Sign in again." });
+        }
 
         if (isMeetingRequest) {
             console.info("[MEETING AUTH] Authentication successful", {

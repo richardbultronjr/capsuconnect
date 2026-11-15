@@ -22,6 +22,7 @@
 
 <link rel="stylesheet" href="/css/crm-frosted.css">
 <link rel="stylesheet" href="/css/ui-repair.css">
+<link rel="stylesheet" href="/css/phase5-blue-gold.css">
 </head>
 
 <body>
@@ -601,6 +602,14 @@
 <div class="form-group"><label for="facultyDepartment">Department <span class="required">*</span></label><input id="facultyDepartment" type="text" placeholder="Enter your department"></div>
 </div>
 
+<!-- OPTIONAL REGISTRATION PROFILE PHOTO (NOT SCHOOL-ID VERIFICATION) -->
+                <div class="form-group capsu-registration-avatar">
+                    <label for="registrationPortrait">Profile photo <span class="subtitle">(optional, shown on your profile after approval)</span></label>
+                    <input id="registrationPortrait" name="avatar_image" type="file" accept="image/jpeg,image/png,image/webp">
+                    <img id="registrationPortraitPreview" alt="Selected profile photo preview" hidden>
+                    <small class="subtitle">JPG, PNG or WEBP, maximum 5 MB. School ID photos are separate and visible only to administrators.</small>
+                </div>
+
 <!-- PASSWORD -->
 
                 <div class="form-group">
@@ -708,6 +717,7 @@
 
 <script src="/register.js"></script>
 
+<script src="/js/meeting-return.js" defer></script>
 </body>
 
 </html>

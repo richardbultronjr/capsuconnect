@@ -1038,6 +1038,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/css/ui-repair.css">
 <link rel="stylesheet" href="/css/topbar-unified.css">
 <script src="/js/topbar-unified.js" data-portal="Administrator"></script>
+<link rel="stylesheet" href="/css/phase5-blue-gold.css">
 </head>
 
 
@@ -2241,7 +2242,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         <th>Email</th>
                         <th>Role</th>
                         <th>Department</th>
-                        <th>Student ID Photos</th>
+                        <th>Registration Photos</th>
                         <th>Registered</th>
                         <th>Actions</th>
 
@@ -2275,6 +2276,14 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             <button type="button" class="btn light" onclick="closeStudentIdReview()" aria-label="Close ID review">✕</button>
         </div>
         <div class="id-review-images">
+            <section class="id-review-image-card">
+                <h3>Registration profile photo</h3>
+                <a id="registrationPortraitOpen" href="#" target="_blank" rel="noopener noreferrer">
+                    <img id="registrationPortraitImage" alt="Applicant registration profile portrait" hidden>
+                </a>
+                <p id="registrationPortraitMissing">No profile photo uploaded.</p>
+                <a id="registrationPortraitLink" href="#" target="_blank" rel="noopener noreferrer" hidden>Open full-size photo</a>
+            </section>
             <section class="id-review-image-card">
                 <h3>Front of school ID</h3>
                 <a id="studentIdFrontOpen" href="#" target="_blank" rel="noopener noreferrer">

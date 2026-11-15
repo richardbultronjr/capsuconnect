@@ -1006,6 +1006,26 @@ async function handleRegistration(
 
     };
 
+    // An optional profile photo is stored separately from private ID documents.
+    const portraitFile = document.getElementById("registrationPortrait")?.files?.[0];
+    if (portraitFile) {
+        if (!["image/jpeg", "image/png", "image/webp"].includes(portraitFile.type) || portraitFile.size > 5 * 1024 * 1024) {
+            showMessage("registrationError", "Profile photo must be JPG, PNG or WEBP and no larger than 5 MB.");
+            return;
+        }
+        try {
+            payload.avatar_image = await new Promise((resolve, reject) => {
+                const reader = new FileReader();
+                reader.onload = () => resolve({ data: reader.result, mime_type: portraitFile.type });
+                reader.onerror = () => reject(new Error("Unable to read profile photo."));
+                reader.readAsDataURL(portraitFile);
+            });
+        } catch (error) {
+            showMessage("registrationError", error.message || "Unable to load profile photo.");
+            return;
+        }
+    }
+
 
     // Never log registration payloads: school ID photos are base64 data URLs.
     console.log("Submitting registration", {
@@ -1066,8 +1086,10 @@ async function handleRegistration(
         -------------------------------------------------
         */
 
-        window.location.href =
-            "/pending.html";
+        const redirect = new URLSearchParams(window.location.search).get("redirect") || "";
+        window.location.href = "/pending.html" +
+            (/^\/meeting\/[A-Za-z0-9_-]{1,128}(?:\?[^#]*)?$/.test(redirect)
+                ? `?redirect=${encodeURIComponent(redirect)}` : "");
 
 
     } catch (error) {
@@ -1711,6 +1733,15 @@ function clearMessage(
 document.addEventListener("DOMContentLoaded", () => {
     setupSchoolIdPreview("schoolIdFront", "schoolIdFrontName", "schoolIdFrontPreview");
     setupSchoolIdPreview("schoolIdBack", "schoolIdBackName", "schoolIdBackPreview");
+    document.getElementById("registrationPortrait")?.addEventListener("change", event => {
+        const image = document.getElementById("registrationPortraitPreview");
+        const file = event.target.files?.[0];
+        if (!image) return;
+        if (image.dataset.objectUrl) URL.revokeObjectURL(image.dataset.objectUrl);
+        image.hidden = !file;
+        if (file) { const url = URL.createObjectURL(file); image.src = url; image.dataset.objectUrl = url; }
+        else { image.removeAttribute("src"); image.dataset.objectUrl = ""; }
+    });
 });
 
 document.addEventListener("DOMContentLoaded", () => {

@@ -193,7 +193,7 @@ function initializeMeetingSocket(
 
             socket.on(
                 "authenticate",
-                payload => {
+                async payload => {
 
                     try {
 
@@ -240,6 +240,15 @@ function initializeMeetingSocket(
                             );
 
 
+                        const { getDb } = require("../database/mongo");
+                        const db = await getDb();
+                        const account = await db.collection("users").findOne({ id: Number(user.id || user.userId), account_status: "active" },
+                            { projection: { role: 1, auth_version: 1, must_change_password: 1 } });
+                        if (!account || user.purpose === "password_change" || account.must_change_password ||
+                            Number(user.auth_version || 0) !== Number(account.auth_version || 0) ||
+                            String(user.role).toLowerCase() !== String(account.role).toLowerCase()) {
+                            throw new Error("Your authentication session must be renewed.");
+                        }
                         socket.user =
                             user;
 

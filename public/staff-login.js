@@ -485,6 +485,7 @@ async function handleStaffLogin(
         |--------------------------------------------------------------------------
         */
 
+        if (window.CAPSUHandleTemporaryLogin?.(data)) return;
         localStorage.setItem(
             "capsuToken",
             token

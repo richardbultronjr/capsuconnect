@@ -1,0 +1,166 @@
+/* CAPSU Connect Phase 5: shared academic navy / royal blue / gold / white design.
+   Visual-only overrides, deliberately avoid changing application layout/behavior. */
+:root {
+  --capsu-navy: #071d42;
+  --capsu-blue: #124b90;
+  --capsu-royal: #1f69b0;
+  --capsu-gold: #f1ca6b;
+  --capsu-gold-dark: #b9892e;
+  --capsu-white: #ffffff;
+  --capsu-soft: #eaf3ff;
+  --capsu-muted: #bed0e8;
+  --capsu-line: rgba(167, 201, 245, .28);
+  --capsu-shadow: 0 18px 54px rgba(1, 13, 38, .28);
+  color-scheme: dark;
+}
+html, body { min-height: 100%; }
+html { background: #071d42 !important; }
+body {
+  color: #f7faff !important;
+  background: #071d42 !important;
+  font-family: Inter, "Segoe UI", Arial, sans-serif;
+}
+body::before {
+  background:
+    radial-gradient(ellipse at 9% 12%, rgba(48, 119, 209, .42), transparent 38%),
+    radial-gradient(ellipse at 95% 30%, rgba(204, 167, 68, .14), transparent 32%),
+    linear-gradient(140deg, #07172e 0%, #0a2b58 52%, #0b2349 100%) !important;
+}
+body::after {
+  background: linear-gradient(160deg, transparent 0%, rgba(3, 15, 36, .16) 100%) !important;
+}
+body :is(.sidebar, .topbar, .top-header, .admin-header, .meeting-header, .video-header,
+ .login-card, .auth-card, .pending-card, .register-card, .card, .panel, .content-card, .dashboard-card,
+ .stat-card, .section-card, .announcement-card, .meeting-card, .message-card, .modal-content,
+ .modal-card, .table-container, .table-wrapper, .profile-card, .welcome-card, .conversation-panel,
+ .chat-panel, .quick-actions) {
+  background: rgba(9, 34, 76, .83) !important;
+  border-color: var(--capsu-line) !important;
+  color: var(--capsu-white) !important;
+  box-shadow: var(--capsu-shadow);
+  backdrop-filter: blur(15px) saturate(130%);
+}
+body :is(.login-card, .auth-card, .pending-card, .register-card, .modal-content, .modal-card) {
+  border-radius: 22px !important;
+  box-shadow: 0 26px 70px rgba(1, 11, 33, .43) !important;
+}
+body :is(h1, h2, h3, h4, .brand-name, .nav-title, .page-title, .university) {
+  color: #fff !important;
+  letter-spacing: -.02em;
+}
+body :is(p, .subtitle, .muted, .description, .text-muted) { color: #d2e1f5 !important; }
+body :is(a, .bottom-link a, .links a) { color: #f1ca6b; }
+body :is(a:hover, a:focus-visible) { color: #fff0bd; }
+body :is(button, .btn, .button, .primary-button, .login-button) {
+  background: linear-gradient(135deg, rgba(32, 90, 167, .95), rgba(13, 59, 128, .96)) !important;
+  color: #fff !important;
+  border: 1px solid rgba(160, 195, 243, .48) !important;
+  border-radius: 11px !important;
+  box-shadow: 0 7px 19px rgba(2, 20, 50, .20);
+  transition: filter .16s ease, transform .16s ease, box-shadow .16s ease;
+}
+body :is(button, .btn, .button, .primary-button, .login-button):hover:not(:disabled) {
+  filter: brightness(1.13);
+  box-shadow: 0 9px 23px rgba(2, 20, 50, .30);
+}
+body :is(button, .btn, .button):focus-visible,
+body :is(input, select, textarea, a):focus-visible {
+  outline: 3px solid var(--capsu-gold) !important;
+  outline-offset: 2px;
+}
+body :is(.btn.primary, .btn-primary, .primary-button, button[type="submit"], .login-button) {
+  background: linear-gradient(130deg, #e8be5e, #c6973c) !important;
+  color: #0e254a !important;
+  border-color: #f9dc92 !important;
+  font-weight: 700;
+}
+body :is(button:disabled, .btn:disabled, input:disabled) { opacity: .55; cursor: not-allowed; }
+body :is(input, select, textarea) {
+  background: rgba(235, 244, 255, .095) !important;
+  color: #fff !important;
+  border: 1px solid rgba(183, 207, 239, .38) !important;
+  border-radius: 10px !important;
+}
+body :is(input::placeholder, textarea::placeholder) { color: #a6bddb !important; }
+body select option { color: #081c3c; background: #f1f6fc; }
+body :is(.active, .nav-item.active, [aria-current="page"]) {
+  background: rgba(223, 175, 72, .19) !important;
+  border-color: rgba(238, 197, 102, .68) !important;
+}
+body table th { color: #fff !important; background: rgba(37, 93, 163, .6) !important; }
+body table td { border-color: rgba(196, 217, 244, .2) !important; }
+body :is(.badge, .status-pill, .pill) { border-color: rgba(246, 206, 112, .35); }
+body .brand-logo { background: #f1ca6b !important; color: #092347 !important; }
+.capsu-invite-context {
+  margin: 12px 0 22px;
+  padding: 13px 15px;
+  background: rgba(28, 93, 161, .33);
+  color: #f7faff;
+  border: 1px solid rgba(244, 201, 105, .65);
+  border-left: 4px solid #f1ca6b;
+  border-radius: 12px;
+  font-size: .92rem;
+  line-height: 1.5;
+}
+.capsu-registration-avatar {
+  display: grid;
+  gap: 9px;
+  padding: 16px;
+  border: 1px solid rgba(160, 196, 243, .45);
+  border-radius: 14px;
+  background: rgba(18, 75, 144, .18);
+}
+.capsu-registration-avatar img {
+  max-height: 146px;
+  max-width: 146px;
+  width: 100%;
+  object-fit: cover;
+  border-radius: 50%;
+  border: 3px solid #f1ca6b;
+}
+.capsu-reset-dialog {
+  width: min(460px, calc(100vw - 32px));
+  padding: 25px;
+  border: 1px solid rgba(237, 199, 111, .6);
+  border-radius: 18px;
+  background: #0d2853;
+  color: white;
+  box-shadow: 0 24px 70px rgba(0,0,0,.45);
+}
+.capsu-reset-dialog::backdrop { background: rgba(2, 9, 27, .78); }
+.capsu-reset-dialog input { box-sizing: border-box; width: 100%; padding: 13px; margin: 10px 0; font-size: 1.1rem; }
+.capsu-reset-dialog button { padding: 10px 14px; margin: 6px; }
+.capsu-security-page {
+  display: grid;
+  place-items: center;
+  padding: 24px;
+  min-height: 100vh;
+  background: linear-gradient(145deg, #06162e, #125096) !important;
+}
+.capsu-security-card {
+  width: min(100%, 440px);
+  padding: clamp(24px, 5vw, 40px);
+  border: 1px solid rgba(226, 189, 101, .58);
+  border-radius: 24px;
+  background: #0d2a56;
+  box-shadow: var(--capsu-shadow);
+}
+.capsu-security-logo { width: 70px; height: 70px; object-fit: contain; border-radius: 50%; }
+.capsu-security-eyebrow { color: #f1ca6b !important; font-size: 11px; letter-spacing: .1em; font-weight: 700; }
+.capsu-security-card h1 { margin: 14px 0 10px; }
+.capsu-security-card p { line-height: 1.55; }
+.capsu-security-card label { display: block; margin: 18px 0 7px; font-weight: 600; }
+.capsu-security-card input { width: 100%; box-sizing: border-box; padding: 13px 14px; }
+.capsu-security-card button { width: 100%; padding: 14px; margin: 11px 0 18px; }
+.capsu-security-hint { color: #c0d5ee !important; font-size: .88rem; }
+#passwordChangeError:not(:empty) { color: #ffb6af; font-weight: 600; }
+@media (max-width: 760px) {
+  .capsu-security-page { padding-bottom: 24px !important; }
+  .capsu-reset-dialog { max-height: 90dvh; overflow-y: auto; }
+  body :is(.login-card, .auth-card, .register-card, .pending-card) { max-width: calc(100vw - 30px); }
+  body :is(.table-container, .table-wrapper) { overflow-x: auto; }
+}
+@media (prefers-reduced-motion: reduce) {
+  body :is(button, .btn, .button) { transition: none !important; }
+}
+.id-review-image-card :is(img,a)[hidden] { display: none !important; }

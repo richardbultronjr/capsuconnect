@@ -4773,7 +4773,7 @@ async function loadApprovals() {
                                     ${
                                         user.role === "student"
                                             ? `<button type="button" class="btn light id-review-button" onclick="viewStudentIdPhotos(${id})">View ID photos</button>`
-                                            : `<span class="muted">Not required</span>`
+                                            : `<button type="button" class="btn light id-review-button" onclick="viewStudentIdPhotos(${id})">View profile photo</button>`
                                     }
                                 </td>
 
@@ -4838,64 +4838,73 @@ async function loadApprovals() {
 
 
 
-function studentIdImageUrl(photo) {
-    if (!photo || typeof photo.path !== "string" || !photo.path.startsWith("/assets/")) return "";
-    const origin = API_BASE.replace(/\/api\/?$/, "");
-    return `${origin}${photo.path}`;
+let registrationPhotoObjectUrls = [];
+let registrationPhotoGeneration = 0;
+
+async function loadAdminRegistrationImage(endpoint, imageId, missingId, openId, linkId, generation) {
+    const image = $(imageId), missing = $(missingId), open = $(openId), link = $(linkId);
+    if (!image || !missing || !open || !link) return;
+    image.hidden = true; open.hidden = true; link.hidden = true;
+    missing.hidden = false; missing.textContent = "Loading protected photo…";
+    try {
+        const response = await fetch(`${API_BASE}${endpoint}`, {
+            headers: { "Authorization": `Bearer ${getToken()}` }, cache: "no-store"
+        });
+        if (generation !== registrationPhotoGeneration) return;
+        if (response.status === 404) throw new Error("Photo not uploaded or unavailable.");
+        if (!response.ok) throw new Error("Photo could not be loaded. Please sign in as administrator.");
+        const blob = await response.blob();
+        if (generation !== registrationPhotoGeneration) return;
+        if (!blob.type.startsWith("image/")) throw new Error("Invalid image response.");
+        const url = URL.createObjectURL(blob);
+        registrationPhotoObjectUrls.push(url);
+        image.src = url; image.hidden = false; missing.hidden = true;
+        open.href = url; open.hidden = false;
+        link.href = url; link.hidden = false;
+    } catch (error) {
+        if (generation !== registrationPhotoGeneration) return;
+        missing.hidden = false; missing.textContent = error.message || "Photo unavailable.";
+        image.hidden = true; open.hidden = true; link.hidden = true;
+    }
 }
 
 function viewStudentIdPhotos(userId) {
     const user = pendingApprovalUsers.find(item => Number(item.id) === Number(userId));
-    if (!user) {
-        alert("Student registration details could not be found. Refresh the approvals list and try again.");
-        return;
-    }
-
+    if (!user) { alert("Registration details not found. Reload the approvals list."); return; }
     const modal = $("studentIdReviewModal");
     if (!modal) return;
-    const front = user.school_id_photos?.front;
-    const back = user.school_id_photos?.back;
-    const studentName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `Student ${user.id}`;
-    $("studentIdReviewStudent").textContent = `${studentName} · Student ID: ${user.student_id || "Not provided"} · ${user.course || ""}`.trim();
-
-    const setPhoto = (side, photo) => {
-        const image = $(`studentId${side}Image`);
-        const open = $(`studentId${side}Open`);
-        const link = $(`studentId${side}Link`);
-        const missing = $(`studentId${side}Missing`);
-        const url = studentIdImageUrl(photo);
-        image.hidden = !url;
-        open.hidden = !url;
-        link.hidden = !url;
-        missing.hidden = Boolean(url);
-        if (url) {
-            image.onerror = () => {
-                image.hidden = true;
-                open.hidden = true;
-                link.hidden = true;
-                missing.hidden = false;
-                missing.textContent = "Unable to load this photo. Check that the uploaded file exists on the API server.";
-            };
-            image.src = url;
-            open.href = url;
-            link.href = url;
-        } else {
-            image.removeAttribute("src");
-            open.removeAttribute("href");
-            link.removeAttribute("href");
-            missing.textContent = "Photo not uploaded.";
-        }
-    };
-    setPhoto("Front", front);
-    setPhoto("Back", back);
+    closeStudentIdReview();
+    const generation = ++registrationPhotoGeneration;
+    const studentName = [user.first_name, user.last_name].filter(Boolean).join(" ") || user.username || `User ${user.id}`;
+    $("studentIdReviewStudent").textContent = `${studentName} · ${user.role === "student" ? `Student ID: ${user.student_id || "Not provided"} · ${user.course || ""}` : "Faculty applicant"}`;
+    $("studentIdReviewTitle").textContent = "Registration photo verification";
     modal.hidden = false;
     document.body.style.overflow = "hidden";
+    loadAdminRegistrationImage(`/users/${user.id}/registration-photo`, "registrationPortraitImage", "registrationPortraitMissing", "registrationPortraitOpen", "registrationPortraitLink", generation);
+    if (user.role === "student") {
+        loadAdminRegistrationImage(`/users/${user.id}/school-id/front`, "studentIdFrontImage", "studentIdFrontMissing", "studentIdFrontOpen", "studentIdFrontLink", generation);
+        loadAdminRegistrationImage(`/users/${user.id}/school-id/back`, "studentIdBackImage", "studentIdBackMissing", "studentIdBackOpen", "studentIdBackLink", generation);
+    } else {
+        for (const side of ["Front", "Back"]) {
+            $(`studentId${side}Image`).hidden = true;
+            $(`studentId${side}Open`).hidden = true;
+            $(`studentId${side}Link`).hidden = true;
+            const missing = $(`studentId${side}Missing`);
+            missing.hidden = false; missing.textContent = "Not required for faculty applications.";
+        }
+    }
 }
 
 function closeStudentIdReview() {
+    registrationPhotoGeneration++;
     const modal = $("studentIdReviewModal");
     if (modal) modal.hidden = true;
     document.body.style.overflow = "";
+    for (const url of registrationPhotoObjectUrls) URL.revokeObjectURL(url);
+    registrationPhotoObjectUrls = [];
+    for (const id of ["registrationPortraitImage", "studentIdFrontImage", "studentIdBackImage"]) {
+        const image = $(id); if (image) image.removeAttribute("src");
+    }
 }
 
 document.addEventListener("keydown", event => {
@@ -4904,6 +4913,34 @@ document.addEventListener("keydown", event => {
 
 window.loadApprovals =
     loadApprovals;
+
+async function resetAccountPassword(userId) {
+    const id = Number(userId);
+    if (!Number.isSafeInteger(id) || id <= 0) return;
+    if (!window.confirm("Generate a unique temporary password? Existing login sessions will be invalidated.")) return;
+    try {
+        const result = await api(`/users/${id}/reset-password`, { method: "POST" });
+        if (!result?.temporary_password) throw new Error("No temporary password was returned.");
+        const dialog = document.createElement("dialog");
+        dialog.className = "capsu-reset-dialog";
+        dialog.setAttribute("aria-label", "One-time temporary password");
+        const title = document.createElement("h2"); title.textContent = "Temporary password generated";
+        const msg = document.createElement("p"); msg.textContent = "Copy this password now and share it privately with the account owner. It will not be shown again. They must change it at next login.";
+        const value = document.createElement("input"); value.readOnly = true; value.value = result.temporary_password; value.setAttribute("aria-label", "Temporary password");
+        const copy = document.createElement("button"); copy.textContent = "Copy password"; copy.type = "button";
+        copy.addEventListener("click", async () => {
+            try { await navigator.clipboard.writeText(value.value); copy.textContent = "Copied"; }
+            catch (_) { value.focus(); value.select(); copy.textContent = "Select and copy the password"; }
+        });
+        const close = document.createElement("button"); close.textContent = "Done"; close.type = "button";
+        close.addEventListener("click", () => dialog.close());
+        dialog.addEventListener("close", () => { value.value = ""; dialog.remove(); });
+        dialog.append(title, msg, value, copy, close);
+        document.body.appendChild(dialog);
+        dialog.showModal();
+    } catch (error) { showToast(error.message || "Unable to reset this password.", "error"); }
+}
+window.resetAccountPassword = resetAccountPassword;
 
 
 /*
@@ -5072,13 +5109,9 @@ async function loadAccounts() {
 
                                 <td>
 
-                                    <button
-                                        type="button"
-                                        class="btn light"
-                                        onclick="editUser(${id})"
-                                    >
-                                        Edit
-                                    </button>
+                                    <button type="button" class="btn light" onclick="editUser(${id})">Edit</button>
+                                    ${Number(id) !== Number(currentUser?.id) ?
+                                        `<button type="button" class="btn light" onclick="resetAccountPassword(${id})">Reset password</button>` : ""}
 
                                     ${
                                         Number(id) !==

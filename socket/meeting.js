@@ -544,8 +544,10 @@ function initializeMeetingSocket(
 
                         const db = await getDb();
                         const user = await db.collection("users").findOne({ id: userId, account_status: "active" }, { projection: { _id: 0, password: 0 } });
-                        if (!user) {
-                            socket.emit("meeting:error", { code: "USER_UNAVAILABLE", message: "Your user account is not active." });
+                        if (!user || decoded.purpose === "password_change" || user.must_change_password ||
+                            Number(decoded.auth_version || 0) !== Number(user.auth_version || 0) ||
+                            String(decoded.role).toLowerCase() !== String(user.role).toLowerCase()) {
+                            socket.emit("meeting:error", { code: "USER_UNAVAILABLE", message: "Sign in with your current account password to join." });
                             return;
                         }
 

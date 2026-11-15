@@ -32,7 +32,7 @@ function equalHashes(left, right) {
 
 // Save a validated school-ID data URL under public/assets/<student ID>/.
 // Filenames are deterministic: F-<student ID>.<ext> and B-<student ID>.<ext>.
-const ASSETS_DIR = path.join(__dirname, "..", "public", "assets");
+const LEGACY_ASSETS_DIR = path.join(__dirname, "..", "public", "assets");
 const IMAGE_TYPES = {
   "image/jpeg": { extension: "jpg", signature: (b) => b.length > 3 && b[0] === 0xff && b[1] === 0xd8 && b[2] === 0xff },
   "image/png": { extension: "png", signature: (b) => b.length > 8 && b.subarray(0, 8).equals(Buffer.from([137, 80, 78, 71, 13, 10, 26, 10])) },
@@ -46,33 +46,24 @@ function safeStudentFolder(studentId) {
   return folder;
 }
 
-async function saveSchoolIdImage(image, studentId, side) {
-  if (!image || typeof image.data !== "string") throw new Error(`Missing ${side} school ID image.`);
-  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(image.data);
-  if (!match) throw new Error(`Invalid ${side} school ID image format.`);
-  const mimeType = match[1];
-  const type = IMAGE_TYPES[mimeType];
-  if (!type || image.mime_type !== mimeType) throw new Error(`Invalid ${side} school ID image type.`);
+// Decode and validate before writing anything. Each side is stored in its own
+// MongoDB document, avoiding the BSON 16 MB document limit for two 15 MB photos.
+function decodeImage(image, label, maxBytes) {
+  const match = /^data:(image\/(?:jpeg|png|webp));base64,([A-Za-z0-9+/=]+)$/.exec(String(image?.data || ""));
+  if (!match || match[1] !== image.mime_type) throw new Error(`Invalid ${label} image format.`);
+  const type = IMAGE_TYPES[match[1]];
   const bytes = Buffer.from(match[2], "base64");
-  if (!bytes.length || bytes.length > 15 * 1024 * 1024) throw new Error(`${side} school ID image must be 15 MB or smaller.`);
-  if (!type.signature(bytes)) throw new Error(`${side} school ID file does not contain a valid ${mimeType} image.`);
+  if (!type || !bytes.length || bytes.length > maxBytes || !type.signature(bytes)) {
+    throw new Error(`Invalid ${label} image or file too large (maximum ${Math.floor(maxBytes / 1048576)} MB).`);
+  }
+  return { bytes, mime_type: match[1] };
+}
 
-  const folder = safeStudentFolder(studentId);
-  const fileName = `${side}-${folder}.${type.extension}`;
-  const directory = path.join(ASSETS_DIR, folder);
-  await fs.mkdir(directory, { recursive: true });
-  const destination = path.join(directory, fileName);
-  // Write to a temporary file first, then atomically replace the final file.
-  const temporary = `${destination}.${crypto.randomBytes(6).toString("hex")}.tmp`;
-  await fs.writeFile(temporary, bytes, { flag: "wx", mode: 0o600 });
-  await fs.rename(temporary, destination);
-  return {
-    file_name: fileName,
-    mime_type: mimeType,
-    // Relative path from the public directory; usable by the app's static server.
-    path: `/assets/${encodeURIComponent(folder)}/${encodeURIComponent(fileName)}`,
-    uploaded_at: new Date()
-  };
+async function savePrivateSchoolIdImage(db, userId, side, decoded) {
+  await db.collection("school_id_images").updateOne({ user_id: userId, side },
+    { $set: { user_id: userId, side, content_type: decoded.mime_type, image_data: decoded.bytes, updated_at: new Date() } },
+    { upsert: true });
+  return { uploaded_at: new Date(), protected: true, side };
 }
 
 async function isEmailDomainAllowed(db, email) {
@@ -258,6 +249,7 @@ router.post("/register", async (req, res) => {
     const password = String(b.password || "");
     const school_id_front = b.school_id_front;
     const school_id_back = b.school_id_back;
+    const avatar_image = b.avatar_image;
     const allowedCourses = new Set(["BSCS", "BSFT", "BSOA", "BAEL"]);
 
     if (!email || !first_name || !last_name || !password) return res.status(400).json({ success: false, message: "Please complete all required fields." });
@@ -293,37 +285,39 @@ router.post("/register", async (req, res) => {
     while (await db.collection("users").findOne({ username: { $regex: `^${escapeRegExp(username)}$`, $options: "i" }, ...(exists ? { id: { $ne: exists.id } } : {}) })) {
       username = `${base}${suffix++}`;
     }
+    // Validate school ID and optional portrait images before account insertion.
+    const frontImage = role === "student" ? decodeImage(school_id_front, "front school ID", 15 * 1024 * 1024) : null;
+    const backImage = role === "student" ? decodeImage(school_id_back, "back school ID", 15 * 1024 * 1024) : null;
+    const portrait = avatar_image ? decodeImage(avatar_image, "profile photo", 5 * 1024 * 1024) : null;
+    const userId = exists?.account_status === "rejected" ? exists.id : await nextId("users");
     const now = new Date();
     let schoolIdPhotos = null;
     if (role === "student") {
-      // Persist the actual image files on the backend instead of storing base64 blobs in MongoDB.
-      const front = await saveSchoolIdImage(school_id_front, student_id, "F");
-      let back;
-      try {
-        back = await saveSchoolIdImage(school_id_back, student_id, "B");
-      } catch (error) {
-        // Avoid leaving a new front image behind if the back image is invalid.
-        try { await fs.unlink(path.join(ASSETS_DIR, safeStudentFolder(student_id), front.file_name)); } catch (_) {}
-        throw error;
-      }
+      const front = await savePrivateSchoolIdImage(db, userId, "front", frontImage);
+      const back = await savePrivateSchoolIdImage(db, userId, "back", backImage);
       schoolIdPhotos = { front, back };
     }
     const doc = {
-      id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12),
+      id: userId, username, email, password: await bcrypt.hash(password, 12),
       first_name, last_name, role, campus: clean(b.campus), department: clean(b.department),
       ...(role === "student" ? { course, year_level, section, student_id, advisor: clean(b.advisor), school_id_photos: schoolIdPhotos } : { faculty_id: clean(b.faculty_id) }),
       address: clean(b.address), phone_number: phone_number || null, birth_date: b.birth_date || null, age: Number(b.age) || null,
-      account_status: "pending", email_verified: 1, avatar: null, is_online: 0,
+      account_status: "pending", email_verified: 1, avatar: portrait ? `/assets/${userId}/profile.jpg` : null, is_online: 0,
       last_seen: null, created_at: now, updated_at: now
     };
     if (exists?.account_status === "rejected") await db.collection("users").replaceOne({ id: exists.id }, doc);
     else await db.collection("users").insertOne(doc);
+    if (portrait) {
+      await db.collection("profile_images").updateOne({ user_id: userId },
+        { $set: { user_id: userId, content_type: portrait.mime_type, data_base64: portrait.bytes.toString("base64"), size: portrait.bytes.length, updated_at: now } },
+        { upsert: true });
+    }
     await db.collection("registration_otps").deleteOne({ email, verifiedAt: verification.verifiedAt });
     return res.status(201).json({ success: true, message: "Email verified. Registration submitted; please wait for administrator approval.", user: { id: doc.id, username, email, role: doc.role, account_status: doc.account_status } });
   } catch (error) {
     console.error("POST /api/registration/register ERROR:", error.message);
     if (error.code === 11000) return res.status(409).json({ success: false, message: "An account with these details already exists." });
-    if (/school ID image|student ID|Invalid student ID/i.test(error.message || "")) {
+    if (/school ID image|student ID|profile photo|Invalid front|Invalid back|Invalid student ID/i.test(error.message || "")) {
       return res.status(400).json({ success: false, message: error.message });
     }
     return res.status(500).json({ success: false, message: "Unable to register account." });

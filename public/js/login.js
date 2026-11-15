@@ -402,6 +402,7 @@ if (loginForm) {
                    SAVE LOGIN
                 ----------------------------------------- */
 
+                if (window.CAPSUHandleTemporaryLogin?.(data)) return;
                 localStorage.setItem(
                     "capsuToken",
                     token

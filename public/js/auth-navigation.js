@@ -97,7 +97,11 @@
     // If the browser Back button restores a login page from cache,
     // route an existing authenticated session back to its own dashboard.
     if (LOGIN_PATHS.has(path)) {
-      if (authenticated) navigateReplace(home);
+      if (authenticated) {
+        const redirect = new URLSearchParams(window.location.search).get("redirect") || "";
+        const safe = /^\/meeting\/[A-Za-z0-9_-]{1,128}(?:\?[^#]*)?$/.test(redirect);
+        navigateReplace(safe ? redirect : home);
+      }
       return;
     }
 

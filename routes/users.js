@@ -1,6 +1,9 @@
 "use strict";
 const express = require("express");
 const bcrypt = require("bcryptjs");
+const crypto = require("crypto");
+const fs = require("fs/promises");
+const path = require("path");
 const { getDb, nextId, intId, withoutPassword, regexEscape } = require("../database/mongo");
 const { authenticateToken, requireAdmin } = require("../middleware/auth");
 const router = express.Router();
@@ -32,6 +35,54 @@ router.get("/", async (req, res) => {
     console.error("GET /api/users ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to load users." });
   }
+});
+
+// Serve sensitive registration images only to authenticated administrators.
+router.get("/:id/school-id/:side", async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    const side = String(req.params.side || "").toLowerCase();
+    if (!id || !["front", "back"].includes(side)) return res.sendStatus(400);
+    const db = await getDb();
+    const account = await db.collection("users").findOne({ id }, { projection: { student_id: 1, school_id_photos: 1 } });
+    if (!account) return res.sendStatus(404);
+    const record = await db.collection("school_id_images").findOne({ user_id: id, side });
+    if (record?.image_data) {
+      const binary = record.image_data;
+      const bytes = Buffer.isBuffer(binary) ? binary : binary.value(true);
+      res.set({ "Cache-Control": "private, no-store", "Content-Type": record.content_type || "application/octet-stream", "X-Content-Type-Options": "nosniff" });
+      return res.send(bytes);
+    }
+    // Read-only fallback for old registrations stored on local Render disk.
+    const photo = account.school_id_photos?.[side];
+    const filename = path.basename(String(photo?.file_name || ""));
+    const folder = String(account.student_id || "").trim().replace(/[^a-zA-Z0-9_-]/g, "_").slice(0, 80);
+    if (!folder || !/^([FB])-[-_a-zA-Z0-9]+\.(jpg|png|webp)$/.test(filename)) return res.sendStatus(404);
+    const expectedPrefix = side === "front" ? "F-" : "B-";
+    if (!filename.startsWith(expectedPrefix)) return res.sendStatus(404);
+    const file = await fs.readFile(path.join(__dirname, "..", "public", "assets", folder, filename));
+    const mime = filename.endsWith("png") ? "image/png" : filename.endsWith("webp") ? "image/webp" : "image/jpeg";
+    res.set({ "Cache-Control": "private, no-store", "Content-Type": mime, "X-Content-Type-Options": "nosniff" });
+    return res.send(file);
+  } catch (error) {
+    if (error.code === "ENOENT") return res.sendStatus(404);
+    console.error("SCHOOL ID REVIEW ERROR:", error);
+    return res.sendStatus(500);
+  }
+});
+
+router.get("/:id/registration-photo", async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.sendStatus(400);
+    const db = await getDb();
+    const account = await db.collection("users").findOne({ id }, { projection: { id: 1 } });
+    if (!account) return res.sendStatus(404);
+    const photo = await db.collection("profile_images").findOne({ user_id: id });
+    if (!photo?.data_base64) return res.sendStatus(404);
+    res.set({ "Cache-Control": "private, no-store", "Content-Type": photo.content_type || "image/jpeg", "X-Content-Type-Options": "nosniff" });
+    return res.send(Buffer.from(photo.data_base64, "base64"));
+  } catch (error) { console.error("ADMIN PROFILE PHOTO ERROR:", error); return res.sendStatus(500); }
 });
 
 router.get("/statistics", async (req, res) => {
@@ -84,7 +135,7 @@ router.post("/", async (req, res) => {
       id: await nextId("users"), username, email, password: await bcrypt.hash(password, 12), first_name, last_name, role,
       campus: clean(b.campus), department: clean(b.department), course: clean(b.course), year_level: clean(b.year_level), section: clean(b.section),
       student_id: clean(b.student_id), age: Number(b.age) || null, birth_date: b.birth_date || null, address: clean(b.address), advisor: clean(b.advisor),
-      account_status, email_verified: Number(b.email_verified) || 0, avatar: b.avatar || null, is_online: 0, last_seen: null, created_at: now, updated_at: now
+      account_status, email_verified: Number(b.email_verified) || 0, avatar: b.avatar || null, must_change_password: true, auth_version: 0, is_online: 0, last_seen: null, created_at: now, updated_at: now
     };
     await db.collection("users").insertOne(doc);
     return res.status(201).json({ success: true, message: "User created successfully.", user: withoutPassword(doc) });
@@ -104,6 +155,13 @@ async function updateStatus(req, res, status) {
     const db = await getDb();
     const result = await db.collection("users").updateOne({ id }, { $set: { account_status: status, updated_at: new Date() } });
     if (!result.matchedCount) return res.status(404).json({ success: false, message: "User not found." });
+    if (status === "rejected") {
+      // Do not retain rejected applicants' private ID and portrait photos.
+      await Promise.all([
+        db.collection("school_id_images").deleteMany({ user_id: id }),
+        db.collection("profile_images").deleteMany({ user_id: id })
+      ]);
+    }
     return res.json({ success: true, message: status === "active" ? "User approved successfully." : "User rejected successfully.", account_status: status });
   } catch (error) {
     console.error("UPDATE USER STATUS ERROR:", error);
@@ -181,12 +239,32 @@ router.put("/:id/password", async (req, res) => {
     if (!id) return res.status(400).json({ success: false, message: "Invalid user ID." });
     if (password.length < 8) return res.status(400).json({ success: false, message: "Password must contain at least 8 characters." });
     const db = await getDb();
-    const result = await db.collection("users").updateOne({ id }, { $set: { password: await bcrypt.hash(password, 12), updated_at: new Date() } });
+    const result = await db.collection("users").updateOne({ id }, { $set: { password: await bcrypt.hash(password, 12), must_change_password: true, updated_at: new Date() }, $inc: { auth_version: 1 } });
     if (!result.matchedCount) return res.status(404).json({ success: false, message: "User not found." });
-    return res.json({ success: true, message: "Password updated successfully." });
+    return res.json({ success: true, message: "Temporary password saved. The user must change it at next login; existing sessions were invalidated." });
   } catch (error) {
     console.error("UPDATE USER PASSWORD ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to update password." });
+  }
+});
+
+// A unique, single-use temporary password is displayed once to the administrator.
+// Never reuse a predictable school-wide password such as Pass.1234.
+router.post("/:id/reset-password", async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid account ID." });
+    const db = await getDb();
+    const user = await db.collection("users").findOne({ id }, { projection: { id: 1, role: 1, account_status: 1 } });
+    if (!user) return res.status(404).json({ success: false, message: "Account not found." });
+    if (id === Number(req.user.id)) return res.status(403).json({ success: false, message: "You cannot reset your own administrator password here." });
+    const temporary_password = crypto.randomBytes(18).toString("base64url") + "A1!";
+    await db.collection("users").updateOne({ id }, { $set: { password: await bcrypt.hash(temporary_password, 12), must_change_password: true, updated_at: new Date() }, $inc: { auth_version: 1 } });
+    res.set("Cache-Control", "no-store");
+    return res.json({ success: true, message: "Temporary password generated. Copy it now; it will not be shown again.", temporary_password });
+  } catch (error) {
+    console.error("ADMIN PASSWORD RESET ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to reset password." });
   }
 });
 

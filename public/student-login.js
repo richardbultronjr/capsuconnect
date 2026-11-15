@@ -722,6 +722,7 @@ async function handleLogin(
         -------------------------------------------------
         */
 
+        if (window.CAPSUHandleTemporaryLogin?.(data)) return;
         saveLogin(
             data.token,
             data.user

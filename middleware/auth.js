@@ -1,6 +1,7 @@
 "use strict";
 
 const jwt = require("jsonwebtoken");
+const { getDb } = require("../database/mongo");
 
 const JWT_SECRET = process.env.JWT_SECRET;
 
@@ -43,7 +44,7 @@ AUTHENTICATE TOKEN
 =========================================================
 */
 
-function authenticateToken(
+async function authenticateToken(
     req,
     res,
     next
@@ -199,6 +200,17 @@ function authenticateToken(
 
         decoded.role =
             role;
+
+        // Reject temporary password-change tokens and invalidate tokens issued
+        // before an administrative reset or an account status / role change.
+        if (decoded.purpose === "password_change") return res.status(403).json({ success: false, message: "Change your temporary password before continuing." });
+        const db = await getDb();
+        const user = await db.collection("users").findOne({ id: Number(decoded.id || decoded.userId) },
+            { projection: { auth_version: 1, account_status: 1, role: 1, must_change_password: 1 } });
+        if (!user || String(user.account_status || "active") !== "active" || user.must_change_password ||
+            Number(decoded.auth_version || 0) !== Number(user.auth_version || 0) || String(user.role).toLowerCase() !== role) {
+            return res.status(401).json({ success: false, message: "Your account or session has changed. Please sign in again." });
+        }
 
 
         /*
