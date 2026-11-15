@@ -240,8 +240,11 @@ router.post("/register", async (req, res) => {
     const first_name = clean(b.first_name || b.firstName);
     const last_name = clean(b.last_name || b.lastName);
     const phoneRaw = clean(b.phone_number || b.phone || b.mobile_number);
-    const phoneDigits = phoneRaw.replace(/[^\d+]/g, "");
-    const phone_number = phoneDigits.startsWith("+63") ? phoneDigits : phoneDigits.startsWith("09") ? `+63${phoneDigits.slice(1)}` : phoneDigits.startsWith("9") && phoneDigits.length === 10 ? `+63${phoneDigits}` : phoneDigits;
+    const phoneDigits = phoneRaw.replace(/\D/g, "");
+    const phone_number = !phoneDigits ? "" : phoneDigits.startsWith("63") && phoneDigits.length === 12
+      ? `+${phoneDigits}` : phoneDigits.startsWith("09") && phoneDigits.length === 11
+      ? `+63${phoneDigits.slice(1)}` : phoneDigits.startsWith("9") && phoneDigits.length === 10
+      ? `+63${phoneDigits}` : phoneRaw;
     const student_id = clean(b.student_id || b.studentId);
     const course = clean(b.course);
     const year_level = clean(b.year_level || b.yearLevel);

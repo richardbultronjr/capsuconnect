@@ -12,6 +12,7 @@ const API_BASE = "https://capsuconnect-api.onrender.com/api";
 let currentUser = null;
 let adminMeetings = [];
 let pendingApprovalUsers = [];
+let accountManagementUsers = [];
 
 
 /*
@@ -4869,8 +4870,8 @@ async function loadAdminRegistrationImage(endpoint, imageId, missingId, openId, 
 }
 
 function viewStudentIdPhotos(userId) {
-    const user = pendingApprovalUsers.find(item => Number(item.id) === Number(userId));
-    if (!user) { alert("Registration details not found. Reload the approvals list."); return; }
+    const user = [...pendingApprovalUsers, ...accountManagementUsers].find(item => Number(item.id) === Number(userId));
+    if (!user) { alert("Account details not found. Reload Account Management."); return; }
     const modal = $("studentIdReviewModal");
     if (!modal) return;
     closeStudentIdReview();
@@ -5041,6 +5042,8 @@ async function loadAccounts() {
             response.users ||
             response.data ||
             [];
+        accountManagementUsers = users;
+
 
 
         if (!users.length) {
@@ -5109,6 +5112,7 @@ async function loadAccounts() {
 
                                 <td>
 
+                                    <button type="button" class="btn light" onclick="viewAccountAttachments(${id})">View attachments</button>
                                     <button type="button" class="btn light" onclick="editUser(${id})">Edit</button>
                                     ${Number(id) !== Number(currentUser?.id) ?
                                         `<button type="button" class="btn light" onclick="resetAccountPassword(${id})">Reset password</button>` : ""}
@@ -7333,3 +7337,9 @@ LOAD COURSES FOR EDIT USER DROPDOWN
 =========================================================
 */
 
+
+
+function viewAccountAttachments(userId) {
+    viewStudentIdPhotos(userId);
+}
+window.viewAccountAttachments = viewAccountAttachments;

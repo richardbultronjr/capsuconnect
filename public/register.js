@@ -307,7 +307,12 @@ function handlePersonalInformation(
             "lastName"
         );
 
-    const phoneNumber = getValue("phoneNumber").replace(/[\s()-]/g, "");
+    const phoneInput = getValue("phoneNumber").trim();
+    const phoneDigits = phoneInput.replace(/\D/g, "");
+    const phoneLocal = phoneDigits.startsWith("63") && phoneDigits.length === 12
+        ? phoneDigits.slice(2) : phoneDigits.startsWith("0") && phoneDigits.length === 11
+        ? phoneDigits.slice(1) : phoneDigits;
+    const phoneNumber = phoneInput ? `+63${phoneLocal}` : "";
 
     const age =
         Number(
@@ -759,7 +764,7 @@ async function handleRegistration(
     }
 
     if (phoneNumber && !/^\+639\d{9}$/.test(phoneNumber)) {
-        showMessage("registrationError", "Enter a valid Philippine mobile number, for example +639171234567.");
+        showMessage("registrationError", "Enter 10 digits starting with 9 (example: 9171234567). The +63 prefix is already added.");
         focusElement("phoneNumber");
         return;
     }
