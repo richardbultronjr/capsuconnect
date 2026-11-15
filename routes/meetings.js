@@ -96,7 +96,15 @@ const parseIds = (value) => {
 };
 const parseDate = (value) => {
   if (!value) return null;
-  const d = new Date(value);
+  // Interpret legacy timezone-free form dates as Asia/Manila (+08:00).
+  // ISO timestamps with Z or a timezone offset are left unchanged.
+  let normalized = value;
+  if (typeof value === "string") {
+    const raw = value.trim();
+    const naive = /^(\d{4}-\d{2}-\d{2})[ T](\d{2}:\d{2})(?::(\d{2})(?:\.\d{1,3})?)?$/.exec(raw);
+    if (naive) normalized = `${naive[1]}T${naive[2]}:${naive[3] || "00"}+08:00`;
+  }
+  const d = new Date(normalized);
   return Number.isNaN(d.getTime()) ? null : d;
 };
 async function findMeeting(db, id) { return db.collection("meetings").findOne({ id: intId(id) }, { projection: { _id: 0 } }); }
@@ -112,7 +120,7 @@ function meetingWindowState(meeting, now = new Date()) {
     return { allowed: false, code: "MEETING_NOT_APPROVED", message: "This meeting is waiting for administrator approval." };
   }
   if (start && now < start) {
-    return { allowed: false, code: "MEETING_NOT_STARTED", message: `This meeting opens at ${start.toLocaleString()}.`, starts_at: start };
+    return { allowed: false, code: "MEETING_NOT_STARTED", message: `This meeting opens at ${start.toLocaleString("en-PH", { timeZone: "Asia/Manila" })} (Philippine time).`, starts_at: start };
   }
   if (end && now >= end) {
     return { allowed: false, code: "MEETING_TIME_EXPIRED", message: "The scheduled meeting time has ended." };

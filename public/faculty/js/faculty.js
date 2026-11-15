@@ -3177,16 +3177,9 @@ async function saveMeeting(event) {
     }
 
 
-    const startTime =
-        formatMySQLDateTime(
-            startDate
-        );
-
-
-    const endTime =
-        formatMySQLDateTime(
-            endDate
-        );
+    // Explicit timezone prevents Render (UTC) from shifting Philippine meeting times.
+    const startTime = startDate.toISOString();
+    const endTime = endDate.toISOString();
 
 
     /*
