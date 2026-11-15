@@ -2,6 +2,7 @@
 const express = require("express");
 const { getDb, withoutPassword, intId, regexEscape } = require("../database/mongo");
 const { authenticateToken } = require("../middleware/auth");
+const { dashboardSummary } = require("../services/dashboard-counts");
 const router = express.Router();
 const { saveProfileImage } = require("./profile-image");
 const clean = (v) => String(v ?? "").trim();
@@ -18,16 +19,14 @@ router.get("/me", async (req, res) => {
 router.get("/statistics", async (req, res) => {
   try {
     const db = await getDb();
-    const id = Number(req.user.id);
-    const [announcements, meetings, faculty, memberConversations] = await Promise.all([
-      db.collection("announcements").countDocuments({ is_published: { $in: [1, true] } }),
-      (async () => { const links = await db.collection("meeting_participants").find({ user_id: id }, { projection: { meeting_id: 1, _id: 0 } }).toArray(); return db.collection("meetings").countDocuments({ id: { $in: links.map(x => Number(x.meeting_id)) }, status: { $ne: "cancelled" } }); })(),
-      db.collection("users").countDocuments({ role: "faculty", account_status: "active" }),
-      (async () => { const links = await db.collection("conversation_participants").find({ user_id: id }, { projection: { conversation_id: 1, _id: 0 } }).toArray(); return db.collection("messages").countDocuments({ conversation_id: { $in: links.map(x => Number(x.conversation_id)) } }); })()
-    ]);
-    return res.json({ success: true, statistics: { announcements, meetings, faculty, messages: memberConversations } });
-  } catch (e) { console.error("STUDENT STATISTICS ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load statistics." }); }
+    const summary = await dashboardSummary(db, req.user.id);
+    return res.json({ success: true, statistics: summary.totals, unread: summary.counts });
+  } catch (error) {
+    console.error("STUDENT STATISTICS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load dashboard statistics." });
+  }
 });
+
 router.get("/students", async (req, res) => {
   try {
     const db = await getDb();

@@ -98,9 +98,10 @@ async function selectConversation(conversationId, name) {
   $("chatAvatar").textContent = name.slice(0, 1).toUpperCase();
   messageList.innerHTML = `<div class="empty-chat"><p>Loading messages…</p></div>`;
   socket.emit("join-conversation", conversationId);
-  await loadMessages(conversationId);
+  const lastVisibleId = await loadMessages(conversationId);
+  if (lastVisibleId === null || Number(conversationId) !== Number(currentConversationId)) return;
   try {
-    await api(`/conversations/${conversationId}/read`, { method: "PUT" });
+    await api(`/conversations/${conversationId}/read`, { method: "PUT", body: JSON.stringify({ up_to_message_id: lastVisibleId }) });
     if (window.CAPSURefreshUnreadCounts) window.CAPSURefreshUnreadCounts();
   } catch (error) { console.debug("Unable to sync unread message count:", error); }
   renderConversations();
@@ -108,12 +109,14 @@ async function selectConversation(conversationId, name) {
 async function loadMessages(conversationId) {
   try {
     const data = await api(`/${conversationId}`);
-    if (Number(conversationId) !== Number(currentConversationId)) return;
+    if (Number(conversationId) !== Number(currentConversationId)) return null;
     messageList.innerHTML = "";
     (data.messages || []).forEach(addMessage);
     if (!data.messages?.length) messageList.innerHTML = `<div class="empty-chat"><div>💬</div><h3>No messages yet</h3><p>Send the first message to start the conversation.</p></div>`;
+    return data.messages?.length ? Number(data.messages[data.messages.length - 1].id) || 0 : 0;
   } catch (error) {
     messageList.innerHTML = `<div class="empty-chat"><p>${escapeHtml(error.message)}</p></div>`;
+    return null;
   }
 }
 function addMessage(message) {

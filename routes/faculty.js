@@ -2,6 +2,7 @@
 const express = require("express");
 const { getDb, withoutPassword, userDisplayName, intId, regexEscape } = require("../database/mongo");
 const { authenticateToken, requireFaculty } = require("../middleware/auth");
+const { dashboardSummary } = require("../services/dashboard-counts");
 const router = express.Router();
 const { saveProfileImage } = require("./profile-image");
 const { getActiveCourses } = require("../services/course-catalog");
@@ -15,15 +16,14 @@ router.get("/me", async (req, res) => {
 router.get("/statistics", async (req, res) => {
   try {
     const db = await getDb();
-    const [announcements, meetings, students, messages] = await Promise.all([
-      db.collection("announcements").countDocuments({}),
-      db.collection("meetings").countDocuments({ status: { $ne: "cancelled" } }),
-      db.collection("users").countDocuments({ role: "student", account_status: "active" }),
-      db.collection("messages").countDocuments({ sender_id: Number(req.user.id) })
-    ]);
-    return res.json({ success: true, statistics: { announcements, meetings, students, messages } });
-  } catch (e) { console.error("FACULTY STATISTICS ERROR:", e); return res.status(500).json({ success: false, message: "Unable to load faculty statistics." }); }
+    const summary = await dashboardSummary(db, req.user.id);
+    return res.json({ success: true, statistics: summary.totals, unread: summary.counts });
+  } catch (error) {
+    console.error("FACULTY STATISTICS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load dashboard statistics." });
+  }
 });
+
 router.get("/announcements", async (req, res) => {
   try {
     const db = await getDb();

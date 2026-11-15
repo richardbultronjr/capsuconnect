@@ -1170,7 +1170,7 @@ try {
                 announcement => {
 
                     return `
-                        <div class="list-item">
+                        <div class="list-item" data-announcement-id="${Number(announcement.id) || 0}" role="button" tabindex="0" aria-label="Read announcement">
 
                             <strong>
                                 ${escapeHTML(
@@ -1264,11 +1264,12 @@ try {
         [];
 
 
-    const meetings =
-        meetingsCache.slice(
-            0,
-            5
-        );
+    const meetings = meetingsCache.filter(meeting => {
+        const status = String(meeting.status || '').toLowerCase();
+        const end = new Date(meeting.end_time || meeting.endTime);
+        return !['completed', 'cancelled', 'canceled', 'ended', 'rejected'].includes(status) &&
+            Number.isFinite(end.getTime()) && end.getTime() > Date.now();
+    }).sort((a, b) => new Date(a.start_time || a.startTime) - new Date(b.start_time || b.startTime)).slice(0, 5);
 
 
     if (!meetings.length) {
@@ -5817,7 +5818,8 @@ try {
 
 
     markConversationRead(
-        id
+        id,
+        messages.length ? messages[messages.length - 1].id : 0
     )
         .catch(
             () => {}
@@ -6044,7 +6046,8 @@ MARK CONVERSATION READ
 */
 
 async function markConversationRead(
-conversationId
+conversationId,
+upToMessageId
 ) {
 
 try {
@@ -6056,10 +6059,12 @@ try {
         {
 
             method:
-                "PUT"
+                "PUT",
+            body: JSON.stringify({ up_to_message_id: upToMessageId })
 
         }
     );
+    window.CAPSURefreshUnreadCounts?.();
 
 } catch (error) {
 

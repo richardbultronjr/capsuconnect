@@ -2,6 +2,7 @@
 const express = require("express");
 const jwt = require("jsonwebtoken");
 const { getDb, nextId, intId, userDisplayName, withoutPassword } = require("../database/mongo");
+const { countUnreadInConversation } = require("../services/message-unread");
 const router = express.Router();
 async function requireAuth(req, res, next) {
   try {
@@ -66,6 +67,7 @@ async function sendMessage(db, conversationId, senderId, text, messageType = "te
   try {
     const io = require("../services/meeting-realtime").getIo();
     if (io) {
+      io.to(`user:${Number(senderId)}`).emit("notification:changed", { type: "message_sent", conversationId: Number(conversationId), messageId: doc.id });
       const members = await participantsFor(db, conversationId);
       members.filter(link => Number(link.user_id) !== Number(senderId)).forEach(link => {
         io.to(`user:${Number(link.user_id)}`).emit("notification:changed", { type: "message", conversationId: Number(conversationId), messageId: doc.id });
@@ -98,7 +100,8 @@ router.get("/directory", async (req, res) => {
 router.get("/conversations", async (req, res) => {
   try {
     const db = await getDb();
-    const memberLinks = await db.collection("conversation_participants").find({ user_id: Number(req.user.id) }, { projection: { conversation_id: 1, _id: 0 } }).toArray();
+    const memberLinks = await db.collection("conversation_participants").find({ user_id: Number(req.user.id) }, { projection: { conversation_id: 1, last_read_message_id: 1, _id: 0 } }).toArray();
+    const memberByConversation = new Map(memberLinks.map(link => [Number(link.conversation_id), link]));
     const ids = memberLinks.map(x => Number(x.conversation_id));
     const conversations = await db.collection("conversations").find({ id: { $in: ids } }, { projection: { _id: 0 } }).sort({ updated_at: -1 }).toArray();
     const output = [];
@@ -107,7 +110,7 @@ router.get("/conversations", async (req, res) => {
       const otherLink = members.find(p => Number(p.user_id) !== Number(req.user.id));
       const other = otherLink ? await db.collection("users").findOne({ id: Number(otherLink.user_id) }, { projection: { _id: 0, password: 0 } }) : null;
       const last = await db.collection("messages").find({ conversation_id: Number(conv.id) }).sort({ created_at: -1, id: -1 }).limit(1).next();
-      const unread_count = await db.collection("messages").countDocuments({ conversation_id: Number(conv.id), sender_id: { $ne: Number(req.user.id) }, is_read: 0 });
+      const unread_count = await countUnreadInConversation(db, conv.id, req.user.id, memberByConversation.get(Number(conv.id)));
       const otherName = userDisplayName(other);
       const isGroup = conv.conversation_type === "group";
       output.push({ ...conv, last_message: last?.message || "", last_message_at: last?.created_at || conv.updated_at, unread_count, other_user_id: isGroup ? null : (other?.id || null), other_user_name: isGroup ? (conv.title || "Group chat") : (other ? otherName : (conv.title || "Conversation")), role: other?.role || null, name: isGroup ? (conv.title || "Group chat") : (other ? otherName : (conv.title || "Conversation")), participant_name: other ? otherName : null, participants: members.map(x => Number(x.user_id)) });
@@ -303,7 +306,26 @@ router.put("/conversations/:id/read", async (req, res) => {
     if (!conversationId) return res.status(400).json({ success: false, message: "Invalid conversation." });
     const db = await getDb();
     if (!(await isParticipant(db, conversationId, req.user.id))) return res.status(403).json({ success: false, message: "You are not part of this conversation." });
-    await db.collection("messages").updateMany({ conversation_id: conversationId, sender_id: { $ne: Number(req.user.id) }, is_read: { $in: [0, false] } }, { $set: { is_read: 1, read_at: new Date() } });
+    const newest = await db.collection("messages").findOne(
+      { conversation_id: conversationId }, { projection: { _id: 0, id: 1 }, sort: { id: -1 } }
+    );
+    const latestId = Number(newest?.id) || 0;
+    const requested = req.body?.up_to_message_id;
+    const seenId = requested !== undefined && requested !== null && Number.isSafeInteger(Number(requested))
+      ? Math.max(0, Math.min(Number(requested), latestId)) : latestId;
+    // A per-user cursor fixes group chat: reading must not clear other members' badges.
+    await db.collection("conversation_participants").updateOne(
+      { conversation_id: conversationId, user_id: Number(req.user.id) },
+      { $max: { last_read_message_id: seenId }, $set: { last_read_at: new Date() } }
+    );
+    // Preserve the legacy flag only for one-to-one conversations.
+    const conversation = await db.collection("conversations").findOne({ id: conversationId }, { projection: { conversation_type: 1 } });
+    if (conversation?.conversation_type !== "group") {
+      await db.collection("messages").updateMany(
+        { conversation_id: conversationId, sender_id: { $ne: Number(req.user.id) }, id: { $lte: seenId }, is_read: { $in: [0, false, null] } },
+        { $set: { is_read: 1, read_at: new Date() } }
+      );
+    }
     req.app.get("io")?.to(`user:${Number(req.user.id)}`).emit("notification:changed", { type: "message_read", conversationId });
     return res.json({ success: true, message: "Conversation marked as read." });
   } catch (error) {

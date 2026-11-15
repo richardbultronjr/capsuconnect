@@ -5,9 +5,10 @@
   const token = () => localStorage.getItem('capsuToken') || localStorage.getItem('token') || sessionStorage.getItem('capsuToken') || sessionStorage.getItem('token') || '';
   let socket = null;
   let refreshTimer = null;
+  let refreshSequence = 0;
   const selectors = {
-    messages: ['[data-unread-messages]', '#unreadMessagesBadge', '#messageUnreadBadge'],
-    announcements: ['[data-unread-announcements]', '#unreadAnnouncementsBadge', '#announcementUnreadBadge'],
+    messages: ['[data-unread-messages]', '#unreadMessagesBadge', '#messageUnreadBadge', '#messageBadge'],
+    announcements: ['[data-unread-announcements]', '#unreadAnnouncementsBadge', '#announcementUnreadBadge', '#announcementBadge'],
     meetings: ['[data-unread-meetings]', '#unreadMeetingNotificationsBadge', '#meetingUnreadBadge'],
     total: ['[data-unread-total]', '#notificationBadge', '#notificationsBadge', '#notificationCount']
   };
@@ -16,43 +17,78 @@
       const n = Math.max(0, Number(value) || 0);
       el.textContent = n > 99 ? '99+' : String(n);
       el.hidden = n === 0;
+      el.classList.toggle('hidden', n === 0);
       el.classList.toggle('has-unread', n > 0);
       el.setAttribute('aria-label', `${n} unread`);
     });
   }
   async function refresh() {
     const auth = token();
-    if (!auth) return;
+    if (!auth) return false;
+    const sequence = ++refreshSequence;
     try {
-      const response = await fetch(`${API}/notifications/summary`, { headers: { Authorization: `Bearer ${auth}` }, cache: 'no-store' });
-      if (!response.ok) return;
+      const response = await fetch(`${API}/notifications/summary`, {
+        headers: { Authorization: `Bearer ${auth}` }, cache: 'no-store'
+      });
+      if (!response.ok) return false;
       const data = await response.json();
-      if (!data.success || !data.counts) return;
+      if (!data.success || !data.counts || sequence !== refreshSequence) return false;
       const c = data.counts;
       window.CAPSUNotificationCounts = c;
-      // Preserve existing total-item dashboard statistics and show unread separately.
-      for (const [id, count] of [
-        ['statMessages', c.unread_messages], ['statAnnouncements', c.unread_announcements],
-        ['statMeetings', c.unread_meeting_notifications]
+
+      // The summary endpoint is the single authority for dashboard totals.
+      // A message being read changes only its unread caption, not total messages.
+      if (data.totals) {
+        for (const [id, count] of [
+          ['statAnnouncements', data.totals.announcements],
+          ['statMeetings', data.totals.meetings],
+          ['statMessages', data.totals.messages],
+          ['statFaculty', data.totals.faculty],
+          ['statStudents', data.totals.students]
+        ]) {
+          const stat = document.getElementById(id);
+          if (stat && Number.isFinite(Number(count))) stat.textContent = String(Math.max(0, Number(count)));
+        }
+      }
+
+      for (const [id, count, unit] of [
+        ['statMessages', c.unread_messages, 'unread'],
+        ['statAnnouncements', c.unread_announcements, 'unread'],
+        ['statMeetings', c.unread_meeting_notifications, 'unread updates']
       ]) {
-        const stat = document.getElementById(id); if (!stat) continue;
+        const stat = document.getElementById(id);
+        if (!stat) continue;
         let sub = document.getElementById(`${id}UnreadCaption`);
-        if (!sub) { sub = document.createElement('small'); sub.id = `${id}UnreadCaption`;
-          sub.className = 'capsu-stat-unread-caption'; stat.insertAdjacentElement('afterend', sub); }
-        sub.textContent = `${Number(count) || 0} unread`;
+        if (!sub) {
+          sub = document.createElement('small');
+          sub.id = `${id}UnreadCaption`;
+          sub.className = 'capsu-stat-unread-caption';
+          stat.insertAdjacentElement('afterend', sub);
+        }
+        const n = Math.max(0, Number(count) || 0);
+        sub.textContent = `${n} ${unit}`;
+        sub.setAttribute('aria-label', `${n} ${unit}`);
       }
       const button = document.getElementById('notificationButton');
       if (button) button.setAttribute('aria-label', `${Number(c.total) || 0} unread notifications`);
       const studentBadge = document.getElementById('capsuStudentUnreadBadge');
       if (studentBadge) { studentBadge.textContent = String(c.total || 0); studentBadge.hidden = !c.total; }
       const meetingBadge = document.getElementById('meetingBadge');
-      if (meetingBadge) { meetingBadge.textContent = String(c.unread_meeting_notifications || 0); meetingBadge.hidden = !c.unread_meeting_notifications; }
+      if (meetingBadge) {
+        meetingBadge.textContent = String(c.unread_meeting_notifications || 0);
+        meetingBadge.hidden = !c.unread_meeting_notifications;
+        meetingBadge.classList.toggle('hidden', !c.unread_meeting_notifications);
+      }
       paint(selectors.messages, c.unread_messages);
       paint(selectors.announcements, c.unread_announcements);
       paint(selectors.meetings, c.unread_meeting_notifications);
       paint(selectors.total, c.total);
-      window.dispatchEvent(new CustomEvent('capsu:unread-counts', { detail: c }));
-    } catch (error) { console.debug('[CAPSU notifications] refresh unavailable', error); }
+      window.dispatchEvent(new CustomEvent('capsu:unread-counts', { detail: { ...c, totals: data.totals } }));
+      return true;
+    } catch (error) {
+      console.debug('[CAPSU notifications] refresh unavailable', error);
+      return false;
+    }
   }
   function buildInbox() {
     const button = document.getElementById('notificationButton');
@@ -132,6 +168,7 @@
     if (!auth || socket || typeof window.io !== 'function') return;
     socket = window.io(API.replace(/\/api$/, ''), { auth: { token: auth }, transports: ['websocket', 'polling'] });
     socket.on('notification:changed', refresh);
+    socket.on('connect', refresh);
     socket.on('connect_error', () => { if (socket) { socket.disconnect(); socket = null; } });
   }
   function start() {
@@ -151,6 +188,9 @@
     } catch (error) { console.debug('[CAPSU notifications] announcement read sync unavailable', error); }
   }, true);
   window.addEventListener('focus', refresh);
+  document.addEventListener('click', event => {
+    if (event.target.closest('[data-section="dashboard"]')) refresh();
+  });
   document.addEventListener('keydown', event => {
     if (event.key === 'Enter' && event.target.matches('[data-announcement-id][role="button"]')) event.target.click();
   });

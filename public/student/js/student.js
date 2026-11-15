@@ -1710,24 +1710,6 @@ async function loadDashboardAnnouncements() {
         -------------------------------------------------
         */
 
-        setText(
-            "statAnnouncements",
-            announcements.length
-        );
-
-
-        const notificationCount =
-            $("notificationCount");
-
-
-        if (
-            notificationCount
-        ) {
-
-            notificationCount.textContent =
-                announcements.length;
-
-        }
 
 
         /*
@@ -2021,7 +2003,7 @@ async function loadDashboardMeetings() {
             );
 
 
-        const meetings =
+        const allMeetings =
             Array.isArray(
                 response?.meetings
             )
@@ -2032,6 +2014,12 @@ async function loadDashboardMeetings() {
                     ? response.data
                     : [];
 
+        const meetings = allMeetings.filter(meeting => {
+            const status = String(meeting.status || '').toLowerCase();
+            const end = new Date(meeting.end_time || meeting.endTime);
+            return !['completed', 'cancelled', 'canceled', 'ended', 'rejected'].includes(status) &&
+                Number.isFinite(end.getTime()) && end.getTime() > Date.now();
+        }).sort((a, b) => new Date(a.start_time || a.startTime) - new Date(b.start_time || b.startTime));
 
         /*
         -------------------------------------------------
@@ -2039,10 +2027,6 @@ async function loadDashboardMeetings() {
         -------------------------------------------------
         */
 
-        setText(
-            "statMeetings",
-            meetings.length
-        );
 
 
         /*
@@ -2424,112 +2408,14 @@ function renderAnnouncements(
 }
 
 
-function updateAnnouncementCounters(
-    count
-) {
-
-    const safeCount =
-        Number(
-            count
-        ) || 0;
-
-
-    setText(
-        "statAnnouncements",
-        safeCount
-    );
-
-
-    const notification =
-        $("notificationCount");
-
-
-    if (
-        notification
-    ) {
-
-        notification.textContent =
-            String(
-                safeCount
-            );
-
-    }
-
-
-    const badge =
-        $("announcementBadge");
-
-
-    if (
-        badge
-    ) {
-
-        badge.textContent =
-            String(
-                safeCount
-            );
-
-
-        if (
-            safeCount > 0
-        ) {
-
-            badge.classList.remove(
-                "hidden"
-            );
-
-        } else {
-
-            badge.classList.add(
-                "hidden"
-            );
-
-        }
-
-    }
-
+function updateAnnouncementCounters() {
+    // Unread and total counts are both owned by the unified server summary.
+    window.CAPSURefreshUnreadCounts?.();
 }
 
-
-function updateAnnouncementBadge(
-    count
-) {
-
-    const badge =
-        $("notificationCount");
-
-
-    if (!badge) {
-
-        return;
-
-    }
-
-
-    if (
-        Number(count) > 0
-    ) {
-
-        badge.textContent =
-            count;
-
-        badge.classList.remove(
-            "hidden"
-        );
-
-    } else {
-
-        badge.textContent =
-            "";
-
-        badge.classList.add(
-            "hidden"
-        );
-
-    }
-
+function updateAnnouncementBadge() {
+    window.CAPSURefreshUnreadCounts?.();
 }
-
 
 /* =====================================================
    MEETINGS
@@ -2598,10 +2484,6 @@ async function loadMeetings() {
         -------------------------------------------------
         */
 
-        setText(
-            "statMeetings",
-            meetings.length
-        );
 
 
         /*
@@ -3686,7 +3568,8 @@ async function loadMessages(
 
 
         await markConversationRead(
-            conversationId
+            conversationId,
+            messages.length ? messages[messages.length - 1].id : 0
         );
 
 
@@ -3998,7 +3881,8 @@ function handleMessageKey(
 ===================================================== */
 
 async function markConversationRead(
-    conversationId
+    conversationId,
+    upToMessageId
 ) {
 
     try {
@@ -4010,10 +3894,12 @@ async function markConversationRead(
             {
 
                 method:
-                    "PUT"
+                    "PUT",
+                body: JSON.stringify({ up_to_message_id: upToMessageId })
 
             }
         );
+        window.CAPSURefreshUnreadCounts?.();
 
     } catch (error) {
 
@@ -4087,10 +3973,7 @@ function updateMessageBadge() {
     }
 
 
-    setText(
-        "statMessages",
-        count
-    );
+    window.CAPSURefreshUnreadCounts?.();
 
 }
 

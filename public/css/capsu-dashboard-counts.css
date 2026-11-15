@@ -1,0 +1,16 @@
+/* Dashboard counts: keep total and unread updates visually distinct. */
+.capsu-stat-unread-caption {
+  display:block!important;
+  margin-top:5px;
+  font-size:12px;
+  font-weight:500;
+  line-height:1.35;
+  color:#4e6d86!important;
+  letter-spacing:0;
+}
+#meetingBadge[hidden],#messageBadge[hidden],#announcementBadge[hidden],
+#notificationCount[hidden],.capsu-unread-badge[hidden]{display:none!important}
+.stat .stat-label,.stat-card>span {overflow-wrap:anywhere;}
+/* Announcement previews are actionable: clicking marks the item as read. */
+[data-announcement-id][role="button"] { cursor:pointer; }
+[data-announcement-id][role="button"]:focus-visible { outline:2px solid #147bd0;outline-offset:3px; }
