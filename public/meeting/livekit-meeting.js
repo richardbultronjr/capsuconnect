@@ -22,6 +22,17 @@
   let localScreenShareTrack = null;
   const MAX_GALLERY_TILES = 10;
   let galleryOverflowTile = null;
+  const screenShares = new Map();
+  let manuallyPinnedIdentity = null;
+  let meetingEndMillis = 0;
+  let serverClockOffset = 0;
+  let lifecyclePoll = null;
+  let countdownTick = null;
+  let endingDialogFor = 0;
+  let meetingHasEnded = false;
+  let canModerate = false;
+  let canExtend = false;
+  let lifecycleSocket = null;
 
   function getToken() {
     return String(
@@ -104,7 +115,10 @@
       catch { return null; }
     })();
     const role = String(user?.role || "").toLowerCase();
-    if (hostPanel && (Number(user?.id) === Number(data.host_id) || role === "admin")) hostPanel.classList.remove("hidden");
+    canExtend = Number(user?.id) === Number(data.host_id) || role === "admin";
+    canModerate = role === "admin" || role === "faculty";
+    if (hostPanel && canExtend) hostPanel.classList.remove("hidden");
+    meetingEndMillis = new Date(data.end_time || 0).getTime() || 0;
   }
 
 
@@ -183,47 +197,76 @@
     return visible;
   }
 
-  function showPinnedScreenShare(track, participant, isLocal = false) {
-    if (!track) return;
+  // Multiple screen-share tracks may exist; render exactly one selected stream.
+  // Only faculty/admin can explicitly pin a screen share.
+  function refreshScreenShareStage() {
     const stage = $("screenShareStage");
     const host = $("screenShareVideoHost");
     const grid = $("videoGrid");
     if (!stage || !host || !grid) return;
-
-    const identity = isLocal ? (room?.localParticipant?.identity || "local") : (participant?.identity || "remote");
-    const key = `${identity}:${track.sid || track.mediaStreamTrack?.id || "screen"}`;
-    if (pinnedScreenShare?.key === key) return;
-
-    clearPinnedScreenShare(false);
-    const video = track.attach();
-    video.autoplay = true;
-    video.playsInline = true;
-    video.muted = true;
-    video.className = "pinned-screen-share-video";
-    video.setAttribute("aria-label", `${isLocal ? "Your" : participantLabel(participant) + "'s"} shared screen`);
-    host.replaceChildren(video);
+    const chosen = (manuallyPinnedIdentity && screenShares.get(manuallyPinnedIdentity)) ||
+      screenShares.get(room?.localParticipant?.identity) || [...screenShares.values()][0];
+    if (!chosen) {
+      if (pinnedScreenShare?.track) try { pinnedScreenShare.track.detach().forEach(el => el.remove()); } catch (_) {}
+      pinnedScreenShare = null;
+      host.replaceChildren(); stage.classList.add("hidden"); grid.classList.remove("screen-share-active");
+      $("unpinShareButton")?.setAttribute("hidden", "");
+      $("stopStudentShareButton")?.setAttribute("hidden", "");
+      updateVideoGridLayout();
+      return;
+    }
+    if (pinnedScreenShare?.track !== chosen.track) {
+      if (pinnedScreenShare?.track) try { pinnedScreenShare.track.detach().forEach(el => el.remove()); } catch (_) {}
+      const video = chosen.track.attach();
+      video.autoplay = true; video.playsInline = true; video.muted = true;
+      video.className = "pinned-screen-share-video";
+      host.replaceChildren(video);
+      video.play?.().catch(() => {});
+      pinnedScreenShare = chosen;
+    }
     const label = $("screenShareStageLabel");
-    if (label) label.textContent = isLocal ? "Your screen is being shared" : `${participantLabel(participant)} is sharing their screen`;
-    stage.classList.remove("hidden");
-    pinnedScreenShare = { key, track, participant, isLocal, video };
-    grid.classList.add("screen-share-active");
+    if (label) label.textContent = chosen.isLocal ? "You are sharing your screen" : `${participantLabel(chosen.participant)} is sharing their screen`;
+    stage.classList.remove("hidden"); grid.classList.add("screen-share-active");
+    const unpin = $("unpinShareButton");
+    if (unpin) unpin.hidden = !canModerate || !manuallyPinnedIdentity;
+    const stop = $("stopStudentShareButton");
+    if (stop) stop.hidden = !canModerate || chosen.isLocal || !shareIsStudent(chosen) || !chosen.trackSid;
     updateVideoGridLayout();
-    video.play?.().catch(() => {});
+  }
+
+  function shareIsStudent(share) {
+    try { return JSON.parse(share.participant?.metadata || "{}").role?.toLowerCase() === "student"; }
+    catch { return false; }
+  }
+
+  function showPinnedScreenShare(track, participant, isLocal = false, publication = null) {
+    if (!track) return;
+    const identity = participant?.identity || (isLocal ? room?.localParticipant?.identity : null);
+    if (!identity) return;
+    screenShares.set(identity, { track, participant, isLocal, identity,
+      trackSid: publication?.trackSid || track.sid || "" });
+    refreshScreenShareStage();
+    renderParticipants();
   }
 
   function clearPinnedScreenShare(updateLayout = true, track = null) {
-    if (!pinnedScreenShare) return;
-    if (track && pinnedScreenShare.track !== track) return;
-    try {
-      pinnedScreenShare.track.detach().forEach(element => {
-        if (element !== $("localVideo")) element.remove();
-      });
-    } catch (_) {}
-    const host = $("screenShareVideoHost");
-    if (host) host.replaceChildren();
-    $("screenShareStage")?.classList.add("hidden");
-    pinnedScreenShare = null;
+    if (track) {
+      for (const [identity, item] of screenShares) if (item.track === track) screenShares.delete(identity);
+    } else screenShares.clear();
+    if (manuallyPinnedIdentity && !screenShares.has(manuallyPinnedIdentity)) manuallyPinnedIdentity = null;
+    refreshScreenShareStage();
     if (updateLayout) updateVideoGridLayout();
+    renderParticipants();
+  }
+
+  async function stopStudentShare(share) {
+    if (!canModerate || !meeting?.id || !share?.trackSid || !shareIsStudent(share)) return;
+    if (!confirm(`Stop ${participantLabel(share.participant)}'s screen share?`)) return;
+    try {
+      await requestJson(`${API_BASE}/meetings/${meeting.id}/screen-share/stop`, {
+        method: "POST", body: JSON.stringify({ participantIdentity: share.identity, trackSid: share.trackSid })
+      });
+    } catch (error) { alert(error.message || "Could not stop screen sharing."); }
   }
 
   function updateParticipantCount() {
@@ -256,7 +299,26 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       const meta = document.createElement("span"); meta.className = "participant-meta";
       
       const sub = document.createElement("small"); sub.textContent = person.local ? "You · Meeting participant" : "Meeting participant";
-      meta.append(document.createTextNode(person.name), sub); row.append(avatar, meta); list.appendChild(row);
+      meta.append(document.createTextNode(person.name), sub); row.append(avatar, meta);
+      const share = screenShares.get(person.identity);
+      if (share) {
+        const controls = document.createElement("span"); controls.className = "participant-share-actions";
+        if (canModerate) {
+          const pin = document.createElement("button"); pin.type = "button";
+          pin.textContent = manuallyPinnedIdentity === person.identity ? "Unpin" : "Pin screen";
+          pin.addEventListener("click", () => {
+            manuallyPinnedIdentity = manuallyPinnedIdentity === person.identity ? null : person.identity;
+            refreshScreenShareStage(); renderParticipants();
+          });
+          controls.appendChild(pin);
+          if (!share.isLocal && shareIsStudent(share)) {
+            const stop = document.createElement("button"); stop.type = "button"; stop.textContent = "Stop share";
+            stop.addEventListener("click", () => stopStudentShare(share)); controls.appendChild(stop);
+          }
+        }
+        if (controls.childNodes.length) row.appendChild(controls);
+      }
+      list.appendChild(row);
     });
   }
 
@@ -343,7 +405,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
   function handleTrackSubscribed(track, publication, participant) {
     if (publication?.source === LivekitClient.Track.Source.ScreenShare) {
-      showPinnedScreenShare(track, participant, false);
+      showPinnedScreenShare(track, participant, false, publication);
       return;
     }
     if (publication?.source === LivekitClient.Track.Source.ScreenShareAudio) return;
@@ -397,6 +459,8 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     const wrapper = remoteElements.get(participant.identity);
     if (wrapper) wrapper.remove();
     remoteElements.delete(participant.identity);
+    const shared = screenShares.get(participant.identity);
+    if (shared) clearPinnedScreenShare(true, shared.track);
     updateParticipantCount();
   }
 
@@ -502,8 +566,11 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
   async function toggleScreenShare() {
     if (!room) return;
     try {
-      await room.localParticipant.setScreenShareEnabled(!screenShareEnabled);
-      screenShareEnabled = !screenShareEnabled;
+      // Capture the intended state before LiveKit publishes/unpublishes tracks:
+      // those events may update screenShareEnabled while the promise resolves.
+      const targetEnabled = !screenShareEnabled;
+      await room.localParticipant.setScreenShareEnabled(targetEnabled);
+      screenShareEnabled = targetEnabled;
       if (!screenShareEnabled && localScreenShareTrack) {
         clearPinnedScreenShare(true, localScreenShareTrack);
         localScreenShareTrack = null;
@@ -542,6 +609,9 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
   async function leaveMeeting(redirect = true) {
     intentionalLeave = true;
+    if (lifecyclePoll) clearInterval(lifecyclePoll);
+    if (countdownTick) clearInterval(countdownTick);
+    lifecycleSocket?.disconnect();
     if (room) {
       try { await room.disconnect(); } catch (error) { console.warn("LiveKit disconnect warning:", error); }
       room = null;
@@ -573,34 +643,6 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
   return String(room?.localParticipant?.name || full || u.name || u.fullName || u.username || u.email || "You").slice(0, 80);
 }
 
-function participantPhotoUrl(participant, local = false) {
-  let meta = {};
-  try { meta = JSON.parse(participant?.metadata || "{}"); } catch (_) {}
-  const stored = local ? currentUserObject() : {};
-  // No photo => "" => initials. No more guessing /assets/<id>/profile.jpg.
-  return profilePhotoUrl(meta.profile_image || stored.avatar || "");
-}
-
-function applyAvatarPhoto(avatar, participant, local = false) {
-  if (!avatar) return;
-  const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
-  const url = participantPhotoUrl(participant, local);
-  let image = avatar.querySelector(".participant-profile-photo");
-  const showInitials = () => { if (image) image.hidden = true; if (initials) initials.hidden = false; };
-  if (!url) return showInitials();
-  if (!image) {
-    image = document.createElement("img");
-    image.className = "participant-profile-photo";
-    image.alt = "";
-    image.hidden = true;
-    image.onload = () => { image.hidden = false; if (initials) initials.hidden = true; };
-    image.onerror = () => { image.dataset.failed = image.dataset.url; showInitials(); };
-    avatar.appendChild(image);
-  }
-  if (image.dataset.failed === url) return showInitials();
-  if (image.dataset.url !== url) { image.dataset.url = url; image.hidden = true; image.src = url; }
-  else if (image.complete && image.naturalWidth) { image.hidden = false; if (initials) initials.hidden = true; }
-}
   function currentUserObject() {
     for (const key of ["capsuUser", "user"]) {
       try {
@@ -637,29 +679,30 @@ function applyAvatarPhoto(avatar, participant, local = false) {
 
   function applyAvatarPhoto(avatar, participant, local = false) {
     if (!avatar) return;
+    const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
+    const url = participantPhotoUrl(participant, local);
     let image = avatar.querySelector(".participant-profile-photo");
+    const showInitials = () => { if (image) image.hidden = true; if (initials) initials.hidden = false; };
+    if (!url) { showInitials(); return; }
     if (!image) {
       image = document.createElement("img");
       image.className = "participant-profile-photo";
       image.alt = "";
       image.loading = "lazy";
-      image.onerror = () => {
-        image.hidden = true;
-        const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
-        if (initials) initials.hidden = false;
-      };
+      image.hidden = true;
+      image.onload = () => { image.hidden = false; if (initials) initials.hidden = true; };
+      image.onerror = () => { image.dataset.failed = image.dataset.url; showInitials(); };
       avatar.appendChild(image);
     }
-    const url = participantPhotoUrl(participant, local);
-    const initials = avatar.querySelector(".avatar-initials") || avatar.querySelector("#localAvatarInitials");
-    if (!url) {
+    if (image.dataset.failed === url) { showInitials(); return; }
+    if (image.dataset.url !== url) {
+      image.dataset.url = url;
       image.hidden = true;
-      if (initials) initials.hidden = false;
-      return;
+      image.src = `${url}${url.includes("?") ? "&" : "?"}v=1`;
+    } else if (image.complete && image.naturalWidth) {
+      image.hidden = false;
+      if (initials) initials.hidden = true;
     }
-    if (initials) initials.hidden = true;
-    image.hidden = false;
-    image.src = `${url}${url.includes("?") ? "&" : "?"}v=1`;
   }
 
   function addChatLine(name, message, mine=false) {
@@ -734,6 +777,99 @@ function applyAvatarPhoto(avatar, participant, local = false) {
   }
   async function sendReaction(emoji) { try { await sendRoomData(ACTIVITY_TOPIC,{type:"reaction",emoji});showReaction("You",emoji); } catch(e){console.warn("Reaction failed",e);} }
 
+  function showMeetingEnded(message = "This meeting has ended and cannot be rejoined.") {
+    if (meetingHasEnded) return;
+    meetingHasEnded = true; intentionalLeave = true;
+    if (lifecyclePoll) clearInterval(lifecyclePoll);
+    if (countdownTick) clearInterval(countdownTick);
+    lifecycleSocket?.disconnect();
+    $("meetingEndDialog")?.classList.add("hidden");
+    $("meetingEndBanner")?.classList.add("hidden");
+    $("meetingScreen")?.classList.add("hidden");
+    $("loadingScreen")?.classList.add("hidden");
+    $("errorScreen")?.classList.add("hidden");
+    $("meetingEndedScreen")?.classList.remove("hidden");
+    const detail = $("meetingEndedText"); if (detail) detail.textContent = message;
+    const back = $("meetingEndedReturn"); if (back) back.href = getReturnPath();
+    setStatus("Meeting ended", "disconnected");
+    if (room) { const oldRoom = room; room = null; oldRoom.disconnect().catch(() => {}); }
+  }
+
+  function updateEndCountdown() {
+    if (!meetingEndMillis || meetingHasEnded || !meeting) return;
+    const remaining = meetingEndMillis - (Date.now() + serverClockOffset);
+    const banner = $("meetingEndBanner");
+    const label = $("meetingEndCountdown");
+    if (remaining <= 5 * 60 * 1000) {
+      if (banner) banner.classList.remove("hidden");
+      const extendButton = $("openExtendButton"); if (extendButton) extendButton.hidden = !canExtend;
+      if (label) label.textContent = remaining > 0
+        ? `Meeting ends in ${Math.floor(remaining / 60000)}:${String(Math.floor((remaining % 60000) / 1000)).padStart(2, "0")}`
+        : "Checking scheduled meeting end…";
+      if (canExtend && meetingEndMillis !== endingDialogFor && remaining > 0) {
+        endingDialogFor = meetingEndMillis;
+        $("meetingEndDialog")?.classList.remove("hidden");
+        $("extendMeetingConfirm")?.focus();
+      }
+    } else if (banner) banner.classList.add("hidden");
+  }
+
+  async function checkMeetingSchedule() {
+    if (!meeting?.id || meetingHasEnded) return;
+    try {
+      const status = await requestJson(`${API_BASE}/meetings/${meeting.id}/status`);
+      serverClockOffset = new Date(status.server_now).getTime() - Date.now();
+      canExtend = Boolean(status.can_extend);
+      canModerate = Boolean(status.can_moderate);
+      $("hostPanel")?.classList.toggle("hidden", !canExtend);
+      const nextEnd = new Date(status.ends_at).getTime();
+      if (Number.isFinite(nextEnd)) meetingEndMillis = nextEnd;
+      if (status.ended || ["completed", "cancelled"].includes(status.status)) {
+        showMeetingEnded(); return;
+      }
+      updateEndCountdown(); renderParticipants(); refreshScreenShareStage();
+    } catch (error) { console.warn("Could not check meeting schedule:", error.message); }
+  }
+
+  async function extendMeeting() {
+    if (!meeting?.id || !canExtend || meetingHasEnded) return;
+    const button = $("extendMeetingConfirm");
+    const minutes = Number($("meetingExtensionMinutes")?.value || 15);
+    const errorEl = $("meetingExtendError");
+    if (button) button.disabled = true;
+    if (errorEl) errorEl.hidden = true;
+    try {
+      const result = await requestJson(`${API_BASE}/meetings/${meeting.id}/extend`, {
+        method: "POST", body: JSON.stringify({ minutes })
+      });
+      meeting.end_time = result.ends_at || result.meeting?.end_time;
+      meetingEndMillis = new Date(meeting.end_time).getTime();
+      $("meetingEndDialog")?.classList.add("hidden");
+      endingDialogFor = 0;
+      await checkMeetingSchedule();
+    } catch (error) {
+      if (errorEl) { errorEl.textContent = error.message; errorEl.hidden = false; }
+      else alert(error.message);
+    } finally { if (button) button.disabled = false; }
+  }
+
+  function startMeetingLifecycleUI() {
+    if (lifecyclePoll) clearInterval(lifecyclePoll);
+    if (countdownTick) clearInterval(countdownTick);
+    void checkMeetingSchedule();
+    countdownTick = setInterval(updateEndCountdown, 1000);
+    lifecyclePoll = setInterval(checkMeetingSchedule, 12000);
+    if (typeof window.io === "function") {
+      lifecycleSocket = window.io(API_BASE.replace(/\/api$/, ""), { auth: { token: getToken() }, transports: ["websocket", "polling"] });
+      lifecycleSocket.on("meeting:ending-soon", data => {
+        if (Number(data?.meetingId) === Number(meeting.id)) void checkMeetingSchedule();
+      });
+      lifecycleSocket.on("notification:changed", data => {
+        if (Number(data?.meetingId) === Number(meeting.id)) void checkMeetingSchedule();
+      });
+    }
+  }
+
   async function initializeMeeting() {
     try {
       const token = getToken();
@@ -781,13 +917,13 @@ function applyAvatarPhoto(avatar, participant, local = false) {
       room.on(events.DataReceived, onRoomData);
       room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
       room.on(events.TrackMuted, (publication, participant) => {
-        if (publication.kind !== LivekitClient.Track.Kind.Video) return;
+        if (publication.source !== LivekitClient.Track.Source.Camera) return;
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.add("camera-off"); syncAvatar(wrapper, participantLabel(participant), false); const badge = wrapper.querySelector(".camera-off-indicator"); if (badge) badge.hidden = false; }
         updateVideoGridLayout();
       });
       room.on(events.TrackUnmuted, (publication, participant) => {
-        if (publication.kind !== LivekitClient.Track.Kind.Video) return;
+        if (publication.source !== LivekitClient.Track.Source.Camera) return;
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.remove("camera-off"); syncAvatar(wrapper, participantLabel(participant), true); const badge = wrapper.querySelector(".camera-off-indicator"); if (badge) badge.hidden = true; }
         updateVideoGridLayout();
@@ -802,7 +938,8 @@ function applyAvatarPhoto(avatar, participant, local = false) {
       room.on(events.LocalTrackPublished, (publication) => {
         if (publication.source === LivekitClient.Track.Source.ScreenShare && publication.track) {
           localScreenShareTrack = publication.track;
-          showPinnedScreenShare(publication.track, room.localParticipant, true);
+          screenShareEnabled = true; updateControls();
+          showPinnedScreenShare(publication.track, room.localParticipant, true, publication);
           return;
         }
         if (publication.source === LivekitClient.Track.Source.Camera || publication.kind === LivekitClient.Track.Kind.Video) {
@@ -815,6 +952,7 @@ function applyAvatarPhoto(avatar, participant, local = false) {
             clearPinnedScreenShare(true, publication.track || null);
             localScreenShareTrack = null;
           }
+          screenShareEnabled = false; updateControls();
           return;
         }
         if (publication.track) publication.track.detach().forEach((element) => {
@@ -822,7 +960,10 @@ function applyAvatarPhoto(avatar, participant, local = false) {
         });
       });
       room.on(events.Disconnected, () => {
-        if (!intentionalLeave) setStatus("Disconnected", "disconnected");
+        if (!intentionalLeave) {
+          setStatus("Disconnected", "disconnected");
+          void checkMeetingSchedule();
+        }
       });
 
       // Surface a useful error instead of leaving the UI on Connecting forever.
@@ -863,6 +1004,7 @@ function applyAvatarPhoto(avatar, participant, local = false) {
         });
       });
       updateVideoGridLayout();
+      startMeetingLifecycleUI();
 
       // Joining must not fail just because a device is missing or permission is denied.
       try {
@@ -955,11 +1097,21 @@ function applyAvatarPhoto(avatar, participant, local = false) {
     $("leaveButton")?.addEventListener("click", () => leaveMeeting(true));
     $("retryButton")?.addEventListener("click", () => window.location.reload());
     $("hostEndButton")?.addEventListener("click", endMeetingForEveryone);
+    $("leaveMeetingButton")?.addEventListener("click", () => leaveMeeting(true));
+    $("hostExtendButton")?.addEventListener("click", () => { $("meetingEndDialog")?.classList.remove("hidden"); $("extendMeetingConfirm")?.focus(); });
+    $("openExtendButton")?.addEventListener("click", () => $("meetingEndDialog")?.classList.remove("hidden"));
+    $("extendMeetingConfirm")?.addEventListener("click", extendMeeting);
+    $("meetingContinueUntilEnd")?.addEventListener("click", () => $("meetingEndDialog")?.classList.add("hidden"));
+    $("unpinShareButton")?.addEventListener("click", () => { manuallyPinnedIdentity = null; refreshScreenShareStage(); renderParticipants(); });
+    $("stopStudentShareButton")?.addEventListener("click", () => stopStudentShare(pinnedScreenShare));
     initializeMeeting();
   });
 
   window.addEventListener("beforeunload", () => {
     intentionalLeave = true;
+    if (lifecyclePoll) clearInterval(lifecyclePoll);
+    if (countdownTick) clearInterval(countdownTick);
+    lifecycleSocket?.disconnect();
     if (room) room.disconnect().catch(() => {});
   });
 

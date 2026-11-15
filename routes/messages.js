@@ -62,6 +62,16 @@ async function sendMessage(db, conversationId, senderId, text, messageType = "te
   if (!["text", "image", "file", "system"].includes(messageType)) throw Object.assign(new Error("Invalid message type."), { status: 400 });
   const doc = { id: await nextId("messages"), conversation_id: Number(conversationId), sender_id: Number(senderId), message, message_type: messageType, file_url: extras.file_url || null, is_read: 0, created_at: new Date() };
   await db.collection("messages").insertOne(doc);
+  // REST senders use the same private notification room as Socket.IO senders.
+  try {
+    const io = require("../services/meeting-realtime").getIo();
+    if (io) {
+      const members = await participantsFor(db, conversationId);
+      members.filter(link => Number(link.user_id) !== Number(senderId)).forEach(link => {
+        io.to(`user:${Number(link.user_id)}`).emit("notification:changed", { type: "message", conversationId: Number(conversationId), messageId: doc.id });
+      });
+    }
+  } catch (error) { console.warn("MESSAGE BADGE NOTIFICATION ERROR:", error.message); }
   await db.collection("conversations").updateOne({ id: Number(conversationId) }, { $set: { updated_at: new Date() } });
   return doc;
 }
@@ -293,7 +303,8 @@ router.put("/conversations/:id/read", async (req, res) => {
     if (!conversationId) return res.status(400).json({ success: false, message: "Invalid conversation." });
     const db = await getDb();
     if (!(await isParticipant(db, conversationId, req.user.id))) return res.status(403).json({ success: false, message: "You are not part of this conversation." });
-    await db.collection("messages").updateMany({ conversation_id: conversationId, sender_id: { $ne: Number(req.user.id) }, is_read: 0 }, { $set: { is_read: 1, read_at: new Date() } });
+    await db.collection("messages").updateMany({ conversation_id: conversationId, sender_id: { $ne: Number(req.user.id) }, is_read: { $in: [0, false] } }, { $set: { is_read: 1, read_at: new Date() } });
+    req.app.get("io")?.to(`user:${Number(req.user.id)}`).emit("notification:changed", { type: "message_read", conversationId });
     return res.json({ success: true, message: "Conversation marked as read." });
   } catch (error) {
     console.error("MARK READ ERROR:", error);

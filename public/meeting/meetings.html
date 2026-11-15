@@ -167,6 +167,10 @@
                     <span class="screen-share-live-indicator">LIVE</span>
                 </div>
                 <div id="screenShareVideoHost" class="screen-share-video-host"></div>
+                <div class="screen-share-stage-actions">
+                    <button type="button" id="unpinShareButton" hidden>Unpin screen</button>
+                    <button type="button" id="stopStudentShareButton" hidden>Stop student's screen share</button>
+                </div>
             </div>
 
             <div
@@ -244,6 +248,10 @@
                  MEETING CONTROLS
             ========================================== -->
 
+            <div id="meetingEndBanner" class="meeting-end-banner hidden" role="status" aria-live="polite">
+                <span id="meetingEndCountdown">Scheduled meeting end</span>
+                <button type="button" id="openExtendButton" hidden>Extend meeting</button>
+            </div>
             <div class="cap-dock">
 <div
                 id="meetingControls"
@@ -380,6 +388,17 @@
 
 </main>
 
+    <div id="meetingEndDialog" class="meeting-extension-dialog hidden" role="dialog" aria-modal="true" aria-labelledby="meetingEndDialogTitle">
+        <div class="meeting-extension-content">
+            <h2 id="meetingEndDialogTitle">Your meeting ends soon</h2>
+            <p>Extend the scheduled meeting or let it end automatically.</p>
+            <label for="meetingExtensionMinutes">Extend by</label>
+            <select id="meetingExtensionMinutes"><option value="5">5 minutes</option><option value="15" selected>15 minutes</option><option value="30">30 minutes</option><option value="60">60 minutes</option><option value="120">120 minutes</option></select>
+            <p id="meetingExtendError" role="alert" hidden></p>
+            <div class="meeting-extension-buttons"><button type="button" id="extendMeetingConfirm" class="btn btn-primary">Extend meeting</button><button type="button" id="meetingContinueUntilEnd" class="btn">Let it end</button></div>
+        </div>
+    </div>
+    <section id="meetingEndedScreen" class="state-screen hidden" aria-live="assertive"><h2>Meeting ended</h2><p id="meetingEndedText">The scheduled meeting has ended.</p><a href="/dashboard.html" id="meetingEndedReturn" class="btn btn-primary">Return to dashboard</a></section>
 
     <!-- =================================================
          HOST CONTROL PANEL
@@ -395,6 +414,7 @@
         </div>
 
         <div class="host-panel-buttons">
+            <button id="hostExtendButton" class="btn btn-primary" type="button">Extend Meeting</button>
 
             <button
                 id="hostEndButton"
@@ -450,7 +470,8 @@
 
 <!-- LiveKit replaces the custom Socket.IO/WebRTC media signaling for meetings. -->
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" crossorigin="anonymous"></script>
-<script src="/meeting/livekit-meeting.js"></script>
+<script src="https://capsuconnect-api.onrender.com/socket.io/socket.io.js" defer></script>
+<script src="/meeting/livekit-meeting.js" defer></script>
 
 
 </body>

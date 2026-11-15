@@ -170,7 +170,7 @@ const io = new Server(server, {
 
     connectionStateRecovery: {
         maxDisconnectionDuration: 120000,
-        skipMiddlewares: true
+        skipMiddlewares: false
     }
 });
 
@@ -180,6 +180,7 @@ const io = new Server(server, {
 // =========================================================
 
 app.set("io", io);
+require("./services/meeting-realtime").setIo(io);
 initializeMeetingSocket(io);
 initializeChatSocket(io);
 

@@ -5,6 +5,8 @@ const crypto = require("crypto");
 const { getDb, nextId, intId, withoutPassword, userDisplayName, regexEscape } = require("../database/mongo");
 const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, cancelScheduledEmail } = require("../services/email");
 const { sendPushToUser } = require("../services/push-notifications");
+const { notifyMeetingUsers, meetingRecipientIds } = require("../services/meeting-notifications");
+const { closeLivekitRoom, livekitHttpUrl, roomNameFor } = require("../services/meeting-lifecycle");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 
@@ -229,6 +231,16 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
     const users = await db.collection("users").find({ id: { $in: ids } }, {
       projection: { id: 1, email: 1, first_name: 1, last_name: 1, username: 1, _id: 0 }
     }).toArray();
+    // Announcement-style unread meeting records for the unified dashboard counters.
+    await notifyMeetingUsers(db, null, meeting,
+      eventType === "reminder" ? "meeting_reminder" : eventType === "updated" || eventType === "cancelled" ? "meeting_update" : "meeting",
+      `${eventType}-${new Date(meeting.updated_at || meeting.created_at || Date.now()).getTime()}`,
+      `${meeting.title || "CAPSU meeting"} · ${eventType}`,
+      eventType === "cancelled" ? "This meeting was cancelled." : "Your meeting invitation or schedule has changed.",
+      ids
+    );
+    const io = require("../services/meeting-realtime").getIo();
+    if (io) for (const userId of ids) io.to(`user:${userId}`).emit("notification:changed", { type: "meeting", meetingId: meeting.id });
     const reminderAt = new Date(new Date(meeting.start_time || meeting.scheduled_at).getTime() - REMINDER_LEAD_MS);
     const now = new Date();
     const canScheduleReminder = scheduleReminder && reminderAt > now && reminderAt.getTime() <= now.getTime() + MAX_SCHEDULE_AHEAD_MS;
@@ -475,7 +487,7 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
 
     const { AccessToken } = require("livekit-server-sdk");
     // Stable, opaque room name; CAPSU's database room_id remains unchanged.
-    const roomName = `capsu-meeting-${Number(meeting.id)}-${clean(meeting.room_id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    const roomName = roomNameFor(meeting);
     const identity = `capsu-user-${Number(req.user.id)}`;
     const displayName = userDisplayName(user) || user.username || `User ${req.user.id}`;
     const accessToken = new AccessToken(livekitApiKey, livekitApiSecret, {
@@ -532,9 +544,11 @@ router.post("/:id/screen-share/stop", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
-    if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) {
-      return res.status(403).json({ success: false, message: "Only the meeting host or an administrator can moderate this meeting." });
+    if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) {
+      return res.status(403).json({ success: false, message: "You are not a participant in this meeting." });
     }
+    const windowState = await enforceMeetingWindow(db, meeting);
+    if (!windowState.allowed) return res.status(409).json({ success: false, message: windowState.message });
     const targetId = Number(participantIdentity.replace("capsu-user-", ""));
     const target = await db.collection("users").findOne({ id: targetId }, { projection: { role: 1, _id: 0 } });
     if (!target || clean(target.role).toLowerCase() !== "student") {
@@ -544,9 +558,17 @@ router.post("/:id/screen-share/stop", requireAuth, async (req, res) => {
     const apiKey = clean(process.env.LIVEKIT_API_KEY);
     const apiSecret = clean(process.env.LIVEKIT_API_SECRET);
     if (!livekitUrl || !apiKey || !apiSecret) return res.status(503).json({ success: false, message: "LiveKit server credentials are not configured." });
+    if (!(await isInvited(db, meeting, targetId))) return res.status(403).json({ success: false, message: "The student is not invited to this meeting." });
     const { RoomServiceClient } = require("livekit-server-sdk");
-    const service = new RoomServiceClient(livekitUrl, apiKey, apiSecret);
-    const roomName = `capsu-meeting-${Number(meeting.id)}-${clean(meeting.room_id).replace(/[^a-zA-Z0-9_-]/g, "")}`;
+    const service = new RoomServiceClient(livekitHttpUrl(livekitUrl), apiKey, apiSecret);
+    const roomName = roomNameFor(meeting);
+    // Never allow the track SID parameter to unpublish camera/audio tracks.
+    const liveParticipants = await service.listParticipants(roomName);
+    const liveTarget = liveParticipants.find(x => x.identity === participantIdentity);
+    const track = liveTarget?.tracks?.find(x => x.sid === trackSid);
+    if (!track || !["3", "screen_share", "screenshare"].includes(String(track.source).toLowerCase())) {
+      return res.status(409).json({ success: false, message: "That participant is no longer publishing the selected screen-share track." });
+    }
     await service.removePublishedTrack(roomName, participantIdentity, trackSid);
     console.info("[MEETING MODERATION] Student screen share stopped", { meetingId: id, actorId: req.user.id, targetId, trackSid });
     return res.json({ success: true, message: "Student screen sharing has been stopped." });
@@ -563,8 +585,9 @@ router.post("/:id/start", requireAuth, async (req, res) => {
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
     if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "Only the meeting host or administrator can start this meeting." });
-    if (meeting.status === "cancelled" || meeting.status === "completed") return res.status(400).json({ success: false, message: "This meeting cannot be started." });
-    await db.collection("meetings").updateOne({ id }, { $set: { status: "ongoing", updated_at: new Date() } });
+    const state = await enforceMeetingWindow(db, meeting);
+    if (!state.allowed) return res.status(409).json({ success: false, message: state.message });
+    await db.collection("meetings").updateOne({ id, status: { $in: ["approved", "ongoing"] } }, { $set: { status: "ongoing", updated_at: new Date() } });
     const updated = await findMeeting(db, id);
     return res.json({ success: true, message: "Meeting started.", meeting: updated });
   } catch (error) {
@@ -588,15 +611,39 @@ router.post("/:id/extend", requireAuth, async (req, res) => {
     if (!Number.isInteger(minutes) || minutes < 5 || minutes > 120) return res.status(400).json({ success: false, message: "Extension must be between 5 and 120 minutes." });
     const currentEnd = parseDate(meeting.end_time);
     if (!currentEnd) return res.status(409).json({ success: false, message: "This meeting has no valid scheduled end time." });
-    const newEnd = new Date(Math.max(currentEnd.getTime(), Date.now()) + minutes * 60000);
-    await db.collection("meetings").updateOne({ id }, { $set: { end_time: newEnd, extended_at: new Date(), updated_at: new Date() }, $unset: { ending_warning_sent_at: "", ending_warning_delivery_error: "" }, $inc: { extension_count: 1 } });
+    if (currentEnd.getTime() <= Date.now()) return res.status(409).json({ success: false, message: "The meeting already ended and cannot be extended." });
+    const state = await enforceMeetingWindow(db, meeting);
+    if (!state.allowed) return res.status(409).json({ success: false, message: state.message });
+    const newEnd = new Date(currentEnd.getTime() + minutes * 60000);
+    const changed = await db.collection("meetings").updateOne(
+      { id, status: { $in: ["approved", "ongoing"] }, end_time: currentEnd },
+      { $set: { end_time: newEnd, extended_at: new Date(), updated_at: new Date() }, $unset: { ending_warning_sent_at: "", ending_warning_delivery_error: "" }, $inc: { extension_count: 1 } }
+    );
+    if (!changed.modifiedCount) return res.status(409).json({ success: false, message: "Meeting schedule changed. Refresh and retry." });
     const updated = await findMeeting(db, id);
     await notifyMeetingParticipants(db, updated, "updated");
+    req.app.get("io")?.to(`meeting-${id}`).emit("meeting:extended", { meetingId: id, endsAt: newEnd });
     return res.json({ success: true, message: `Meeting extended by ${minutes} minutes.`, meeting: await enrichMeeting(db, updated), ends_at: newEnd });
   } catch (error) {
     console.error("EXTEND MEETING ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to extend meeting." });
   }
+});
+
+// Used by the LiveKit client to check the authoritative end time (not the browser clock).
+router.get("/:id/status", requireAuth, async (req, res) => {
+  try {
+    const db = await getDb();
+    const meeting = await findMeeting(db, req.params.id);
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "Not invited." });
+    const state = await enforceMeetingWindow(db, meeting);
+    return res.json({ success: true, status: state.allowed ? meeting.status : state.code === "MEETING_TIME_EXPIRED" ? "completed" : meeting.status,
+      ends_at: meeting.end_time, server_now: new Date(),
+      can_extend: isAdmin(req) || Number(meeting.host_id) === Number(req.user.id),
+      can_moderate: isAdmin(req) || req.user.role === "faculty",
+      ended: ["MEETING_ENDED", "MEETING_TIME_EXPIRED"].includes(state.code) });
+  } catch (error) { console.error("MEETING STATUS ERROR:", error); return res.status(500).json({ success: false, message: "Unable to check meeting." }); }
 });
 
 router.get("/:id", requireAuth, async (req, res) => {
@@ -662,8 +709,24 @@ async function setMeetingStatus(req, res, status) {
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
     if (!isAdmin(req) && Number(meeting.host_id) !== Number(req.user.id)) return res.status(403).json({ success: false, message: "You cannot manage this meeting." });
     const previousStatus = meeting.status;
-    await db.collection("meetings").updateOne({ id }, { $set: { status, updated_at: new Date() } });
+    if (["completed", "cancelled"].includes(previousStatus) && previousStatus !== status) return res.status(409).json({ success: false, message: "An ended or cancelled meeting cannot be reopened." });
+    if (["approved", "ongoing"].includes(status)) {
+      const windowState = meetingWindowState(meeting);
+      if (!windowState.allowed && windowState.code !== "MEETING_NOT_APPROVED") return res.status(409).json({ success: false, message: windowState.message });
+    }
+    await db.collection("meetings").updateOne({ id }, { $set: { status, updated_at: new Date(), ...(status === "completed" ? { completed_at: new Date() } : {}) } });
     const updatedMeeting = await findMeeting(db, id);
+    if (["completed", "cancelled"].includes(status)) {
+      try {
+        await closeLivekitRoom(updatedMeeting);
+        await db.collection("meetings").updateOne({ id }, { $set: { livekit_room_closed_at: new Date() } });
+      } catch (error) { console.warn("MEETING ROOM CLOSE:", error.message); }
+      req.app.get("io")?.to(`meeting-${id}`).emit("meeting:ended", { meetingId: id });
+    }
+    if (previousStatus !== status) {
+      const ids = await meetingRecipientIds(db, updatedMeeting);
+      await notifyMeetingUsers(db, req.app.get("io"), updatedMeeting, "meeting_update", `status-${status}-${Date.now()}`, `Meeting ${status}`, updatedMeeting.title || "CAPSU meeting", ids);
+    }
     if (status === "approved" && previousStatus !== "approved") {
       await notifyMeetingParticipants(db, updatedMeeting, "approved", { scheduleReminder: true });
     } else if (status === "cancelled" && previousStatus !== "cancelled") {

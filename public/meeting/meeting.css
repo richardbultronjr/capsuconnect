@@ -2143,3 +2143,17 @@ MOBILE
 @media (max-width: 760px) {
   .gallery-overflow-tile { min-height: 0; font-size: 18px; }
 }
+
+/* Final meeting phase: countdown, moderator controls and responsive gallery */
+.meeting-end-banner{display:flex;align-items:center;justify-content:space-between;gap:12px;padding:10px 16px;margin:8px 12px;border-radius:12px;background:#172b4c;color:#fff;border:1px solid #d9ad48}
+.meeting-end-banner button,.screen-share-stage-actions button{padding:8px 12px;border-radius:9px;border:1px solid #d9ad48;background:#f2c862;color:#102744;font-weight:700;cursor:pointer}
+.screen-share-stage-actions{display:flex;gap:8px;flex-wrap:wrap;padding:8px}
+.meeting-extension-dialog{position:fixed;inset:0;z-index:99999;background:rgba(5,18,44,.82);display:flex;align-items:center;justify-content:center;padding:16px}
+.meeting-extension-content{width:min(96vw,450px);background:#102b54;color:#fff;border:1px solid #d9ad48;border-radius:18px;padding:26px;box-shadow:0 12px 40px #0009}
+.meeting-extension-content select{display:block;width:100%;margin:8px 0 14px;background:#fff;color:#173054;padding:10px;border-radius:10px}
+.meeting-extension-buttons{display:flex;gap:10px;flex-wrap:wrap}
+.participant-row .participant-share-actions{display:flex;gap:5px;margin-left:auto;flex-wrap:wrap}
+.participant-share-actions button{font-size:12px;padding:5px 8px;border-radius:8px;border:1px solid #d3af61;background:#142f54;color:#fff;cursor:pointer}
+.meeting-screen .video-grid .gallery-overflow-tile{display:grid;place-items:center;min-height:120px;background:#173456;border:1px solid #d0a953;border-radius:14px;font-size:1.4rem;font-weight:700}
+@media(max-width:720px){.meeting-screen .video-grid{grid-template-columns:repeat(2,minmax(0,1fr))!important;grid-template-rows:auto!important;gap:8px!important}.meeting-screen .video-grid .video-container,.meeting-screen .video-grid .remote-video-container{grid-column:auto!important;grid-row:auto!important;min-height:140px}.meeting-extension-buttons>*{flex:1}}
+@media(max-width:420px){.meeting-screen .video-grid{grid-template-columns:minmax(0,1fr)!important}.meeting-end-banner{flex-wrap:wrap}}

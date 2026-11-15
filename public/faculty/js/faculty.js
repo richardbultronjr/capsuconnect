@@ -1522,6 +1522,7 @@ container.innerHTML =
                         data-id="${Number(
                             announcement.id
                         )}"
+                        data-announcement-id="${Number(announcement.id) || 0}"
                     >
 
                         <div
@@ -6956,20 +6957,8 @@ NOTIFICATIONS
 -----------------------------------------------------
 */
 
-document
-    .getElementById(
-        "notificationButton"
-    )
-    ?.addEventListener(
-        "click",
-        () => {
-
-            showToast(
-                "No new notifications."
-            );
-
-        }
-    );
+// Meeting notification inbox is handled by /js/unread-notifications.js.
+// Do not display the old hardcoded "No new notifications" toast.
 
 }
 

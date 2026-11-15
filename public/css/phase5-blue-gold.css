@@ -164,3 +164,17 @@ body .brand-logo { background: #f1ca6b !important; color: #092347 !important; }
   body :is(button, .btn, .button) { transition: none !important; }
 }
 .id-review-image-card :is(img,a)[hidden] { display: none !important; }
+
+/* Final integration: shared meeting notice inbox */
+#notificationButton{position:relative}
+.capsu-unread-badge{position:absolute;right:-5px;top:-5px;padding:1px 6px;min-width:18px;border-radius:999px;background:#e6b95d;color:#0b2548;font-size:12px;font-weight:800}
+.capsu-notifications-tray{position:fixed;right:20px;top:82px;z-index:99995;width:min(92vw,380px);max-height:70vh;overflow-y:auto;padding:18px;background:#112e55;border:1px solid #e2bb6a;border-radius:16px;color:#fff;box-shadow:0 16px 50px rgba(0,0,0,.4)}
+.capsu-notifications-tray.hidden{display:none!important}
+.capsu-notifications-tray h3{font-size:18px;margin:0 0 10px}
+.capsu-notifications-tray button{padding:8px 12px;background:#e5bd62;color:#122744;border:0;border-radius:8px;cursor:pointer}
+.capsu-notice{border-bottom:1px solid #ffffff3c;padding:10px 0}
+.capsu-notice.read{opacity:.65}
+.capsu-notice p{font-size:13px;margin:5px 0}
+.capsu-notice a{color:#f7d67e;text-decoration:underline}
+
+.capsu-stat-unread-caption{display:block;margin-top:4px;color:#f8d885;font-size:12px;font-weight:600}

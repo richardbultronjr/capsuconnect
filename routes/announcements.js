@@ -96,7 +96,9 @@ router.get("/:id", async (req, res) => {
     const db = await getDb();
     const doc = await db.collection("announcements").findOne({ id }, { projection: { _id: 0 } });
     if (!doc) return res.status(404).json({ success: false, message: "Announcement not found." });
-    if (!doc.is_published && roleOf(req) === "student") return res.status(403).json({ success: false, message: "This announcement is not published." });
+    const account = await db.collection("users").findOne({ id: Number(req.user.id) }, { projection: { _id: 0, password: 0 } }) || req.user;
+    if (!(await canReceiveAnnouncement(db, account, doc))) return res.status(403).json({ success: false, message: "This announcement is not for your account." });
+    if (!doc.is_published && !canManage(req, doc)) return res.status(403).json({ success: false, message: "This announcement is not published." });
     return res.json({ success: true, announcement: await populateAuthor(db, doc) });
   } catch (error) {
     console.error("GET /api/announcements/:id ERROR:", error);

@@ -4223,25 +4223,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                 );
 
 
-            if (notifications) {
-
-                notifications.addEventListener(
-                    "click",
-                    function () {
-
-                        call(
-                            "showSection",
-                            "announcements"
-                        );
-
-                        updatePageTitle(
-                            "announcements"
-                        );
-
-                    }
-                );
-
-            }
+            // Notification button is handled by the shared unread inbox.
+            // Announcements remain accessible through their navigation item.
 
 
             /*

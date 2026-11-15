@@ -1829,6 +1829,7 @@ async function loadDashboardAnnouncements() {
 
                             <div
                                 class="dashboard-announcement-item"
+                                data-announcement-id="${id}"
                                 onclick="openAnnouncementFromDashboard(${id})"
                             >
 
@@ -2338,6 +2339,9 @@ function renderAnnouncements(
 
                         <article
                             class="announcement-card"
+                            tabindex="0" role="button"
+                            data-announcement-id="${Number(announcement.id) || 0}"
+                            aria-label="Mark announcement as read"
                         >
 
                             <div

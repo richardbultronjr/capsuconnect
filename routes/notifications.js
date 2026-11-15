@@ -52,7 +52,7 @@ router.get('/summary', async (req, res) => {
     const links = await db.collection('conversation_participants').find({ user_id: userId }, { projection: { conversation_id: 1, _id: 0 } }).toArray();
     const conversationIds = links.map(x => Number(x.conversation_id));
     const unreadMessages = conversationIds.length
-      ? await db.collection('messages').countDocuments({ conversation_id: { $in: conversationIds }, sender_id: { $ne: userId }, is_read: 0 })
+      ? await db.collection('messages').countDocuments({ conversation_id: { $in: conversationIds }, sender_id: { $ne: userId }, is_read: { $in: [0, false] } })
       : 0;
 
     const user = await db.collection('users').findOne({ id: userId }, { projection: { _id: 0, role: 1, course: 1 } });
@@ -62,7 +62,7 @@ router.get('/summary', async (req, res) => {
       const audience = String(a.audience || 'all').toLowerCase();
       if (audience === 'selected') return (a.participant_ids || []).map(Number).includes(userId);
       if (audience === 'faculty_staff') return ['faculty', 'staff', 'admin'].includes(role);
-      if (audience === 'students') return role === 'student' && (!a.target_course || a.target_course === '__ALL_COURSES__' || String(a.target_course) === String(user?.course || ''));
+      if (audience === 'students') return role === 'student' && (!a.target_course || a.target_course === '__ALL_COURSES__' || String(a.target_course).trim().toLowerCase() === String(user?.course || '').trim().toLowerCase());
       return true;
     }).map(a => Number(a.id));
     const readDocs = eligibleIds.length ? await db.collection('announcement_reads').find({ user_id: userId, announcement_id: { $in: eligibleIds } }, { projection: { announcement_id: 1, _id: 0 } }).toArray() : [];
@@ -93,7 +93,7 @@ router.post('/announcements/:id/read', async (req, res) => {
       : audience === 'faculty_staff'
         ? ['faculty', 'staff', 'admin'].includes(role)
         : audience === 'students'
-          ? role === 'student' && (!announcement.target_course || announcement.target_course === '__ALL_COURSES__' || String(announcement.target_course) === String(user?.course || ''))
+          ? role === 'student' && (!announcement.target_course || announcement.target_course === '__ALL_COURSES__' || String(announcement.target_course).trim().toLowerCase() === String(user?.course || '').trim().toLowerCase())
           : true;
     if (!allowed) return res.status(403).json({ success: false, message: 'This announcement is not addressed to your account.' });
     await db.collection('announcement_reads').updateOne(
@@ -106,6 +106,27 @@ router.post('/announcements/:id/read', async (req, res) => {
     console.error('MARK ANNOUNCEMENT READ ERROR:', error);
     return res.status(500).json({ success: false, message: 'Unable to mark announcement as read.' });
   }
+});
+
+// List recent meeting notifications with safe same-site links.
+router.get('/meetings', async (req, res) => {
+  try {
+    const db = await getDb();
+    const records = await db.collection('notifications').find({ user_id: Number(req.user.id), type: { $in: ['meeting', 'meeting_update', 'meeting_reminder'] } }, { projection: { _id: 0, notification_key: 1, type: 1, title: 1, message: 1, url: 1, is_read: 1, created_at: 1 } }).sort({ created_at: -1 }).limit(50).toArray();
+    return res.json({ success: true, notifications: records });
+  } catch (error) { console.error('MEETING NOTIFICATION LIST ERROR', error); return res.status(500).json({ success: false, message: 'Notifications unavailable.' }); }
+});
+router.post('/meetings/read', async (req, res) => {
+  try {
+    const db = await getDb();
+    const key = String(req.body?.key || '').trim();
+    if (key.length > 250) return res.status(400).json({ success: false, message: 'Invalid notification key.' });
+    const query = { user_id: Number(req.user.id), type: { $in: ['meeting', 'meeting_update', 'meeting_reminder'] }, is_read: { $in: [0, false, null] } };
+    if (key) query.notification_key = key;
+    await db.collection('notifications').updateMany(query, { $set: { is_read: 1, read_at: new Date() } });
+    req.app.get('io')?.to(`user:${Number(req.user.id)}`).emit('notification:changed', { type: 'meeting_read' });
+    return res.json({ success: true });
+  } catch (error) { console.error('MEETING NOTIFICATION READ ERROR', error); return res.status(500).json({ success: false, message: 'Unable to mark notifications read.' }); }
 });
 
 module.exports = router;
