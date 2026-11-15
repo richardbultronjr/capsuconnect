@@ -5397,13 +5397,13 @@ document
                     .toLowerCase();
 
 
-            item.style.display =
-                !search ||
-                text.includes(
-                    search
-                )
-                    ? ""
-                    : "none";
+            // The mobile inbox has display:flex!important in its shared theme.
+            // Use an important inline value so searching still hides rows.
+            if (!search || text.includes(search)) {
+                item.style.removeProperty("display");
+            } else {
+                item.style.setProperty("display", "none", "important");
+            }
 
         }
     );
@@ -5748,11 +5748,11 @@ await loadConversationMessages(
 );
 
 
-document
-    .getElementById(
-        "messageInput"
-    )
-    ?.focus();
+// Match Student mobile messaging: don't pop up the keyboard until the
+// faculty member taps the composer. Desktop retains the old focus behavior.
+if (!window.matchMedia("(max-width: 800px)").matches) {
+    document.getElementById("messageInput")?.focus();
+}
 
 }
 
