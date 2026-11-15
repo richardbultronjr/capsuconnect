@@ -1,20 +1,9 @@
 "use strict";
 const { getMemberships, countUnreadForUser } = require('./message-unread');
 
+const { canViewAnnouncement } = require('./announcement-audience');
 function canViewPublishedAnnouncement(announcement, user) {
-  const role = String(user?.role || '').toLowerCase();
-  const userId = Number(user?.id);
-  if (role === 'admin' || Number(announcement.author_id) === userId) return true;
-  const audience = String(announcement.audience || 'all').toLowerCase();
-  if (audience === 'selected') return (announcement.participant_ids || []).map(Number).includes(userId);
-  if (audience === 'faculty_staff') return ['faculty', 'staff', 'admin'].includes(role);
-  if (audience === 'students') {
-    if (role !== 'student') return false;
-    const course = String(announcement.target_course || '').trim().toLowerCase();
-    return !course || course === '__all_courses__' || course === 'all courses' ||
-      course === String(user?.course || '').trim().toLowerCase();
-  }
-  return ['student', 'faculty', 'staff', 'admin'].includes(role);
+  return canViewAnnouncement(user, announcement);
 }
 
 function isUpcomingOrOngoing(meeting, now = new Date()) {

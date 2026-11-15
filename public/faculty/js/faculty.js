@@ -1612,6 +1612,8 @@ container.innerHTML =
                                         </button>
 
 
+                                        <button type="button" class="button" onclick="viewAnnouncementEmailStatus(${Number(announcement.id)})">Email status</button>
+
                                         <button
                                             type="button"
                                             class="button danger"
@@ -2132,10 +2134,9 @@ try {
     }
 
 
-    showToast(
-        response.message ||
-        "Announcement saved successfully."
-    );
+    const emailDelivery = response?.delivery;
+    const queuedNote = emailDelivery ? ` · ${Number(emailDelivery.emailQueued || 0)} email(s) queued for ${Number(emailDelivery.recipients || 0)} recipient(s)` : "";
+    showToast((response.message || "Announcement saved successfully.") + queuedNote);
 
 
     closeModal(
@@ -6601,6 +6602,16 @@ form.addEventListener(
 ANNOUNCEMENT FORM
 
 */
+
+async function viewAnnouncementEmailStatus(id) {
+    try {
+        const response = await api(`/announcements/${encodeURIComponent(id)}/email-delivery`);
+        const d = response.delivery || {};
+        const summary = `${Number(d.sent || 0)} accepted, ${Number(d.pending || 0) + Number(d.processing || 0) + Number(d.retry || 0)} waiting, ${Number(d.failed || 0)} failed, ${Number(d.cancelled || 0)} cancelled`;
+        alert(`Announcement email status: ${summary}${!d.configured ? "\nBrevo email is not configured on Render." : ""}`);
+    } catch (error) { showToast(error.message || "Unable to load email delivery status.", "error"); }
+}
+window.viewAnnouncementEmailStatus = viewAnnouncementEmailStatus;
 
 function setupAnnouncementForm() {
 

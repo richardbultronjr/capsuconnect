@@ -14,7 +14,7 @@ function escapeHtml(value) {
   return String(value ?? "").replace(/[&<>"']/g, (ch) => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[ch]));
 }
 
-async function sendAnnouncementNotifications(users, announcement) {
+async function sendAnnouncementNotifications(users, announcement, options = {}) {
   const appUrl = clean(process.env.APP_URL) || "https://capsuconnect.vercel.app";
   const title = clean(announcement.title);
   const content = clean(announcement.content);
@@ -25,7 +25,7 @@ async function sendAnnouncementNotifications(users, announcement) {
 
   for (const user of users) {
     const email = clean(user.email);
-    if (email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
+    if (options.email !== false && email && /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email)) {
       try {
         await sendEmail({ to: email, subject: `CAPSU Connect: ${title}`, html, text: `${title}\n\n${content}\n\nOpen: ${appUrl}/student-login.html` });
         results.emailSent++;

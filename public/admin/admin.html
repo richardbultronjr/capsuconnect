@@ -1042,6 +1042,21 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/css/reference-glass-panels.css" data-capsu-design="reference-glass">
 <link rel="stylesheet" href="/css/capsu-color-contrast-fix.css?v=2">
 <link rel="stylesheet" href="/css/capsu-light-only.css?v=1">
+<style>
+/* Admin announcement audience and recipient selection */
+.capsu-announcement-audience{display:grid;gap:10px;padding:14px;border:1px solid #c5dfef;border-radius:12px;background:#f3faff}
+.capsu-announcement-audience label{color:#1c4568!important;font-weight:700}
+.capsu-announcement-audience small{color:#52738b!important}
+.capsu-announcement-audience select,.capsu-announcement-audience input{width:100%;min-height:40px;border:1px solid #b9d8ea;border-radius:9px;padding:8px 10px;background:white!important;color:#20415c!important}
+.capsu-announcement-subgroup{display:grid;gap:8px;padding:10px;background:white;border-radius:10px}
+.capsu-announcement-subgroup[hidden]{display:none!important}
+.capsu-announcement-recipient-list{max-height:220px;overflow-y:auto;border:1px solid #c8e0ef;border-radius:9px;background:white}
+.capsu-announcement-recipient-list label{display:flex;align-items:center;gap:10px;padding:9px 11px;border-bottom:1px solid #e0eef6;cursor:pointer;font-weight:400}
+.capsu-announcement-recipient-list label:hover{background:#eff8ff}
+.capsu-announcement-recipient-list input[type=checkbox]{width:18px;height:18px;min-height:18px;flex-shrink:0}
+.capsu-announcement-recipient-list .recipient-detail{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
+#announcementModal .modal-card{max-height:90dvh;overflow-y:auto}
+</style>
 </head>
 
 
@@ -3978,6 +3993,30 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         </div>
 
 
+        <div class="form-group capsu-announcement-audience">
+            <label for="adminAnnouncementAudience">Send announcement and email to</label>
+            <select id="adminAnnouncementAudience">
+                <option value="all">Everyone — students, faculty, staff and admin</option>
+                <option value="students">Students — choose course</option>
+                <option value="faculty">Faculty only</option>
+                <option value="faculty_staff">Faculty and staff</option>
+                <option value="selected">Specific users — select individually</option>
+            </select>
+            <div id="adminAnnouncementCourseGroup" class="capsu-announcement-subgroup" hidden>
+                <label for="adminAnnouncementCourse">Student course</label>
+                <select id="adminAnnouncementCourse"><option value="__ALL_COURSES__">All courses</option></select>
+                <small>All courses emails every active student; a specific course emails only its students.</small>
+            </div>
+            <div id="adminAnnouncementSelectedGroup" class="capsu-announcement-subgroup" hidden>
+                <label for="adminAnnouncementRecipientSearch">Choose recipients</label>
+                <input id="adminAnnouncementRecipientSearch" type="search" placeholder="Search name, email, role or course" autocomplete="off">
+                <div id="adminAnnouncementRecipientList" class="capsu-announcement-recipient-list" aria-live="polite"></div>
+                <small id="adminAnnouncementRecipientCount">0 users selected</small>
+                <small>Only checked users receive the announcement and its email.</small>
+            </div>
+            <small>Emails are queued on publication and delivered through Brevo. Drafts do not send email.</small>
+        </div>
+
         <div class="form-group">
 
             <label>
@@ -4017,6 +4056,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             <button
                 type="button"
                 class="btn primary"
+                id="adminPublishAnnouncementButton"
                 onclick="createAnnouncement()"
             >
                 Publish Announcement
@@ -5095,6 +5135,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script
     src="/admin/js/admin.js"
 ></script>
+<script src="/admin/js/announcement-editor.js"></script>
   <script src="/js/profile-avatar.js"></script>
 
 

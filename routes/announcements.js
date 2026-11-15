@@ -2,6 +2,9 @@
 const express = require("express");
 const { getDb, nextId, intId, userDisplayName, regexEscape } = require("../database/mongo");
 const { sendAnnouncementNotifications } = require("../services/announcement-notifications");
+const { normalizeAudience, normalizeCourse, allCourses, canViewAnnouncement, isAnnouncementRecipient } = require("../services/announcement-audience");
+const { getActiveCourses } = require("../services/course-catalog");
+const { enqueueAnnouncementEmails, processAnnouncementEmailQueue, announcementEmailStats } = require("../services/announcement-email-delivery");
 const { sendPushToUser } = require("../services/push-notifications");
 const { authenticateToken } = require("../middleware/auth");
 const router = express.Router();
@@ -10,32 +13,69 @@ const clean = (v) => String(v ?? "").trim();
 const roleOf = (req) => String(req.user?.role || "").toLowerCase();
 const canManage = (req, doc) => roleOf(req) === "admin" || (roleOf(req) === "faculty" && Number(doc?.author_id) === Number(req.user.id));
 
-function normalizeAudience(value) {
-  const audience = clean(value || "all").toLowerCase();
-  return ["all", "students", "faculty_staff", "selected"].includes(audience) ? audience : null;
+async function canReceiveAnnouncement(db, user, doc) {
+  return canViewAnnouncement(user, doc);
 }
 
-async function canReceiveAnnouncement(db, user, doc) {
-  const role = roleOf({ user });
-  if (role === "admin") return true;
-  if (Number(doc.author_id) === Number(user.id)) return true;
-
-  const audience = normalizeAudience(doc.audience || "all") || "all";
-  const userId = Number(user.id);
+async function validateRecipientSelection(db, audience, targetCourse, participantIds) {
+  if (audience === "students" && !allCourses(targetCourse)) {
+    const courses = await getActiveCourses(db);
+    if (!courses.some(course => normalizeCourse(course.code) === normalizeCourse(targetCourse))) {
+      return "Choose an active student course from the list.";
+    }
+  }
   if (audience === "selected") {
-    return Array.isArray(doc.participant_ids) && doc.participant_ids.some(id => Number(id) === userId);
+    if (!participantIds.length) return "Select at least one participant.";
+    const activeCount = await db.collection("users").countDocuments({
+      id: { $in: participantIds }, account_status: "active",
+      role: { $in: ["student", "faculty", "staff", "admin"] }
+    });
+    if (activeCount !== participantIds.length) return "One or more selected accounts are no longer active. Refresh the recipient list.";
   }
-  if (audience === "faculty_staff") {
-    return ["faculty", "staff", "admin"].includes(role);
+  return null;
+}
+
+async function findActiveRecipients(db, announcement) {
+  const activeUsers = await db.collection("users").find(
+    { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
+    { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1,
+      mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
+  ).toArray();
+  return activeUsers.filter(user => isAnnouncementRecipient(user, announcement));
+}
+
+async function queuePublishedAnnouncement(db, announcement, req) {
+  const recipients = await findActiveRecipients(db, announcement);
+  const delivery = await enqueueAnnouncementEmails(db, recipients, announcement);
+  await db.collection("announcements").updateOne({ id: announcement.id, email_queue_state: "pending" },
+    { $set: { email_queue_state: "queued", email_recipient_count: recipients.length, email_queued_at: new Date() } });
+  const io = req.app.get("io");
+  if (io) for (const recipient of recipients) {
+    io.to(`user:${Number(recipient.id)}`).emit("notification:changed", { type: "announcement", announcementId: announcement.id });
   }
-  if (audience === "students") {
-    if (role !== "student") return false;
-    const targetCourse = clean(doc.target_course || "__ALL_COURSES__");
-    if (!targetCourse || targetCourse === "__ALL_COURSES__" || targetCourse.toLowerCase() === "all courses") return true;
-    const freshUser = await db.collection("users").findOne({ id: userId }, { projection: { course: 1, _id: 0 } });
-    return clean(freshUser?.course).toLowerCase() === targetCourse.toLowerCase();
-  }
-  return ["student", "faculty", "staff", "admin"].includes(role);
+  // Push and optional SMS are separate from the durable email queue and never
+  // delay the HTTP response or cause duplicate announcement creation.
+  setImmediate(async () => {
+    try {
+      const sms = await sendAnnouncementNotifications(recipients, announcement, { email: false });
+      if (sms.smsSent) console.log(`[CAPSU announcement] ${sms.smsSent} SMS queued for ${announcement.id}`);
+    } catch (error) { console.warn("Announcement SMS error:", error.message); }
+    for (const recipient of recipients) {
+      try {
+        const role = String(recipient.role || "student").toLowerCase();
+        const target = role === "faculty" ? "/faculty/faculty.html" :
+          role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
+        await sendPushToUser(db, recipient.id, {
+          title: `CAPSU Announcement: ${announcement.title}`,
+          body: String(announcement.content || "").slice(0, 180),
+          url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}${target}`,
+          tag: `capsu-announcement-${announcement.id}`
+        });
+      } catch (error) { console.warn("Announcement push error:", error.message); }
+    }
+  });
+  setImmediate(() => { void processAnnouncementEmailQueue(db); });
+  return delivery;
 }
 
 async function populateAuthor(db, announcement) {
@@ -89,6 +129,23 @@ router.get("/recipients", async (req, res) => {
   }
 });
 
+router.get("/:id/email-delivery", async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    if (!id) return res.status(400).json({ success: false, message: "Invalid announcement ID." });
+    const db = await getDb();
+    const announcement = await db.collection("announcements").findOne({ id });
+    if (!announcement) return res.status(404).json({ success: false, message: "Announcement not found." });
+    if (!canManage(req, announcement)) return res.status(403).json({ success: false, message: "Only the author or administrator can see email delivery status." });
+    const stats = await announcementEmailStats(db, id);
+    return res.json({ success: true, delivery: stats, email_queue_state: announcement.email_queue_state || null,
+      email_recipient_count: announcement.email_recipient_count || 0 });
+  } catch (error) {
+    console.error("ANNOUNCEMENT DELIVERY STATUS ERROR:", error);
+    return res.status(500).json({ success: false, message: "Unable to load email delivery status." });
+  }
+});
+
 router.get("/:id", async (req, res) => {
   try {
     const id = intId(req.params.id);
@@ -124,38 +181,26 @@ router.post("/", async (req, res) => {
     if (!title) return res.status(400).json({ success: false, message: "Announcement title is required." });
     if (title.length > 255) return res.status(400).json({ success: false, message: "Announcement title must not exceed 255 characters." });
     if (!content) return res.status(400).json({ success: false, message: "Announcement content is required." });
+    if (content.length > 5000) return res.status(400).json({ success: false, message: "Announcement content must not exceed 5000 characters." });
     const db = await getDb();
+    const selectionError = await validateRecipientSelection(db, audience, target_course, participant_ids);
+    if (selectionError) return res.status(400).json({ success: false, message: selectionError });
     const now = new Date();
     const doc = {
       id: await nextId("announcements"), title, content, author_id: Number(req.user.id),
       priority, is_published, audience,
       target_course: audience === "students" ? target_course : null,
       participant_ids: audience === "selected" ? participant_ids : [],
-      created_at: now, updated_at: now
+      created_at: now, updated_at: now, email_queue_state: is_published ? "pending" : null
     };
-    for (const key of ["category", "audience", "attachment_url", "image_url", "expires_at"]) if (req.body?.[key] !== undefined) doc[key] = req.body[key];
+    for (const key of ["category", "attachment_url", "image_url", "expires_at"]) if (req.body?.[key] !== undefined) doc[key] = req.body[key];
     await db.collection("announcements").insertOne(doc);
-    let delivery = { emailSent: 0, smsSent: 0, failed: 0 };
+    let delivery = null;
     if (is_published) {
-      const activeUsers = await db.collection("users").find(
-        { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
-        { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1, mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
-      ).toArray();
-      const recipients = [];
-      for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, doc)) recipients.push(user);
-      delivery = await sendAnnouncementNotifications(recipients, doc);
-      const io = req.app.get("io");
-      if (io) for (const recipient of recipients) io.to(`user:${Number(recipient.id)}`).emit("notification:changed", { type: "announcement", announcementId: doc.id });
-      for (const recipient of recipients) {
-        const role = String(recipient.role || "student").toLowerCase();
-        const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
-        const push = await sendPushToUser(db, recipient.id, {
-          title: `CAPSU Announcement: ${title}`,
-          body: content.slice(0, 180),
-          url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}${target}`,
-          tag: `capsu-announcement-${doc.id}`
-        });
-        if (push.sent) delivery.pushSent = (delivery.pushSent || 0) + push.sent;
+      try { delivery = await queuePublishedAnnouncement(db, doc, req); }
+      catch (error) {
+        console.error("ANNOUNCEMENT EMAIL QUEUE ERROR:", error);
+        delivery = { emailQueued: 0, emailStatus: "pending_retry", message: "Announcement published; email queue will retry." };
       }
     }
     return res.status(201).json({ success: true, message: "Announcement created successfully.", announcement: await populateAuthor(db, doc), delivery });
@@ -192,24 +237,22 @@ router.put("/:id", async (req, res) => {
     }
     if (set.title !== undefined && !clean(set.title)) return res.status(400).json({ success: false, message: "Announcement title is required." });
     if (set.content !== undefined && !clean(set.content)) return res.status(400).json({ success: false, message: "Announcement content is required." });
+    if (set.content !== undefined && clean(set.content).length > 5000) return res.status(400).json({ success: false, message: "Announcement content must not exceed 5000 characters." });
+    if (set.audience !== undefined || set.target_course !== undefined || set.participant_ids !== undefined) {
+      const selectionError = await validateRecipientSelection(db, set.audience || current.audience || "all",
+        set.target_course === undefined ? current.target_course : set.target_course,
+        set.participant_ids === undefined ? (current.participant_ids || []) : set.participant_ids);
+      if (selectionError) return res.status(400).json({ success: false, message: selectionError });
+    }
+    if (Number(set.is_published) === 1 && !current.is_published) set.email_queue_state = "pending";
     await db.collection("announcements").updateOne({ id }, { $set: set });
     const updated = await db.collection("announcements").findOne({ id }, { projection: { _id: 0 } });
     let delivery = null;
     if (Number(set.is_published) === 1 && !current.is_published) {
-      const activeUsers = await db.collection("users").find(
-        { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
-        { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1, mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
-      ).toArray();
-      const recipients = [];
-      for (const user of activeUsers) if (await canReceiveAnnouncement(db, user, updated)) recipients.push(user);
-      delivery = await sendAnnouncementNotifications(recipients, updated);
-      const io = req.app.get("io");
-      if (io) for (const recipient of recipients) io.to(`user:${Number(recipient.id)}`).emit("notification:changed", { type: "announcement", announcementId: updated.id });
-      for (const recipient of recipients) {
-        const role = String(recipient.role || "student").toLowerCase();
-        const target = role === "faculty" ? "/faculty/faculty.html" : role === "admin" || role === "staff" ? "/admin/admin.html" : "/student/student.html";
-        const push = await sendPushToUser(db, recipient.id, { title: `CAPSU Announcement: ${updated.title}`, body: String(updated.content || "").slice(0, 180), url: `${clean(process.env.APP_URL) || "https://capsuconnect.vercel.app"}${target}`, tag: `capsu-announcement-${updated.id}` });
-        if (push.sent) delivery.pushSent = (delivery.pushSent || 0) + push.sent;
+      try { delivery = await queuePublishedAnnouncement(db, updated, req); }
+      catch (error) {
+        console.error("ANNOUNCEMENT EMAIL QUEUE ERROR:", error);
+        delivery = { emailQueued: 0, emailStatus: "pending_retry", message: "Announcement published; email queue will retry." };
       }
     }
     return res.json({ success: true, message: "Announcement updated successfully.", announcement: await populateAuthor(db, updated), delivery });

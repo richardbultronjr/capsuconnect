@@ -4140,6 +4140,7 @@ async function loadAnnouncements() {
                                         >
                                             View
                                         </button>
+                                        <button type="button" class="btn light" onclick="viewAdminAnnouncementEmailStatus(${Number(announcement.id)})">Email status</button>
 
                                     </td>
 

@@ -1331,7 +1331,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     <select id="announcementAudience" name="audience">
                         <option value="all">All — students, faculty &amp; staff</option>
                         <option value="students">Students — choose course</option>
-                        <option value="faculty_staff">Faculty &amp; staff only</option>
+                        <option value="faculty">Faculty only</option>
+                        <option value="faculty_staff">Faculty &amp; staff</option>
                         <option value="selected">Select participants</option>
                     </select>
 
@@ -1340,7 +1341,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         <select id="announcementTargetCourse" name="target_course">
                             <option value="__ALL_COURSES__">All courses</option>
                         </select>
-                        <small>Choose All Courses or target students in one course.</small>
+                        <small>Only students in the chosen course will receive this announcement and its email.</small>
                     </div>
 
                     <div id="announcementParticipantsGroup" class="announcement-audience-subgroup" hidden>
@@ -1350,6 +1351,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                             <small>Loading participants...</small>
                         </div>
                         <small id="announcementParticipantCount">0 participants selected</small>
+                        <small>Only checked users will receive this announcement and email.</small>
                     </div>
                 </div>
 

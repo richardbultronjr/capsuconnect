@@ -436,7 +436,10 @@ server.listen(PORT, HOST, () => {
     // is independent, so an index warning cannot disable automatic meeting end.
     const { getDb, ensureIndexes } = require("./database/mongo");
     const { startMeetingLifecycle } = require("./services/meeting-lifecycle");
-    getDb().then(db => startMeetingLifecycle(db, io))
+    getDb().then(db => {
+        startMeetingLifecycle(db, io);
+        require("./services/announcement-email-delivery").startAnnouncementEmailWorker(db);
+    })
         .catch(error => console.error("CAPSU meeting expiry startup ERROR:", error.message));
     ensureIndexes().then(() => console.log("CAPSU Connect: MongoDB indexes ready"))
         .catch(error => console.error("CAPSU Connect MongoDB indexes ERROR:", error.message));
@@ -479,6 +482,7 @@ function shutdown(signal) {
     isShuttingDown = true;
 
     console.log(`${signal} received. Shutting down...`);
+    require("./services/announcement-email-delivery").stopAnnouncementEmailWorker();
 
     io.close(() => {
         console.log("Socket.IO server closed.");

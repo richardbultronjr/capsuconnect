@@ -64,6 +64,9 @@ async function ensureIndexes() {
     db.collection("meeting_email_reminders").createIndex({ meeting_id: 1, user_id: 1 }, { unique: true }),
     db.collection("profile_images").createIndex({ user_id: 1 }, { unique: true }),
     db.collection("school_id_images").createIndex({ user_id: 1, side: 1 }, { unique: true }),
+    db.collection("announcement_email_jobs").createIndex({ announcement_id: 1, user_id: 1 }, { unique: true }),
+    db.collection("announcement_email_jobs").createIndex({ status: 1, next_attempt_at: 1, created_at: 1 }),
+    db.collection("announcements").createIndex({ email_queue_state: 1, is_published: 1 }),
     db.collection("notifications").createIndex({ notification_key: 1 }, { unique: true, sparse: true }),
     db.collection("notifications").createIndex({ user_id: 1, is_read: 1, created_at: -1 })
   ]);
