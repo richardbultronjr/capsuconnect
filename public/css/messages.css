@@ -289,7 +289,7 @@
 .chat-modal {
   width: min(760px, 100%); max-height: min(90vh, 850px); overflow: auto;
   border: 1px solid rgba(210, 172, 66, .45); border-radius: 18px;
-  padding: 22px; background: #111722; color: #f7f4ea;
+  padding: 22px; background: #e1eafa; color: #f7f4ea;
   box-shadow: 0 24px 70px rgba(0,0,0,.42);
 }
 .chat-modal-header { display: flex; align-items: flex-start; justify-content: space-between; gap: 16px; }
