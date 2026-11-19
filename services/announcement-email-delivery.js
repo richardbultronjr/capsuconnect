@@ -1,6 +1,7 @@
 "use strict";
 
 const { isAnnouncementRecipient } = require("./announcement-audience");
+const { render: renderAnnouncement } = require("../public/js/announcement-format");
 const { isEmailConfigured, sendEmail, escapeHtml } = require("./email");
 
 const JOBS = "announcement_email_jobs";
@@ -19,7 +20,7 @@ function announcementEmailContent(announcement) {
   const title = clean(announcement.title);
   const content = clean(announcement.content);
   const link = `${appUrl}/login.html`;
-  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#203b54"><div style="border-bottom:3px solid #e4b954;padding-bottom:12px"><h2 style="color:#125d9b">CAPSU Connect</h2><p>New campus announcement</p></div><h2>${escapeHtml(title)}</h2><p style="white-space:pre-wrap">${escapeHtml(content)}</p><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 18px;background:#146fc1;color:#fff;border-radius:8px;text-decoration:none">Open CAPSU Connect</a></p><p style="font-size:12px;color:#667c90">This announcement was sent to your CAPSU Connect account.</p></div>`;
+  const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:auto;padding:24px;color:#203b54"><div style="border-bottom:3px solid #e4b954;padding-bottom:12px"><h2 style="color:#125d9b">CAPSU Connect</h2><p>New campus announcement</p></div><h2>${escapeHtml(title)}</h2><div style="line-height:1.55">${renderAnnouncement(content)}</div><p><a href="${escapeHtml(link)}" style="display:inline-block;padding:12px 18px;background:#146fc1;color:#fff;border-radius:8px;text-decoration:none">Open CAPSU Connect</a></p><p style="font-size:12px;color:#667c90">This announcement was sent to your CAPSU Connect account.</p></div>`;
   return { subject: `CAPSU Connect Announcement: ${title}`, html, text: `${title}\n\n${content}\n\nOpen CAPSU Connect: ${link}` };
 }
 
@@ -70,7 +71,7 @@ async function sendClaimedJob(db, job) {
     return;
   }
   const user = await db.collection("users").findOne({ id: job.user_id },
-    { projection: { _id: 0, id: 1, role: 1, course: 1, account_status: 1, email: 1 } });
+    { projection: { _id: 0, id: 1, role: 1, course: 1, year_level: 1, section: 1, account_status: 1, email: 1 } });
   if (!user || user.account_status !== "active" || !isAnnouncementRecipient(user, announcement) ||
       clean(user.email).toLowerCase() !== clean(job.email).toLowerCase()) {
     await jobs.updateOne({ _id: job._id, status: "processing" },
@@ -117,7 +118,7 @@ async function processAnnouncementEmailQueue(db) {
     if (pending) {
       const active = await database.collection("users").find({
         account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] }
-      }, { projection: { _id: 0, id: 1, role: 1, email: 1, course: 1 } }).toArray();
+      }, { projection: { _id: 0, id: 1, role: 1, email: 1, course: 1, year_level: 1, section: 1 } }).toArray();
       const recipients = active.filter(user => isAnnouncementRecipient(user, pending));
       await enqueueAnnouncementEmails(database, recipients, pending);
       await database.collection("announcements").updateOne({ id: pending.id, email_queue_state: "pending" },

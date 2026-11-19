@@ -1558,12 +1558,9 @@ container.innerHTML =
                             </div>
 
 
-                            <p>
-                                ${escapeHTML(
-                                    announcement.content ||
-                                    ""
-                                )}
-                            </p>
+                            <div class="capsu-announcement-rich">
+                                ${window.CAPSUAnnouncementFormat.render(announcement.content || "")}
+                            </div>
 
 
                             <div class="meta">
@@ -1698,6 +1695,25 @@ async function loadAnnouncementCourses(selectedCourse = "__ALL_COURSES__") {
     }
 }
 
+let announcementSectionGeneration = 0;
+async function loadAnnouncementSections(selected = "__ALL_SECTIONS__") {
+    const section = document.getElementById("announcementTargetSection");
+    if (!section) return;
+    const year = getValue("announcementTargetYear") || "__ALL_YEARS__";
+    const course = getValue("announcementTargetCourse") || "__ALL_COURSES__";
+    const generation = ++announcementSectionGeneration;
+    section.replaceChildren(new Option("All sections", "__ALL_SECTIONS__"));
+    section.disabled = year === "__ALL_YEARS__";
+    if (section.disabled) return;
+    try {
+        const result = await api(`/announcements/student-groups?course=${encodeURIComponent(course)}&year=${encodeURIComponent(year)}`);
+        if (generation !== announcementSectionGeneration) return;
+        for (const name of result.sections || []) section.add(new Option(name, name));
+        section.value = selected;
+        if (!section.value) section.value = "__ALL_SECTIONS__";
+    } catch (error) { console.warn("Unable to load announcement sections:", error.message); }
+}
+
 async function loadAnnouncementRecipients(search = "") {
     const list = document.getElementById("announcementParticipantList");
     if (list) list.innerHTML = "<small>Loading participants...</small>";
@@ -1765,6 +1781,9 @@ function setupAnnouncementAudience() {
         searchTimeout = setTimeout(() => loadAnnouncementRecipients(search.value), 250);
     });
     loadAnnouncementCourses();
+    document.getElementById("announcementTargetCourse")?.addEventListener("change", () => void loadAnnouncementSections());
+    document.getElementById("announcementTargetYear")?.addEventListener("change", () => void loadAnnouncementSections());
+    window.CAPSUAnnouncementFormat?.attach("announcementContent");
     updateAnnouncementAudienceVisibility();
 }
 
@@ -1791,6 +1810,9 @@ const participantSearch = document.getElementById("announcementParticipantSearch
 if (participantSearch) participantSearch.value = "";
 updateAnnouncementAudienceVisibility();
 loadAnnouncementCourses("__ALL_COURSES__");
+const yearInput = document.getElementById("announcementTargetYear");
+if (yearInput) yearInput.value = "__ALL_YEARS__";
+void loadAnnouncementSections();
 
 setValue(
     "announcementId",
@@ -1936,7 +1958,10 @@ const audienceSelect = document.getElementById("announcementAudience");
 if (audienceSelect) audienceSelect.value = announcement.audience || "all";
 announcementSelectedParticipantIds = new Set((announcement.participant_ids || []).map(Number));
 updateAnnouncementAudienceVisibility();
-loadAnnouncementCourses(announcement.target_course || "__ALL_COURSES__");
+await loadAnnouncementCourses(announcement.target_course || "__ALL_COURSES__");
+const yearInput = document.getElementById("announcementTargetYear");
+if (yearInput) yearInput.value = announcement.target_year || "__ALL_YEARS__";
+await loadAnnouncementSections(announcement.target_section || "__ALL_SECTIONS__");
 if ((announcement.audience || "all") === "selected") {
     await loadAnnouncementRecipients(document.getElementById("announcementParticipantSearch")?.value || "");
 }
@@ -2070,6 +2095,8 @@ const payload = {
     is_published: published,
     audience,
     target_course: audience === "students" ? targetCourse : null,
+    target_year: audience === "students" ? getValue("announcementTargetYear") || "__ALL_YEARS__" : null,
+    target_section: audience === "students" ? getValue("announcementTargetSection") || "__ALL_SECTIONS__" : null,
     participant_ids: audience === "selected" ? participantIds : []
 };
 

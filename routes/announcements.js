@@ -2,7 +2,7 @@
 const express = require("express");
 const { getDb, nextId, intId, userDisplayName, regexEscape } = require("../database/mongo");
 const { sendAnnouncementNotifications } = require("../services/announcement-notifications");
-const { normalizeAudience, normalizeCourse, allCourses, canViewAnnouncement, isAnnouncementRecipient } = require("../services/announcement-audience");
+const { normalizeAudience, normalizeCourse, normalizeYear, normalizeSection, allCourses, canViewAnnouncement, isAnnouncementRecipient } = require("../services/announcement-audience");
 const { getActiveCourses } = require("../services/course-catalog");
 const { enqueueAnnouncementEmails, processAnnouncementEmailQueue, announcementEmailStats } = require("../services/announcement-email-delivery");
 const { sendPushToUser } = require("../services/push-notifications");
@@ -17,7 +17,13 @@ async function canReceiveAnnouncement(db, user, doc) {
   return canViewAnnouncement(user, doc);
 }
 
-async function validateRecipientSelection(db, audience, targetCourse, participantIds) {
+async function validateRecipientSelection(db, audience, targetCourse, participantIds, targetYear = "", targetSection = "") {
+  if (audience === "students") {
+    if (normalizeYear(targetYear) === "INVALID") return "Choose a valid student year (1st–4th).";
+    const section = normalizeSection(targetSection);
+    if (section && (!/^[A-Z0-9][A-Z0-9 _-]{0,29}$/.test(section) || !normalizeYear(targetYear)))
+      return "Choose a year before choosing a valid section.";
+  }
   if (audience === "students" && !allCourses(targetCourse)) {
     const courses = await getActiveCourses(db);
     if (!courses.some(course => normalizeCourse(course.code) === normalizeCourse(targetCourse))) {
@@ -39,7 +45,7 @@ async function findActiveRecipients(db, announcement) {
   const activeUsers = await db.collection("users").find(
     { account_status: "active", role: { $in: ["student", "faculty", "staff", "admin"] } },
     { projection: { _id: 0, id: 1, role: 1, email: 1, phone: 1, phone_number: 1,
-      mobile: 1, mobile_number: 1, contact_number: 1, course: 1 } }
+      mobile: 1, mobile_number: 1, contact_number: 1, course: 1, year_level: 1, section: 1 } }
   ).toArray();
   return activeUsers.filter(user => isAnnouncementRecipient(user, announcement));
 }
@@ -129,6 +135,23 @@ router.get("/recipients", async (req, res) => {
   }
 });
 
+// Populate cascading course → year → section options from real active student accounts.
+router.get("/student-groups", async (req, res) => {
+  try {
+    if (!["admin", "faculty"].includes(roleOf(req))) return res.status(403).json({ success: false, message: "Not authorized." });
+    const course = clean(req.query.course || "__ALL_COURSES__");
+    const year = normalizeYear(req.query.year || "__ALL_YEARS__");
+    if (year === "INVALID") return res.status(400).json({ success: false, message: "Invalid year." });
+    const db = await getDb();
+    const students = await db.collection("users").find({ account_status: "active", role: "student" },
+      { projection: { _id: 0, course: 1, year_level: 1, section: 1 } }).toArray();
+    const filtered = students.filter(u => (allCourses(course) || normalizeCourse(u.course) === normalizeCourse(course)) &&
+      (!year || normalizeYear(u.year_level) === year));
+    const sections = [...new Set(filtered.map(u => normalizeSection(u.section)).filter(Boolean))].sort();
+    return res.json({ success: true, sections, matchingStudents: filtered.length });
+  } catch (error) { console.error("STUDENT GROUPS ERROR:", error); return res.status(500).json({ success: false, message: "Unable to load student groups." }); }
+});
+
 router.get("/:id/email-delivery", async (req, res) => {
   try {
     const id = intId(req.params.id);
@@ -172,6 +195,8 @@ router.post("/", async (req, res) => {
     const priority = clean(req.body?.priority || "normal").toLowerCase();
     const audience = normalizeAudience(req.body?.audience || "all");
     const target_course = clean(req.body?.target_course || "__ALL_COURSES__");
+    const target_year = clean(req.body?.target_year || "__ALL_YEARS__");
+    const target_section = clean(req.body?.target_section || "__ALL_SECTIONS__");
     const participant_ids = Array.isArray(req.body?.participant_ids)
       ? [...new Set(req.body.participant_ids.map(Number).filter(id => Number.isSafeInteger(id) && id > 0))]
       : [];
@@ -183,13 +208,15 @@ router.post("/", async (req, res) => {
     if (!content) return res.status(400).json({ success: false, message: "Announcement content is required." });
     if (content.length > 5000) return res.status(400).json({ success: false, message: "Announcement content must not exceed 5000 characters." });
     const db = await getDb();
-    const selectionError = await validateRecipientSelection(db, audience, target_course, participant_ids);
+    const selectionError = await validateRecipientSelection(db, audience, target_course, participant_ids, target_year, target_section);
     if (selectionError) return res.status(400).json({ success: false, message: selectionError });
     const now = new Date();
     const doc = {
       id: await nextId("announcements"), title, content, author_id: Number(req.user.id),
       priority, is_published, audience,
       target_course: audience === "students" ? target_course : null,
+      target_year: audience === "students" ? target_year : null,
+      target_section: audience === "students" ? target_section : null,
       participant_ids: audience === "selected" ? participant_ids : [],
       created_at: now, updated_at: now, email_queue_state: is_published ? "pending" : null
     };
@@ -218,7 +245,7 @@ router.put("/:id", async (req, res) => {
     const current = await db.collection("announcements").findOne({ id });
     if (!current) return res.status(404).json({ success: false, message: "Announcement not found." });
     if (!canManage(req, current)) return res.status(403).json({ success: false, message: "You cannot update this announcement." });
-    const allowed = ["title", "content", "priority", "is_published", "category", "audience", "target_course", "participant_ids", "attachment_url", "image_url", "expires_at"];
+    const allowed = ["title", "content", "priority", "is_published", "category", "audience", "target_course", "target_year", "target_section", "participant_ids", "attachment_url", "image_url", "expires_at"];
     const set = { updated_at: new Date() };
     for (const key of allowed) {
       if (req.body?.[key] === undefined) continue;
@@ -238,10 +265,12 @@ router.put("/:id", async (req, res) => {
     if (set.title !== undefined && !clean(set.title)) return res.status(400).json({ success: false, message: "Announcement title is required." });
     if (set.content !== undefined && !clean(set.content)) return res.status(400).json({ success: false, message: "Announcement content is required." });
     if (set.content !== undefined && clean(set.content).length > 5000) return res.status(400).json({ success: false, message: "Announcement content must not exceed 5000 characters." });
-    if (set.audience !== undefined || set.target_course !== undefined || set.participant_ids !== undefined) {
+    if (set.audience !== undefined || set.target_course !== undefined || set.target_year !== undefined || set.target_section !== undefined || set.participant_ids !== undefined) {
       const selectionError = await validateRecipientSelection(db, set.audience || current.audience || "all",
         set.target_course === undefined ? current.target_course : set.target_course,
-        set.participant_ids === undefined ? (current.participant_ids || []) : set.participant_ids);
+        set.participant_ids === undefined ? (current.participant_ids || []) : set.participant_ids,
+        set.target_year === undefined ? current.target_year : set.target_year,
+        set.target_section === undefined ? current.target_section : set.target_section);
       if (selectionError) return res.status(400).json({ success: false, message: selectionError });
     }
     if (Number(set.is_published) === 1 && !current.is_published) set.email_queue_state = "pending";

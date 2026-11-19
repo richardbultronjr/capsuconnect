@@ -1057,6 +1057,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 .capsu-announcement-recipient-list .recipient-detail{display:grid;gap:2px;min-width:0;overflow-wrap:anywhere}
 #announcementModal .modal-card{max-height:90dvh;overflow-y:auto}
 </style>
+<link rel="stylesheet" href="/css/announcement-format.css?v=1">
+<script src="/js/announcement-format.js?v=1"></script>
 </head>
 
 
@@ -4005,7 +4007,18 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             <div id="adminAnnouncementCourseGroup" class="capsu-announcement-subgroup" hidden>
                 <label for="adminAnnouncementCourse">Student course</label>
                 <select id="adminAnnouncementCourse"><option value="__ALL_COURSES__">All courses</option></select>
-                <small>All courses emails every active student; a specific course emails only its students.</small>
+                <div class="capsu-student-filters">
+                    <label>Year level
+                        <select id="adminAnnouncementYear"><option value="__ALL_YEARS__">All years</option>
+                            <option value="1">1st Year</option><option value="2">2nd Year</option>
+                            <option value="3">3rd Year</option><option value="4">4th Year</option>
+                        </select>
+                    </label>
+                    <label>Section
+                        <select id="adminAnnouncementSection"><option value="__ALL_SECTIONS__">All sections</option></select>
+                    </label>
+                </div>
+                <small>Filters apply to both the announcement and email delivery.</small>
             </div>
             <div id="adminAnnouncementSelectedGroup" class="capsu-announcement-subgroup" hidden>
                 <label for="adminAnnouncementRecipientSearch">Choose recipients</label>

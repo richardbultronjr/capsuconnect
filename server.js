@@ -213,6 +213,10 @@ app.use(cors(corsOptions));
 // Express 5-compatible preflight handling.
 app.options(/.*/, cors(corsOptions));
 
+// Signed LiveKit webhook must receive the untouched request body for signature verification.
+app.post("/api/livekit/webhook", express.raw({ type: "*/*", limit: "1mb" }),
+    require("./services/meeting-livekit-webhook").handleLivekitWebhook);
+
 app.use(express.json({
     limit: "55mb"
 }));

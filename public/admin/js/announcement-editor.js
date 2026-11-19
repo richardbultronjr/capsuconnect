@@ -7,6 +7,8 @@
   let searchTimer;
   let searchGeneration = 0;
   let submitting = false;
+  let editingId = null;
+  let sectionGeneration = 0;
   const modal = () => $("announcementModal");
   const field = id => String($(id)?.value || "").trim();
   const show = (id, visible) => { if ($(id)) $(id).hidden = !visible; };
@@ -35,6 +37,24 @@
     } catch (error) {
       notify(error.message || "Unable to load course options.", "error");
     }
+  }
+
+  async function loadSections(selectedSection = "__ALL_SECTIONS__") {
+    const section = $("adminAnnouncementSection");
+    if (!section) return;
+    const year = field("adminAnnouncementYear") || "__ALL_YEARS__";
+    const course = field("adminAnnouncementCourse") || "__ALL_COURSES__";
+    const generation = ++sectionGeneration;
+    section.replaceChildren(new Option("All sections", "__ALL_SECTIONS__"));
+    section.disabled = year === "__ALL_YEARS__";
+    if (section.disabled) return;
+    try {
+      const result = await window.api(`/announcements/student-groups?course=${encodeURIComponent(course)}&year=${encodeURIComponent(year)}`);
+      if (generation !== sectionGeneration) return;
+      for (const name of result.sections || []) section.add(new Option(name, name));
+      section.value = selectedSection;
+      if (!section.value) section.value = "__ALL_SECTIONS__";
+    } catch (error) { notify(error.message || "Unable to load student sections.", "error"); }
   }
 
   function updateSelectedCount() {
@@ -88,16 +108,40 @@
   window.openAnnouncementModal = function () {
     if (!modal()) return;
     selected.clear();
+    editingId = null;
+    if ($("adminPublishAnnouncementButton")) $("adminPublishAnnouncementButton").textContent = "Publish Announcement";
     updateSelectedCount();
     for (const id of ["announcementTitle", "announcementContent", "adminAnnouncementRecipientSearch"]) if ($(id)) $(id).value = "";
     if ($("announcementPriority")) $("announcementPriority").value = "normal";
     if ($("adminAnnouncementAudience")) $("adminAnnouncementAudience").value = "all";
     updateAudience();
-    void loadCourses();
+    if ($("adminAnnouncementYear")) $("adminAnnouncementYear").value = "__ALL_YEARS__";
+    void loadCourses().then(() => loadSections());
     modal().classList.add("active");
     $("announcementTitle")?.focus();
   };
   window.closeAnnouncementModal = function () { modal()?.classList.remove("active"); };
+
+  window.editAdminAnnouncement = async function (id) {
+    try {
+      const result = await window.api(`/announcements/${encodeURIComponent(id)}`);
+      const a = result.announcement || {};
+      window.openAnnouncementModal();
+      editingId = Number(id);
+      if ($("announcementTitle")) $("announcementTitle").value = a.title || "";
+      if ($("announcementContent")) $("announcementContent").value = a.content || "";
+      if ($("announcementPriority")) $("announcementPriority").value = a.priority || "normal";
+      if ($("adminAnnouncementAudience")) $("adminAnnouncementAudience").value = a.audience || "all";
+      selected.clear();
+      (a.participant_ids || []).forEach(userId => selected.add(Number(userId)));
+      updateSelectedCount(); updateAudience();
+      await loadCourses();
+      if ($("adminAnnouncementCourse")) $("adminAnnouncementCourse").value = a.target_course || "__ALL_COURSES__";
+      if ($("adminAnnouncementYear")) $("adminAnnouncementYear").value = a.target_year || "__ALL_YEARS__";
+      await loadSections(a.target_section || "__ALL_SECTIONS__");
+      if ($("adminPublishAnnouncementButton")) $("adminPublishAnnouncementButton").textContent = "Save Changes";
+    } catch (error) { notify(error.message || "Unable to edit announcement.", "error"); }
+  };
 
   window.createAnnouncement = async function () {
     if (submitting) return;
@@ -110,23 +154,25 @@
       title, content, priority: field("announcementPriority") || "normal",
       audience, is_published: 1,
       target_course: audience === "students" ? field("adminAnnouncementCourse") || "__ALL_COURSES__" : null,
+      target_year: audience === "students" ? field("adminAnnouncementYear") || "__ALL_YEARS__" : null,
+      target_section: audience === "students" ? field("adminAnnouncementSection") || "__ALL_SECTIONS__" : null,
       participant_ids: audience === "selected" ? Array.from(selected) : []
     };
     const button = $("adminPublishAnnouncementButton");
     submitting = true;
     if (button) { button.disabled = true; button.textContent = "Publishing..."; }
     try {
-      const result = await window.api("/announcements", { method: "POST", body: JSON.stringify(payload) });
+      const result = await window.api(editingId ? `/announcements/${editingId}` : "/announcements", { method: editingId ? "PUT" : "POST", body: JSON.stringify(payload) });
       const delivery = result.delivery || {};
       const count = Number(delivery.emailQueued || 0);
-      notify(`Announcement published. ${count} email(s) queued for ${Number(delivery.recipients || 0)} recipients.${delivery.emailStatus === "waiting_for_email_configuration" ? " Configure Brevo on Render to send." : ""}`);
+      notify(editingId ? "Announcement changes saved. Existing emails are not resent." : `Announcement published. ${count} email(s) queued for ${Number(delivery.recipients || 0)} recipients.${delivery.emailStatus === "waiting_for_email_configuration" ? " Configure Brevo on Render to send." : ""}`);
       window.closeAnnouncementModal();
       if (typeof window.loadAnnouncements === "function") await window.loadAnnouncements();
     } catch (error) {
       notify(error.message || "Unable to publish announcement.", "error");
     } finally {
       submitting = false;
-      if (button) { button.disabled = false; button.textContent = "Publish Announcement"; }
+      if (button) { button.disabled = false; button.textContent = editingId ? "Save Changes" : "Publish Announcement"; }
     }
   };
 
@@ -135,7 +181,7 @@
       const result = await window.api(`/announcements/${encodeURIComponent(id)}`);
       const a = result.announcement || {};
       if ($("viewAnnouncementTitle")) $("viewAnnouncementTitle").textContent = a.title || "Announcement";
-      if ($("viewAnnouncementContent")) $("viewAnnouncementContent").textContent = a.content || "";
+      if ($("viewAnnouncementContent")) $("viewAnnouncementContent").innerHTML = window.CAPSUAnnouncementFormat.render(a.content || "");
       if ($("viewAnnouncementAuthor")) $("viewAnnouncementAuthor").textContent = a.author || "CAPSU";
       if ($("viewAnnouncementDate")) $("viewAnnouncementDate").textContent = a.created_at ? new Date(a.created_at).toLocaleString("en-PH", { timeZone: "Asia/Manila" }) : "—";
       $("viewAnnouncementModal")?.classList.add("active");
@@ -152,6 +198,10 @@
   };
 
   $("adminAnnouncementAudience")?.addEventListener("change", updateAudience);
+  $("adminAnnouncementCourse")?.addEventListener("change", () => void loadSections());
+  $("adminAnnouncementYear")?.addEventListener("change", () => void loadSections());
+  if (document.readyState === "loading") document.addEventListener("DOMContentLoaded", () => window.CAPSUAnnouncementFormat?.attach("announcementContent"));
+  else window.CAPSUAnnouncementFormat?.attach("announcementContent");
   $("adminAnnouncementRecipientSearch")?.addEventListener("input", () => {
     clearTimeout(searchTimer);
     searchTimer = setTimeout(() => { void searchRecipients(); }, 250);

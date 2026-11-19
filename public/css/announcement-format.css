@@ -1,0 +1,14 @@
+/* Rich announcement formatting and safe rendered content */
+.capsu-format-toolbar{display:flex;gap:6px;flex-wrap:wrap;margin:6px 0 8px}
+.capsu-format-toolbar button{border:1px solid #bfd9e9;border-radius:8px;padding:7px 10px;background:#edf7ff;color:#204b6c;font-size:12px;font-weight:700;cursor:pointer}
+.capsu-format-toolbar button:hover{background:#d7edfd}
+.capsu-format-preview{padding:12px;margin:10px 0;background:#f6fbff;border:1px solid #bfd9e9;border-radius:11px;color:#1f405c;max-height:250px;overflow:auto}
+.capsu-announcement-rich p,.capsu-format-preview p{margin:5px 0;white-space:pre-wrap}
+.capsu-announcement-rich :is(ul,ol),.capsu-format-preview :is(ul,ol){padding-left:22px;margin:7px 0}
+.capsu-announcement-rich :is(h3,h4,h5),.capsu-format-preview :is(h3,h4,h5){color:#173f63;margin:12px 0 6px}
+.capsu-announcement-rich a,.capsu-format-preview a{color:#126db6;text-decoration:underline}
+.capsu-announcement-rich code,.capsu-format-preview code{padding:2px 4px;background:#e3eff9;border-radius:4px}
+.capsu-student-filters{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.capsu-student-filters label{display:grid;gap:4px;color:#1f4567}
+.capsu-student-filters select{width:100%;min-width:0;padding:8px;border:1px solid #bcd7e9;border-radius:8px;background:white;color:#1f4567}
+@media(max-width:500px){.capsu-student-filters{grid-template-columns:1fr}}

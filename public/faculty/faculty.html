@@ -57,6 +57,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/faculty/faculty-mobile-messages-parity.css?v=1">
 <link rel="stylesheet" href="/faculty/faculty-desktop-messages-student-match.css?v=1">
 <link rel="stylesheet" href="/css/capsu-dashboard-counts.css?v=1">
+<link rel="stylesheet" href="/css/announcement-format.css?v=1">
+<script src="/js/announcement-format.js?v=1"></script>
 </head>
 
 <body class="faculty-student-ui">
@@ -1341,7 +1343,21 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         <select id="announcementTargetCourse" name="target_course">
                             <option value="__ALL_COURSES__">All courses</option>
                         </select>
-                        <small>Only students in the chosen course will receive this announcement and its email.</small>
+                        <div class="capsu-student-filters">
+                            <label>Year level
+                                <select id="announcementTargetYear" name="target_year">
+                                    <option value="__ALL_YEARS__">All years</option>
+                                    <option value="1">1st Year</option><option value="2">2nd Year</option>
+                                    <option value="3">3rd Year</option><option value="4">4th Year</option>
+                                </select>
+                            </label>
+                            <label>Section
+                                <select id="announcementTargetSection" name="target_section">
+                                    <option value="__ALL_SECTIONS__">All sections</option>
+                                </select>
+                            </label>
+                        </div>
+                        <small>Only students matching the selected course, year and section will see the post and receive its email.</small>
                     </div>
 
                     <div id="announcementParticipantsGroup" class="announcement-audience-subgroup" hidden>

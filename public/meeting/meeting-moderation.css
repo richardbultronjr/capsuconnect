@@ -1,0 +1,19 @@
+/* Student permission controls in the meeting participants popover */
+.capsu-moderation-settings{display:grid;gap:9px;padding:13px;margin:8px 0 14px;border:1px solid #b9d8ec;border-radius:13px;background:#f2faff;color:#193d5a}
+.capsu-moderation-settings.hidden,.capsu-restriction-notice.hidden{display:none!important}
+.capsu-moderation-settings small{font-size:12px;line-height:1.45;color:#53728a}
+.capsu-moderation-settings label{display:flex;align-items:center;gap:9px;font-size:13px;cursor:pointer}
+.capsu-moderation-settings input{accent-color:#156cb4}
+.capsu-moderation-settings button,.capsu-student-control{border:1px solid #b6d5e9;border-radius:9px;background:#e6f3ff;color:#17476d;padding:7px 9px;font-size:12px;font-weight:650;cursor:pointer}
+.capsu-student-control[aria-pressed="true"]{background:#f9e4e4;color:#9b2525;border-color:#e4aaaa}
+.capsu-student-control:disabled{opacity:.5;cursor:wait}
+.capsu-moderation-actions{display:flex;gap:5px;flex-wrap:wrap;margin:8px 0 4px 38px}
+.capsu-restriction-notice{padding:10px;margin:6px 0;border-radius:10px;background:#fff0e5;color:#844b1e;font-size:12px;line-height:1.5}
+#participantsList .participant-row{flex-wrap:wrap}
+#participantsList .capsu-moderation-actions{flex-basis:100%}
+#meetingControls button:disabled,.chat-compose button:disabled{opacity:.45;cursor:not-allowed}
+@media(max-width:700px){.capsu-moderation-actions{margin-left:0}.capsu-moderation-settings{padding:10px}}
+
+.capsu-moderation-open{position:fixed;bottom:16px;right:88px;z-index:70;background:#156cb4;color:white;border:1px solid #b6d5e9;border-radius:18px;padding:10px 14px;box-shadow:0 5px 16px rgba(24,83,127,.2);font-size:12px;font-weight:700;cursor:pointer}
+.capsu-moderation-open.hidden{display:none!important}
+@media(max-width:700px){.capsu-moderation-open{bottom:70px;right:16px}}

@@ -7,6 +7,7 @@ const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, 
 const { sendPushToUser } = require("../services/push-notifications");
 const { notifyMeetingUsers, meetingRecipientIds } = require("../services/meeting-notifications");
 const { closeLivekitRoom, livekitHttpUrl, roomNameFor, finishExpiredMeeting, checkMeetings } = require("../services/meeting-lifecycle");
+const { FEATURES, DEFAULT_JOIN, cleanJoinDefaults, livekitGrant, studentPermissions } = require("../services/meeting-permissions");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 
@@ -524,12 +525,11 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       // LiveKit validates JWT expiry at connection time.
       ttl: Math.max(1, Math.min(3600, Math.floor((parseDate(meeting.end_time).getTime() - Date.now()) / 1000)))
     });
-    accessToken.addGrant({
-      roomJoin: true,
-      room: roomName,
-      canPublish: true,
-      canSubscribe: true,
-      canPublishData: true
+    const isStudent = clean(user.role).toLowerCase() === "student";
+    const studentPerms = isStudent ? await studentPermissions(db, id, user.id) : null;
+    const joinDefaults = cleanJoinDefaults(meeting.student_join_defaults);
+    accessToken.addGrant({ roomJoin: true, room: roomName,
+      ...(isStudent ? livekitGrant(studentPerms) : { canPublish: true, canSubscribe: true, canPublishData: true })
     });
     const token = await accessToken.toJwt();
     console.log("[MEETING API] LiveKit token created", { meetingId: id, userId: req.user.id, roomName });
@@ -541,12 +541,106 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       token,
       participantIdentity: identity,
       participantName: displayName,
+      studentPermissions: studentPerms,
+      joinDefaults,
+      isStudent,
       meeting: { id: meeting.id, room_id: meeting.room_id, title: meeting.title, status: meeting.status }
     });
   } catch (error) {
     console.error("[MEETING API] LiveKit token creation failed:", error);
     return res.status(500).json({ success: false, message: "Unable to create LiveKit access token." });
   }
+});
+
+
+// Server-authoritative controls: only invited faculty and admins may moderate students.
+async function moderatorContext(req, res) {
+  const id = intId(req.params.id);
+  if (!id) { res.status(400).json({ success: false, message: "Invalid meeting ID." }); return null; }
+  const db = await getDb();
+  const meeting = await findMeeting(db, id);
+  if (!meeting) { res.status(404).json({ success: false, message: "Meeting not found." }); return null; }
+  const state = await enforceMeetingWindow(db, meeting, req.app.get("io"));
+  if (!state.allowed) { res.status(409).json({ success: false, message: state.message }); return null; }
+  if (!["admin", "faculty"].includes(req.user.role) ||
+      (req.user.role !== "admin" && !(await isInvited(db, meeting, req.user.id)))) {
+    res.status(403).json({ success: false, message: "Only participating faculty or administrators can moderate this meeting." }); return null;
+  }
+  return { id, db, meeting };
+}
+function roomService() {
+  const url = clean(process.env.LIVEKIT_URL);
+  const key = clean(process.env.LIVEKIT_API_KEY);
+  const secret = clean(process.env.LIVEKIT_API_SECRET);
+  if (!url || !key || !secret) throw new Error("LiveKit moderation credentials are not configured.");
+  const { RoomServiceClient } = require("livekit-server-sdk");
+  return new RoomServiceClient(livekitHttpUrl(url), key, secret);
+}
+
+router.get("/:id/controls", requireAuth, async (req, res) => {
+  try {
+    const id = intId(req.params.id);
+    const db = await getDb();
+    const meeting = id ? await findMeeting(db, id) : null;
+    if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited." });
+    const state = await enforceMeetingWindow(db, meeting, req.app.get("io"));
+    if (!state.allowed) return res.status(409).json({ success: false, message: state.message });
+    const canModerate = ["admin", "faculty"].includes(req.user.role);
+    const own = req.user.role === "student" ? await studentPermissions(db, id, req.user.id) : null;
+    const overrides = canModerate ? await db.collection("meeting_student_permissions")
+      .find({ meeting_id: id }, { projection: { _id: 0, user_id: 1, permissions: 1 } }).toArray() : [];
+    return res.json({ success: true, canModerate, permissions: own,
+      joinDefaults: cleanJoinDefaults(meeting.student_join_defaults), overrides });
+  } catch (error) { console.error("MEETING CONTROLS ERROR:", error); return res.status(500).json({ success: false, message: "Unable to load meeting controls." }); }
+});
+
+router.put("/:id/controls/join-defaults", requireAuth, async (req, res) => {
+  try {
+    const ctx = await moderatorContext(req, res); if (!ctx) return;
+    const raw = req.body?.joinDefaults;
+    if (!raw || typeof raw !== "object" || Array.isArray(raw) ||
+      Object.keys(DEFAULT_JOIN).some(key => typeof raw[key] !== "boolean"))
+      return res.status(400).json({ success: false, message: "Provide mic_off, camera_off and screen_off booleans." });
+    const joinDefaults = cleanJoinDefaults(raw);
+    await ctx.db.collection("meetings").updateOne({ id: ctx.id }, { $set: { student_join_defaults: joinDefaults, updated_at: new Date() } });
+    return res.json({ success: true, joinDefaults });
+  } catch (error) { console.error("MEETING DEFAULTS ERROR:", error); return res.status(500).json({ success: false, message: "Could not save join settings." }); }
+});
+
+router.put("/:id/controls/students/:studentId", requireAuth, async (req, res) => {
+  try {
+    const ctx = await moderatorContext(req, res); if (!ctx) return;
+    const studentId = intId(req.params.studentId);
+    const feature = clean(req.body?.feature);
+    if (!studentId || !FEATURES.includes(feature) || typeof req.body?.allowed !== "boolean")
+      return res.status(400).json({ success: false, message: "Select a student, feature and true/false permission." });
+    const target = await ctx.db.collection("users").findOne({ id: studentId }, { projection: { role: 1, account_status: 1 } });
+    if (!target || clean(target.role).toLowerCase() !== "student" || target.account_status !== "active" ||
+        !(await isInvited(ctx.db, ctx.meeting, studentId)))
+      return res.status(403).json({ success: false, message: "The selected user is not an invited active student." });
+    const previous = await studentPermissions(ctx.db, ctx.id, studentId);
+    const updated = { ...previous, [feature]: req.body.allowed };
+    // If connected, enforce first through LiveKit; never pretend the lock succeeded
+    // if the media server is unreachable. If the room has not started, store for future tokens.
+    const service = roomService();
+    const name = roomNameFor(ctx.meeting);
+    let connected = false;
+    try {
+      const participants = await service.listParticipants(name);
+      connected = participants.some(p => p.identity === `capsu-user-${studentId}`);
+    } catch (error) {
+      if (!/not found|does not exist|404/i.test(String(error.message))) throw error;
+    }
+    if (connected) await service.updateParticipant(name, `capsu-user-${studentId}`, undefined, livekitGrant(updated));
+    await ctx.db.collection("meeting_student_permissions").updateOne(
+      { meeting_id: ctx.id, user_id: studentId },
+      { $set: { permissions: updated, updated_at: new Date(), updated_by: req.user.id },
+        $setOnInsert: { created_at: new Date() } }, { upsert: true });
+    // Each student polls the controls endpoint; notify faster if their socket is connected.
+    ctx.db && req.app.get("io")?.to(`user:${studentId}`).emit("meeting:permissions-changed", { meetingId: ctx.id });
+    return res.json({ success: true, studentId, permissions: updated, livekitUpdated: connected });
+  } catch (error) { console.error("MEETING MODERATION ERROR:", error); return res.status(503).json({ success: false, message: "Could not enforce the restriction. Check LiveKit connection and retry." }); }
 });
 
 // Faculty/admin can stop a student's published LiveKit screen-share track.

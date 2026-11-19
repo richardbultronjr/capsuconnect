@@ -372,8 +372,19 @@
 
             </button>
 
+            <button id="openModerationButton" type="button" class="capsu-moderation-open hidden" title="Manage student permissions">Manage students</button>
+
             <aside id="participantsPanel" class="meeting-popover hidden" aria-label="People in this meeting">
               <div class="popover-heading"><strong>People in this meeting</strong><button type="button" id="closeParticipantsButton" aria-label="Close participants">×</button></div>
+              <div id="studentJoinSettings" class="capsu-moderation-settings hidden">
+                <strong>Student joining settings</strong>
+                <small>Choose which devices start OFF for students. Students may enable them later unless a moderator blocks permission.</small>
+                <label><input id="joinMicOff" type="checkbox" checked> Microphone off on join</label>
+                <label><input id="joinCameraOff" type="checkbox" checked> Camera off on join</label>
+                <label><input id="joinScreenOff" type="checkbox" checked> Screen share off on join</label>
+                <button id="saveJoinDefaults" type="button">Save student join settings</button>
+              </div>
+              <div id="studentRestrictionNotice" class="capsu-restriction-notice hidden" aria-live="polite"></div>
               <div id="participantsList" class="participants-list"></div>
             </aside>
 
@@ -476,7 +487,8 @@
 <!-- LiveKit replaces the custom Socket.IO/WebRTC media signaling for meetings. -->
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://capsuconnect-api.onrender.com/socket.io/socket.io.js" defer></script>
-<script src="/meeting/livekit-meeting.js" defer></script>
+<link rel="stylesheet" href="/meeting/meeting-moderation.css?v=1">
+<script src="/meeting/livekit-meeting.js?v=7" defer></script>
 
 
 </body>

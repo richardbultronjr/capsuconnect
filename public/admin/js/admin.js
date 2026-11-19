@@ -4140,6 +4140,7 @@ async function loadAnnouncements() {
                                         >
                                             View
                                         </button>
+                                        <button type="button" class="btn light" onclick="editAdminAnnouncement(${Number(announcement.id)})">Edit</button>
                                         <button type="button" class="btn light" onclick="viewAdminAnnouncementEmailStatus(${Number(announcement.id)})">Email status</button>
 
                                     </td>
@@ -4169,12 +4170,9 @@ async function loadAnnouncements() {
                                     )}
                                 </h3>
 
-                                <p>
-                                    ${escapeHtml(
-                                        announcement.content ||
-                                        ""
-                                    )}
-                                </p>
+                                <div class="capsu-announcement-rich">
+                                    ${window.CAPSUAnnouncementFormat.render(announcement.content || "")}
+                                </div>
 
                                 <small>
                                     ${escapeHtml(

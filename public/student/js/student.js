@@ -2292,10 +2292,7 @@ function renderAnnouncements(
 
 
                     const content =
-                        escapeHtml(
-                            announcement.content ||
-                            ""
-                        );
+                        window.CAPSUAnnouncementFormat.render(announcement.content || "");
 
 
                     const author =
@@ -2388,13 +2385,8 @@ function renderAnnouncements(
                             </div>
 
 
-                            <div
-                                class="announcement-content"
-                            >
-                                ${content.replace(
-                                    /\n/g,
-                                    "<br>"
-                                )}
+                            <div class="announcement-content capsu-announcement-rich">
+                                ${content}
                             </div>
 
                         </article>

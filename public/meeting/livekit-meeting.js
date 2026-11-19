@@ -33,6 +33,11 @@
   let canModerate = false;
   let canExtend = false;
   let lifecycleSocket = null;
+  let isStudent = false;
+  let studentPermissions = { mic: true, camera: true, screen: true, chat: true };
+  let joinDefaults = { mic_off: true, camera_off: true, screen_off: true };
+  const studentOverrides = new Map();
+
 
   function getToken() {
     return String(
@@ -279,6 +284,83 @@
     updateVideoGridLayout();
   }
 
+  function studentIdFromParticipant(participant) {
+    const match = /^capsu-user-(\d+)$/.exec(String(participant?.identity || ""));
+    if (!match) return null;
+    try { return String(JSON.parse(participant.metadata || "{}").role || "").toLowerCase() === "student" ? Number(match[1]) : null; }
+    catch (_) { return null; }
+  }
+  function permitted(feature) { return !isStudent || studentPermissions[feature] !== false; }
+  function updateRestrictionNotice() {
+    const denied = Object.entries(studentPermissions).filter(([_, value]) => value === false).map(([key]) => ({ mic: "microphone", camera: "camera", screen: "screen sharing", chat: "chat" }[key]));
+    const el = $("studentRestrictionNotice");
+    if (el) { el.textContent = denied.length ? `Host restriction: ${denied.join(", ")} disabled. Wait for faculty or admin permission.` : ""; el.classList.toggle("hidden", !isStudent || !denied.length); }
+    const input = $("liveChatInput"), send = $("liveChatSend");
+    if (input) { input.disabled = !permitted("chat"); input.placeholder = permitted("chat") ? "Message everyone in this meeting…" : "Chat disabled by moderator"; }
+    if (send) send.disabled = !permitted("chat");
+    // LiveKit data-publish permission also covers reactions and raised-hand events.
+    // Disable these while data publishing is blocked, rather than showing a failed action.
+    ["raiseHandButton", "toolbarRaiseHandButton"].forEach(id => { if ($(id)) $(id).disabled = !permitted("chat"); });
+    document.querySelectorAll("[data-reaction]").forEach(button => { button.disabled = !permitted("chat"); });
+    updateControls();
+  }
+  async function applyStudentPermissions(next) {
+    if (!isStudent || !next) return;
+    studentPermissions = Object.fromEntries(["mic", "camera", "screen", "chat"].map(key => [key, next[key] !== false]));
+    if (room?.localParticipant) {
+      if (!permitted("mic") && micEnabled) { try { await room.localParticipant.setMicrophoneEnabled(false); } catch (_) {} micEnabled = false; }
+      if (!permitted("camera") && cameraEnabled) { try { await room.localParticipant.setCameraEnabled(false); } catch (_) {} cameraEnabled = false; }
+      if (!permitted("screen") && screenShareEnabled) { try { await room.localParticipant.setScreenShareEnabled(false); } catch (_) {} screenShareEnabled = false; }
+    }
+    updateRestrictionNotice();
+    refreshLocalAvatar();
+  }
+  async function syncMeetingControls() {
+    if (!meeting?.id || meetingHasEnded) return;
+    try {
+      const result = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls`);
+      if (isStudent) await applyStudentPermissions(result.permissions);
+      if (result.canModerate) {
+        canModerate = true;
+        studentOverrides.clear();
+        (result.overrides || []).forEach(row => studentOverrides.set(Number(row.user_id), row.permissions || {}));
+        joinDefaults = result.joinDefaults || joinDefaults;
+        for (const [field, id] of [["mic_off","joinMicOff"],["camera_off","joinCameraOff"],["screen_off","joinScreenOff"]]) {
+          const input = $(id); if (input && document.activeElement !== input) input.checked = joinDefaults[field] !== false;
+        }
+        $("studentJoinSettings")?.classList.remove("hidden");
+        $("openModerationButton")?.classList.remove("hidden");
+        renderParticipants();
+      }
+    } catch (error) { console.warn("Meeting permission refresh failed:", error.message); }
+  }
+  async function moderateStudent(studentId, feature, allowed, button) {
+    if (!canModerate || !meeting?.id) return;
+    if (button) button.disabled = true;
+    try {
+      const result = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls/students/${studentId}`, {
+        method: "PUT", body: JSON.stringify({ feature, allowed })
+      });
+      studentOverrides.set(studentId, result.permissions);
+      renderParticipants();
+    } catch (error) { alert(error.message || "Unable to change student permission."); }
+    finally { if (button) button.disabled = false; }
+  }
+  async function saveJoinDefaults() {
+    if (!canModerate || !meeting?.id) return;
+    const button = $("saveJoinDefaults"); if (button) button.disabled = true;
+    try {
+      const data = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls/join-defaults`, {
+        method: "PUT", body: JSON.stringify({ joinDefaults: {
+          mic_off: Boolean($("joinMicOff")?.checked), camera_off: Boolean($("joinCameraOff")?.checked), screen_off: Boolean($("joinScreenOff")?.checked)
+        } })
+      });
+      joinDefaults = data.joinDefaults;
+      if (button) button.textContent = "Saved ✓";
+    } catch (error) { alert(error.message || "Unable to save join settings."); }
+    finally { if (button) button.disabled = false; }
+  }
+
   function renderParticipants() {
     const list = $("participantsList");
     if (!list) return;
@@ -317,6 +399,22 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
           }
         }
         if (controls.childNodes.length) row.appendChild(controls);
+      }
+      const studentId = !person.local && canModerate ? studentIdFromParticipant(participant) : null;
+      if (studentId) {
+        const actions = document.createElement("div"); actions.className = "capsu-moderation-actions";
+        const permissions = studentOverrides.get(studentId) || {};
+        for (const [feature, label] of [["mic","Mic"],["camera","Camera"],["screen","Share"],["chat","Chat"]]) {
+          const allowed = permissions[feature] !== false;
+          const button = document.createElement("button"); button.type = "button";
+          button.className = "capsu-student-control";
+          button.textContent = `${allowed ? "Block" : "Allow"} ${label}`;
+          button.setAttribute("aria-pressed", String(!allowed));
+          button.title = allowed ? `Block student's ${label.toLowerCase()} until permission is restored` : `Allow student's ${label.toLowerCase()}`;
+          button.addEventListener("click", () => void moderateStudent(studentId, feature, !allowed, button));
+          actions.appendChild(button);
+        }
+        row.appendChild(actions);
       }
       list.appendChild(row);
     });
@@ -526,7 +624,10 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       camera.setAttribute("aria-label", cameraEnabled ? "Turn camera off" : "Turn camera on");
     }
     if (switchCamera) switchCamera.disabled = !cameraEnabled;
+    if (mic) { mic.disabled = !permitted("mic") && !micEnabled; if (mic.disabled) mic.title = "Microphone blocked by moderator"; }
+    if (camera) { camera.disabled = !permitted("camera") && !cameraEnabled; if (camera.disabled) camera.title = "Camera blocked by moderator"; }
     if (screen) {
+      screen.disabled = !permitted("screen") && !screenShareEnabled;
       screen.textContent = screenShareEnabled ? "🛑 Stop Sharing" : "🖥️ Share Screen";
       screen.title = screenShareEnabled ? "Stop screen sharing" : "Share screen";
     }
@@ -534,6 +635,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
   async function toggleMicrophone() {
     if (!room) return;
+    if (!micEnabled && !permitted("mic")) return alert("Faculty or admin has disabled your microphone.");
     try {
       await room.localParticipant.setMicrophoneEnabled(!micEnabled);
       micEnabled = !micEnabled;
@@ -546,6 +648,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
   async function toggleCamera() {
     if (!room) return;
+    if (!cameraEnabled && !permitted("camera")) return alert("Faculty or admin has disabled your camera.");
     try {
       await room.localParticipant.setCameraEnabled(!cameraEnabled);
       cameraEnabled = !cameraEnabled;
@@ -599,6 +702,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
   async function toggleScreenShare() {
     if (!room) return;
+    if (!screenShareEnabled && !permitted("screen")) return alert("Faculty or admin has disabled screen sharing.");
     try {
       // Capture the intended state before LiveKit publishes/unpublishes tracks:
       // those events may update screenShareEnabled while the promise resolves.
@@ -797,6 +901,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     } catch(e) { console.warn("Ignoring invalid meeting data packet",e); }
   }
   async function sendChat() {
+    if (!permitted("chat")) return;
     const input=$("liveChatInput"); const message=String(input?.value||"").trim(); if(!message)return;
     if (!room?.localParticipant || room.state !== "connected") { const a=$("liveChatStatus"); if(a)a.textContent="Not connected"; return; }
     try {
@@ -862,6 +967,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         showMeetingEnded(); return;
       }
       updateEndCountdown(); renderParticipants(); refreshScreenShareStage();
+      void syncMeetingControls();
     } catch (error) { console.warn("Could not check meeting schedule:", error.message); }
   }
 
@@ -895,6 +1001,9 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     lifecyclePoll = setInterval(checkMeetingSchedule, 12000);
     if (typeof window.io === "function") {
       lifecycleSocket = window.io(API_BASE.replace(/\/api$/, ""), { auth: { token: getToken() }, transports: ["websocket", "polling"] });
+      lifecycleSocket.on("meeting:permissions-changed", data => {
+        if (Number(data?.meetingId) === Number(meeting.id)) void syncMeetingControls();
+      });
       lifecycleSocket.on("meeting:ended", data => {
         if (Number(data?.meetingId) === Number(meeting.id)) showMeetingEnded();
       });
@@ -938,6 +1047,10 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         method: "POST",
         body: JSON.stringify({})
       });
+      isStudent = Boolean(credentials.isStudent);
+      joinDefaults = credentials.joinDefaults || joinDefaults;
+      if (isStudent) await applyStudentPermissions(credentials.studentPermissions || studentPermissions);
+      else if (canModerate) $("studentJoinSettings")?.classList.remove("hidden");
 
       if (!credentials?.livekitUrl || !credentials?.token) {
         throw new Error("The server did not return a LiveKit URL and access token.");
@@ -1048,15 +1161,17 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
 
       // Joining must not fail just because a device is missing or permission is denied.
       try {
-        await room.localParticipant.setMicrophoneEnabled(true);
-        micEnabled = true;
+        const shouldStartMic = !isStudent || (!joinDefaults.mic_off && permitted("mic"));
+        await room.localParticipant.setMicrophoneEnabled(shouldStartMic);
+        micEnabled = shouldStartMic;
       } catch (error) {
         micEnabled = false;
         console.warn("Joining without microphone:", error?.message || error);
       }
       try {
-        await room.localParticipant.setCameraEnabled(true);
-        cameraEnabled = true;
+        const shouldStartCamera = !isStudent || (!joinDefaults.camera_off && permitted("camera"));
+        await room.localParticipant.setCameraEnabled(shouldStartCamera);
+        cameraEnabled = shouldStartCamera;
         room.localParticipant.videoTrackPublications.forEach((publication) => {
           attachLocalVideo(publication);
           if (publication.source === LivekitClient.Track.Source.Camera && publication.track?.mediaStreamTrack) {
@@ -1067,7 +1182,8 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         cameraEnabled = false;
         console.warn("Joining without camera:", error?.message || error);
       }
-      updateControls();
+      updateRestrictionNotice();
+      void syncMeetingControls();
       refreshLocalAvatar();
       console.info("CAPSU Connect joined LiveKit room", {
         roomName: credentials.roomName,
@@ -1081,6 +1197,11 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
   }
 
   document.addEventListener("DOMContentLoaded", () => {
+    $("saveJoinDefaults")?.addEventListener("click", saveJoinDefaults);
+    $("openModerationButton")?.addEventListener("click", () => {
+      const panel = $("participantsPanel");
+      if (panel) { panel.classList.remove("hidden"); $("participantCounter")?.setAttribute("aria-expanded", "true"); renderParticipants(); }
+    });
     $("microphoneButton")?.addEventListener("click", toggleMicrophone);
     $("liveChatSend")?.addEventListener("click", sendChat);
     $("liveChatInput")?.addEventListener("keydown", (e)=>{if(e.key==="Enter"){e.preventDefault();sendChat();}});

@@ -35,11 +35,11 @@ async function loadAnnouncements() {
             card.innerHTML = `
 
                 <h3>
-                    ${announcement.title}
+                    ${window.CAPSUAnnouncementFormat?.escape(announcement.title) || ""}
                 </h3>
 
                 <p>
-                    ${announcement.content}
+                    ${window.CAPSUAnnouncementFormat?.render(announcement.content) || ""}
                 </p>
 
                 <small>
