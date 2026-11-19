@@ -3597,7 +3597,7 @@ Multi-select
 #messageModal .new-message-mode { display: grid; grid-template-columns: repeat(2,minmax(0,1fr)); gap: 10px; margin-bottom: 5px; }
 #messageModal .mode-choice {
   display: flex; align-items: flex-start; gap: 9px; border: 1px solid #394456; border-radius: 11px;
-  padding: 12px; background: #111722; cursor: pointer;
+  padding: 12px; background: #ffffff; cursor: pointer;
 }
 #messageModal .mode-choice:has(input:checked) { border-color: #d8b246; background: rgba(216,178,70,.1); }
 #messageModal .mode-choice input { accent-color: #d8b246; margin-top: 3px; }
