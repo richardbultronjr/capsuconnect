@@ -53,7 +53,7 @@ body :is(a, .bottom-link a, .links a) { color: #f1ca6b; }
 body :is(a:hover, a:focus-visible) { color: #fff0bd; }
 body :is(button, .btn, .button, .primary-button, .login-button) {
   background: linear-gradient(135deg, rgb(255 255 255 / 95%), rgb(81 150 255 / 96%)) !important;
-  color: #fff !important;
+  color: #000000 !important;
   border: 1px solid rgba(160, 195, 243, .48) !important;
   border-radius: 11px !important;
   box-shadow: 0 7px 19px rgba(2, 20, 50, .20);
