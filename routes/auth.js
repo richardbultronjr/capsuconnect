@@ -4,7 +4,7 @@ const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
 const crypto = require("crypto");
-const { sendEmail, isEmailConfigured, escapeHtml } = require("../services/email");
+const { sendEmail, isEmailConfigured } = require("../services/email");
 const { getDb, withoutPassword, intId } = require("../database/mongo");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
@@ -112,7 +112,14 @@ router.post("/forgot-password", async (req, res) => {
         if (!/^https:\/\//i.test(appUrl)) throw new Error("APP_URL must be HTTPS for password reset.");
         const link = `${appUrl}/reset-password.html?token=${encodeURIComponent(token)}`;
         try {
-          await sendEmail({ to: user.email, subject: "CAPSU Connect password reset", text: `Use this link to reset your password within 20 minutes:\n${link}\n\nIf you did not request this, ignore this email.`, html: `<div style="font-family:Arial,sans-serif;max-width:540px;margin:auto;color:#173b59"><h2>CAPSU Connect password reset</h2><p>This link expires in 20 minutes and can only be used once.</p><p><a href="${escapeHtml(link)}" style="background:#1469b9;color:#fff;padding:12px 20px;border-radius:8px;display:inline-block;text-decoration:none">Reset password</a></p><p>If you did not request this, you can ignore this message.</p></div>` });
+          // Plain text is intentional: Brevo's click-tracking can rewrite HTML
+          // reset links to sendibt2.com, which may be unreachable for recipients.
+          // Keep the one-time token in the direct CAPSU Connect URL only.
+          await sendEmail({
+            to: user.email,
+            subject: "CAPSU Connect password reset",
+            text: `CAPSU Connect password reset\n\nUse this direct link to choose a new password:\n${link}\n\nThe link expires in 20 minutes and can only be used once.\nIf it does not open automatically, copy the full link into your browser's address bar.\n\nIf you did not request this, ignore this email.`
+          });
         } catch (error) {
           console.error("Password reset email delivery failed:", error.message);
           await collection.deleteOne({ token_hash: hashResetToken(token) });

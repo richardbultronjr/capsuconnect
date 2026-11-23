@@ -72,10 +72,16 @@ async function sendEmail({ to, subject, html, text, scheduledAt, idempotencyKey 
   const payload = {
     sender: parseSender(process.env.BREVO_FROM_EMAIL),
     to: recipients,
-    subject,
-    htmlContent: html,
-    textContent: text
+    subject
   };
+  // Brevo supports text-only transactional emails. Do not send htmlContent
+  // when a security-sensitive email intentionally has no HTML body: its
+  // plain-text URL should remain a direct link rather than an HTML tracking URL.
+  if (typeof html === "string" && html.trim()) payload.htmlContent = html;
+  if (typeof text === "string" && text.trim()) payload.textContent = text;
+  if (!payload.htmlContent && !payload.textContent) {
+    throw new Error("Email content is required.");
+  }
   if (scheduledAt) {
     const date = asDate(scheduledAt);
     if (!date) throw new Error("Invalid scheduled email date.");
