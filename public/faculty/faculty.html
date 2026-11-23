@@ -1572,6 +1572,13 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     </small>
 
 </div>
+<div class="form-group capsu-meeting-audience" id="meetingYearSectionFilters">
+  <label for="meetingTargetYear">Student year</label>
+  <select id="meetingTargetYear"><option value="__ALL_YEARS__">All years</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option><option value="4">4th year</option></select>
+  <label for="meetingTargetSection">Student section</label>
+  <select id="meetingTargetSection"><option value="__ALL_SECTIONS__">All sections</option></select>
+  <small class="form-help">Choose course → year → section to invite only matching students.</small>
+</div>
 
 
 
@@ -1873,6 +1880,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 ========================================================= -->
   <script src="/js/profile-avatar.js"></script>
 
+<link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
+<script src="/js/capsu-list-filters.js?v=1"></script>
 <script
     src="/faculty/js/faculty.js"
 ></script>
@@ -1883,6 +1892,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/meeting-link-expiry.js" defer></script>
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
 <script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
+<script src="/js/capsu-meeting-audience.js?v=1" defer></script>
 </body>
 
 </html>

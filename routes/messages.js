@@ -144,7 +144,11 @@ router.post("/conversations", async (req, res) => {
     }
     if (type === "private") {
       const conv = await findOrCreatePrivate(db, req.user.id, ids.find(id => id !== Number(req.user.id)));
-      return res.status(200).json({ success: true, message: "Conversation ready.", conversation_id: conv.id, conversation: conv });
+      // Student New Conversation includes an initial message. Persist it here;
+      // previously the UI claimed "Message sent" without saving anything.
+      const firstMessage = clean(b.message);
+      const sent = firstMessage ? await sendMessage(db, conv.id, req.user.id, firstMessage) : null;
+      return res.status(200).json({ success: true, message: sent ? "Message sent." : "Conversation ready.", conversation_id: conv.id, conversation: conv, sent_message: sent });
     }
     const now = new Date();
     const conv = { id: await nextId("conversations"), conversation_type: type, title: clean(b.title) || "Group conversation", created_by: Number(req.user.id), created_at: now, updated_at: now };

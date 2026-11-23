@@ -2180,6 +2180,7 @@ async function loadAnnouncements() {
         renderAnnouncements(
             announcements
         );
+        window.CAPSUListFilters?.register("announcements", announcements);
 
 
         updateAnnouncementCounters(
@@ -2526,6 +2527,7 @@ async function loadMeetings() {
                     renderStudentMeeting
                 )
                 .join("");
+        window.CAPSUListFilters?.register("meetings", meetings);
 
 
     } catch (error) {
@@ -3126,58 +3128,44 @@ function filterFaculty() {
 }
 
 
-function populateFacultySelect(students = []) {
+function populateFacultySelect(users = []) {
     const select = $("facultySelect");
     if (!select) return;
     const previous = select.value;
     select.replaceChildren();
-    const placeholder = document.createElement("option");
-    placeholder.value = "";
-    placeholder.textContent = students.length
-        ? "Select a student..."
-        : "Search by name or ID to see students";
+    const placeholder = new Option(users.length ? "Select a recipient..." : "No matching accounts", "");
     select.appendChild(placeholder);
-
-    students.forEach(user => {
-        const option = document.createElement("option");
-        option.value = String(user.id);
-        const name = getFullName(user);
-        const identifier = user.student_id || user.id;
-        const course = [user.course, user.year_level, user.section].filter(Boolean).join(" · ");
-        option.textContent = `${name} — ID: ${identifier}${course ? ` — ${course}` : ""}`;
-        select.appendChild(option);
+    users.forEach(user => {
+        const role = String(user.role || "").toLowerCase();
+        const name = getFullName(user) || user.username || `User ${user.id}`;
+        const label = `${name} — ${role === "student" ? "Student" : role === "faculty" ? "Faculty" : "Staff"}${user.course ? ` · ${user.course}` : ""}`;
+        select.add(new Option(label, String(user.id)));
     });
-    if (previous && students.some(user => String(user.id) === previous)) select.value = previous;
+    if (previous && users.some(user => String(user.id) === previous)) select.value = previous;
 }
 
 async function searchMessageRecipientStudents(query) {
     const select = $("facultySelect");
     const status = $("studentRecipientSearchStatus");
-    const search = String(query || "").trim();
+    const search = String(query || "").trim().toLowerCase();
     if (!select) return;
-    if (!search) {
-        messageRecipientStudents = [];
-        populateFacultySelect([]);
-        if (status) status.textContent = "Enter a name or student ID to find a recipient.";
-        return;
-    }
-    if (status) status.textContent = "Searching students...";
-    select.replaceChildren();
-    const loading = document.createElement("option");
-    loading.value = "";
-    loading.textContent = "Searching...";
-    select.appendChild(loading);
+    if (status) status.textContent = "Finding active students and faculty...";
     try {
-        const response = await api(`/student/students?search=${encodeURIComponent(search)}`);
-        messageRecipientStudents = response.students || [];
-        populateFacultySelect(messageRecipientStudents);
-        if (status) status.textContent = messageRecipientStudents.length
-            ? `${messageRecipientStudents.length} student${messageRecipientStudents.length === 1 ? "" : "s"} found. Select a recipient from the list.`
-            : "No active students found matching that name or ID.";
+        // Same directory used by other messaging panels; includes active faculty.
+        const response = await api("/messages/directory");
+        const users = (response.users || []).filter(user => ["student", "faculty", "staff"].includes(String(user.role || "").toLowerCase()));
+        const matching = users.filter(user => {
+            if (!search) return ["faculty", "staff"].includes(String(user.role || "").toLowerCase());
+            return [user.first_name, user.last_name, user.username, user.email, user.id, user.course, user.role].join(" ").toLowerCase().includes(search);
+        }).slice(0, 100);
+        messageRecipientStudents = matching;
+        populateFacultySelect(matching);
+        if (status) status.textContent = matching.length ? `${matching.length} account(s) found. Select one to message.` : "No active accounts match your search.";
+        return matching;
     } catch (error) {
-        console.error("Student recipient search error:", error);
         populateFacultySelect([]);
-        if (status) status.textContent = error.message || "Unable to search students. Please try again.";
+        if (status) status.textContent = error.message || "Could not load recipient directory.";
+        return [];
     }
 }
 
@@ -3999,7 +3987,8 @@ function openNewConversation() {
     if ($("studentRecipientSearch")) $("studentRecipientSearch").value = "";
     messageRecipientStudents = [];
     populateFacultySelect([]);
-    if ($("studentRecipientSearchStatus")) $("studentRecipientSearchStatus").textContent = "Enter a name or student ID to find a recipient.";
+    if ($("studentRecipientSearchStatus")) $("studentRecipientSearchStatus").textContent = "Select faculty or search for a student.";
+    void searchMessageRecipientStudents("");
 }
 
 
@@ -4078,7 +4067,7 @@ async function createConversation() {
     ) {
 
         showToast(
-            "Select a student recipient."
+            "Select a recipient."
         );
 
         return;
@@ -4173,41 +4162,22 @@ async function createConversation() {
    START CONVERSATION WITH FACULTY
 ===================================================== */
 
-async function startConversationWith(
-    facultyId
-) {
-
-    showSection(
-        "messages"
-    );
-
-
-    if (
-        !facultyMembers.length
-    ) {
-
-        await loadFaculty();
-
-    }
-
-
+async function startConversationWith(facultyId) {
+    showSection("messages");
     openNewConversation();
-
-
-    if (
-        $("facultySelect")
-    ) {
-
-        $("facultySelect")
-            .value =
-                String(
-                    facultyId
-                );
-
+    const faculty = facultyMembers.find(user => Number(user.id) === Number(facultyId));
+    const searchInput = $("studentRecipientSearch");
+    if (searchInput && faculty) searchInput.value = getFullName(faculty);
+    await searchMessageRecipientStudents(faculty ? getFullName(faculty) : String(facultyId));
+    const select = $("facultySelect");
+    if (select) {
+        if (![...select.options].some(option => option.value === String(facultyId))) {
+            const option = new Option(faculty ? getFullName(faculty) + " — Faculty" : `Faculty #${facultyId}`, String(facultyId));
+            select.add(option);
+        }
+        select.value = String(facultyId);
     }
-
 }
-
 
 /* =====================================================
    PROFILE

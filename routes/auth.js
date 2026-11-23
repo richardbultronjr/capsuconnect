@@ -3,6 +3,8 @@
 const express = require("express");
 const bcrypt = require("bcryptjs");
 const jwt = require("jsonwebtoken");
+const crypto = require("crypto");
+const { sendEmail, isEmailConfigured, escapeHtml } = require("../services/email");
 const { getDb, withoutPassword, intId } = require("../database/mongo");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
@@ -81,6 +83,71 @@ router.post("/change-initial-password", async (req, res) => {
     if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") return res.status(401).json({ success: false, message: "Your password-change session expired. Sign in again." });
     console.error("POST /api/auth/change-initial-password ERROR:", error);
     return res.status(500).json({ success: false, message: "Unable to update the password." });
+  }
+});
+
+
+// Password reset is email-only, single-use and intentionally does not disclose
+// whether an account exists. Never return or log the raw reset token.
+const RESET_REPLY = "If an active account uses that email, a password reset link will be sent.";
+const hashResetToken = value => crypto.createHash("sha256").update(String(value)).digest("hex");
+const validPassword = value => typeof value === "string" && value.length >= 12 && value.length <= 128 && /[a-z]/.test(value) && /[A-Z]/.test(value) && /[0-9]/.test(value);
+
+router.post("/forgot-password", async (req, res) => {
+  const email = clean(req.body?.email).toLowerCase();
+  if (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email) || email.length > 254)
+    return res.status(400).json({ success: false, message: "Enter a valid email address." });
+  try {
+    const db = await getDb();
+    const user = await db.collection("users").findOne({ email, account_status: "active" }, { projection: { id: 1, email: 1 } });
+    if (user && isEmailConfigured()) {
+      const collection = db.collection("password_reset_tokens");
+      const emailHash = hashResetToken(email);
+      const recent = await collection.findOne({ email_hash: emailHash, created_at: { $gt: new Date(Date.now() - 120000) } });
+      if (!recent) {
+        const token = crypto.randomBytes(32).toString("hex");
+        await collection.deleteMany({ user_id: Number(user.id) });
+        await collection.insertOne({ user_id: Number(user.id), email_hash: emailHash, token_hash: hashResetToken(token), created_at: new Date(), expires_at: new Date(Date.now() + 20 * 60 * 1000) });
+        const appUrl = String(process.env.APP_URL || "https://capsuconnect.vercel.app").replace(/\/+$/, "");
+        if (!/^https:\/\//i.test(appUrl)) throw new Error("APP_URL must be HTTPS for password reset.");
+        const link = `${appUrl}/reset-password.html?token=${encodeURIComponent(token)}`;
+        try {
+          await sendEmail({ to: user.email, subject: "CAPSU Connect password reset", text: `Use this link to reset your password within 20 minutes:\n${link}\n\nIf you did not request this, ignore this email.`, html: `<div style="font-family:Arial,sans-serif;max-width:540px;margin:auto;color:#173b59"><h2>CAPSU Connect password reset</h2><p>This link expires in 20 minutes and can only be used once.</p><p><a href="${escapeHtml(link)}" style="background:#1469b9;color:#fff;padding:12px 20px;border-radius:8px;display:inline-block;text-decoration:none">Reset password</a></p><p>If you did not request this, you can ignore this message.</p></div>` });
+        } catch (error) {
+          console.error("Password reset email delivery failed:", error.message);
+          await collection.deleteOne({ token_hash: hashResetToken(token) });
+        }
+      }
+    }
+    return res.json({ success: true, message: RESET_REPLY });
+  } catch (error) {
+    console.error("Password reset request failed:", error.message);
+    // Generic response also prevents using database errors to enumerate accounts.
+    return res.json({ success: true, message: RESET_REPLY });
+  }
+});
+
+router.post("/reset-password", async (req, res) => {
+  const token = clean(req.body?.token);
+  const password = req.body?.new_password;
+  if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ success: false, message: "Invalid or expired reset link." });
+  if (!validPassword(password)) return res.status(400).json({ success: false, message: "Use 12–128 characters, including uppercase, lowercase and a number." });
+  if (password !== req.body?.confirm_password) return res.status(400).json({ success: false, message: "Passwords do not match." });
+  try {
+    const db = await getDb();
+    const now = new Date();
+    // Atomic consume: only one concurrent request can use a reset token.
+    const reset = await db.collection("password_reset_tokens").findOneAndDelete({ token_hash: hashResetToken(token), expires_at: { $gt: now } });
+    if (!reset) return res.status(400).json({ success: false, message: "Invalid or expired reset link. Request another." });
+    const user = await db.collection("users").findOne({ id: reset.user_id, account_status: "active" });
+    if (!user) return res.status(400).json({ success: false, message: "The account is unavailable." });
+    const hash = await bcrypt.hash(password, 12);
+    await db.collection("users").updateOne({ id: user.id, account_status: "active" }, { $set: { password: hash, must_change_password: false, auth_version: Number(user.auth_version || 0) + 1, updated_at: now } });
+    await db.collection("password_reset_tokens").deleteMany({ user_id: user.id });
+    return res.json({ success: true, message: "Password updated. Sign in with your new password." });
+  } catch (error) {
+    console.error("Password reset completion failed:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to reset password. Please request another link." });
   }
 });
 

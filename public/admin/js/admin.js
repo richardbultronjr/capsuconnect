@@ -1346,6 +1346,8 @@ function renderMeetings(
                 );
 
 
+            row.dataset.meetingId = String(id);
+
             let actions =
                 "";
 
@@ -1579,6 +1581,7 @@ function renderMeetings(
 
         }
     );
+    window.CAPSUListFilters?.register("meetings", meetings);
 
 }
 
@@ -4091,7 +4094,7 @@ async function loadAnnouncements() {
                     announcements
                         .map(
                             announcement => `
-                                <tr>
+                                <tr data-announcement-id="${Number(announcement.id)}">
 
                                     <td>
                                         ${escapeHtml(
@@ -4188,6 +4191,8 @@ async function loadAnnouncements() {
                     .join("");
 
         }
+
+        window.CAPSUListFilters?.register("announcements", announcements);
 
     } catch (error) {
 
@@ -5882,6 +5887,10 @@ async function createMeeting() {
                 "meetingTypeInput"
             ) ||
             "other",
+
+        class_name: getValue("meetingTypeInput") === "class" ? (getValue("meetingClassInput") || "__ALL_COURSES__") : null,
+        target_year: getValue("meetingTypeInput") === "class" ? (getValue("meetingTargetYearInput") || "__ALL_YEARS__") : null,
+        target_section: getValue("meetingTypeInput") === "class" ? (getValue("meetingTargetSectionInput") || "__ALL_SECTIONS__") : null,
 
         start_time:
             startTime,

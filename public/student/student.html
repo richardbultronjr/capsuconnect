@@ -3757,30 +3757,30 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                 <div class="form-group">
 
                     <label for="studentRecipientSearch">
-                        Find student
+                        Find faculty or student
                     </label>
 
                     <input
                         id="studentRecipientSearch"
                         type="search"
-                        placeholder="Type a student name or ID..."
+                        placeholder="Search faculty or student name / ID..."
                         autocomplete="off"
                         aria-controls="facultySelect"
                     >
 
                     <label for="facultySelect" style="margin-top:10px">
-                        Student recipient
+                        Message recipient
                     </label>
 
                     <select
                         id="facultySelect"
                         required
                     >
-                        <option value="">Search by name or ID to see students</option>
+                        <option value="">Select faculty or search students</option>
                     </select>
 
                     <small id="studentRecipientSearchStatus" class="form-help" role="status" aria-live="polite">
-                        Enter a name or student ID to find a recipient.
+                        Select faculty or search for a student.
                     </small>
 
                 </div>
@@ -3832,6 +3832,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
 <div id="toast"></div>
 <script src="/js/profile-avatar.js"></script>
+<link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
+<script src="/js/capsu-list-filters.js?v=1"></script>
 <script src="/student/js/student.js"></script>
 
 <script>
@@ -4167,9 +4169,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     "input",
                     function () {
 
-                        call(
-                            "renderAnnouncements"
-                        );
+                        window.CAPSUListFilters?.apply("announcements");
 
                     }
                 );
@@ -4189,9 +4189,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                     "input",
                     function () {
 
-                        call(
-                            "renderMeetings"
-                        );
+                        window.CAPSUListFilters?.apply("meetings");
 
                     }
                 );

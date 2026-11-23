@@ -84,7 +84,7 @@ test("All three dashboards and meeting page include end-of-meeting handling", ()
   const lifecycle = fs.readFileSync(path.join(root, "services/meeting-lifecycle.js"), "utf8");
   const guard = fs.readFileSync(path.join(root, "public/js/meeting-link-expiry.js"), "utf8");
   const client = fs.readFileSync(path.join(root, "public/meeting/livekit-meeting.js"), "utf8");
-  assert.match(api, /ttl: Math\.max\(1, Math\.min\(3600/);
+  assert.match(api, /ttl: Math\.max\(1, Math\.min\(45/);
   assert.match(lifecycle, /deleteRoom\(roomNameFor\(meeting\)\)/);
   assert.match(lifecycle, /status: "completed"/);
   assert.match(guard, /data-meeting-join-id/);

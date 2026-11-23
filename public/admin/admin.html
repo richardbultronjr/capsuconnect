@@ -1059,6 +1059,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 </style>
 <link rel="stylesheet" href="/css/announcement-format.css?v=1">
 <script src="/js/announcement-format.js?v=1"></script>
+<link rel="stylesheet" href="/css/capsu-auth-password.css">
+<script src="/js/auth-password-tools.js" defer></script>
 </head>
 
 
@@ -4241,6 +4243,16 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             </div>
 
 
+            <div class="form-group capsu-meeting-audience" id="adminMeetingAudience">
+                <label for="meetingClassInput">Student course</label>
+                <select id="meetingClassInput"><option value="__ALL_COURSES__">All courses</option></select>
+                <label for="meetingTargetYearInput">Year</label>
+                <select id="meetingTargetYearInput"><option value="__ALL_YEARS__">All years</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option><option value="4">4th year</option></select>
+                <label for="meetingTargetSectionInput">Section</label>
+                <select id="meetingTargetSectionInput"><option value="__ALL_SECTIONS__">All sections</option></select>
+                <small>Class meetings invite only students matching the selected course, year and section.</small>
+            </div>
+
             <div
                 class="form-group"
                 style="grid-column:1 / -1;"
@@ -5145,6 +5157,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
      ADMIN JAVASCRIPT
 ===================================================== -->
 
+<link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
+<script src="/js/capsu-list-filters.js?v=1"></script>
 <script
     src="/admin/js/admin.js"
 ></script>
@@ -5270,6 +5284,7 @@ document.addEventListener(
 @media(max-width:620px){.id-review-images{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 <script src="/js/meeting-link-expiry.js" defer></script>
+<script src="/js/capsu-meeting-audience.js?v=1" defer></script>
 </body>
 
 </html>

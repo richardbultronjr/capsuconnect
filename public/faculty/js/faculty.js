@@ -1636,6 +1636,7 @@ container.innerHTML =
             }
         )
         .join("");
+window.CAPSUListFilters?.register("announcements", filtered);
 
 }
 
@@ -3496,6 +3497,9 @@ async function saveMeeting(event) {
         class_name:
             className,
 
+        target_year: meetingType === "class" ? (document.getElementById("meetingTargetYear")?.value || "__ALL_YEARS__") : null,
+        target_section: meetingType === "class" ? (document.getElementById("meetingTargetSection")?.value || "__ALL_SECTIONS__") : null,
+
         invitee_ids:
             inviteeIds,
 
@@ -4676,6 +4680,7 @@ function renderMeetings() {
                 renderMeeting
             )
             .join("");
+    window.CAPSUListFilters?.register("meetings", filtered);
 }
 
 /*

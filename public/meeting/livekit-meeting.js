@@ -35,6 +35,7 @@
   let lifecycleSocket = null;
   let isStudent = false;
   let studentPermissions = { mic: true, camera: true, screen: true, chat: true };
+  const kickedStudents = new Map();
   let joinDefaults = { mic_off: true, camera_off: true, screen_off: true };
   const studentOverrides = new Map();
 
@@ -324,6 +325,8 @@
         canModerate = true;
         studentOverrides.clear();
         (result.overrides || []).forEach(row => studentOverrides.set(Number(row.user_id), row.permissions || {}));
+        kickedStudents.clear();
+        (result.kicked || []).forEach(row => kickedStudents.set(Number(row.user_id), row));
         joinDefaults = result.joinDefaults || joinDefaults;
         for (const [field, id] of [["mic_off","joinMicOff"],["camera_off","joinCameraOff"],["screen_off","joinScreenOff"]]) {
           const input = $(id); if (input && document.activeElement !== input) input.checked = joinDefaults[field] !== false;
@@ -346,6 +349,22 @@
     } catch (error) { alert(error.message || "Unable to change student permission."); }
     finally { if (button) button.disabled = false; }
   }
+  async function setStudentKicked(studentId, kicked, button) {
+    if (!canModerate || !meeting?.id) return;
+    if (kicked && !confirm("Remove this student? They cannot rejoin until a moderator allows it.")) return;
+    if (button) button.disabled = true;
+    try {
+      const result = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls/students/${studentId}/kick`, {
+        method: "PUT", body: JSON.stringify({ kicked })
+      });
+      if (kicked) kickedStudents.set(studentId, { user_id: studentId, name: button?.dataset?.studentName || `Student #${studentId}` });
+      else kickedStudents.delete(studentId);
+      renderParticipants();
+      if (result.warning) alert(result.warning);
+    } catch (error) { alert(error.message || "Unable to change rejoin access."); }
+    finally { if (button) button.disabled = false; }
+  }
+
   async function saveJoinDefaults() {
     if (!canModerate || !meeting?.id) return;
     const button = $("saveJoinDefaults"); if (button) button.disabled = true;
@@ -414,10 +433,27 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
           button.addEventListener("click", () => void moderateStudent(studentId, feature, !allowed, button));
           actions.appendChild(button);
         }
+        const kick = document.createElement("button");
+        kick.type = "button"; kick.className = "capsu-student-control capsu-kick-button";
+        kick.textContent = "Kick student"; kick.dataset.studentName = person.name;
+        kick.addEventListener("click", () => void setStudentKicked(studentId, true, kick));
+        actions.appendChild(kick);
         row.appendChild(actions);
       }
       list.appendChild(row);
     });
+    if (canModerate && kickedStudents.size) {
+      const heading = document.createElement("strong"); heading.textContent = "Removed students — allow rejoin";
+      list.appendChild(heading);
+      kickedStudents.forEach((person, id) => {
+        const row = document.createElement("div"); row.className = "participant-row capsu-kicked-row";
+        const name = document.createElement("span"); name.textContent = person.name || `Student #${id}`;
+        const allow = document.createElement("button"); allow.type = "button";
+        allow.textContent = "Allow rejoin"; allow.className = "capsu-student-control";
+        allow.addEventListener("click", () => void setStudentKicked(id, false, allow));
+        row.append(name, allow); list.appendChild(row);
+      });
+    }
   }
 
   function participantLabel(participant) {
@@ -968,7 +1004,13 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       }
       updateEndCountdown(); renderParticipants(); refreshScreenShareStage();
       void syncMeetingControls();
-    } catch (error) { console.warn("Could not check meeting schedule:", error.message); }
+    } catch (error) {
+      if (/removed from this meeting|allow you to rejoin/i.test(error.message || "")) {
+        const heading = $("meetingEndedScreen")?.querySelector("h2");
+        if (heading) heading.textContent = "Meeting access removed";
+        showMeetingEnded("You were removed by a moderator. You cannot rejoin until Faculty or Admin allows it.");
+      } else console.warn("Could not check meeting schedule:", error.message);
+    }
   }
 
   async function extendMeeting() {
@@ -1003,6 +1045,12 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       lifecycleSocket = window.io(API_BASE.replace(/\/api$/, ""), { auth: { token: getToken() }, transports: ["websocket", "polling"] });
       lifecycleSocket.on("meeting:permissions-changed", data => {
         if (Number(data?.meetingId) === Number(meeting.id)) void syncMeetingControls();
+      });
+      lifecycleSocket.on("meeting:kicked", data => {
+        if (Number(data?.meetingId) !== Number(meeting.id)) return;
+        const heading = $("meetingEndedScreen")?.querySelector("h2");
+        if (heading) heading.textContent = "Meeting access removed";
+        showMeetingEnded("A faculty member or administrator removed you from this meeting. You cannot rejoin until they allow it.");
       });
       lifecycleSocket.on("meeting:ended", data => {
         if (Number(data?.meetingId) === Number(meeting.id)) showMeetingEnded();

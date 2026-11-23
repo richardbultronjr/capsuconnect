@@ -8,6 +8,7 @@ const { sendPushToUser } = require("../services/push-notifications");
 const { notifyMeetingUsers, meetingRecipientIds } = require("../services/meeting-notifications");
 const { closeLivekitRoom, livekitHttpUrl, roomNameFor, finishExpiredMeeting, checkMeetings } = require("../services/meeting-lifecycle");
 const { FEATURES, DEFAULT_JOIN, cleanJoinDefaults, livekitGrant, studentPermissions } = require("../services/meeting-permissions");
+const { normalizeYear, normalizeSection, studentMatches } = require("../services/announcement-audience");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 
@@ -139,6 +140,12 @@ async function enforceMeetingWindow(db, meeting, io) {
     await finishExpiredMeeting(db, io, meeting);
   }
   return state;
+}
+async function isKicked(db, meetingId, userId) {
+  return Boolean(await db.collection("meeting_kicks").findOne({ meeting_id: Number(meetingId), user_id: Number(userId), active: true }));
+}
+function kickedResponse(res) {
+  return res.status(403).json({ success: false, code: "MEETING_KICKED", message: "You were removed from this meeting. Faculty or an administrator must allow you to rejoin." });
 }
 async function isInvited(db, meeting, userId) {
   if (Number(meeting.host_id) === Number(userId)) return true;
@@ -314,23 +321,18 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
   }
 }
 
-async function getInviteesForCreate(db, req, type, className, ids) {
+async function getInviteesForCreate(db, req, type, className, ids, targetYear, targetSection) {
   let invitees = [];
   if (type === "class") {
     if (!className) throw Object.assign(new Error("Select a course or choose All Courses."), { status: 400 });
-    if (className === "__ALL_COURSES__" || className.toLowerCase() === "all courses") {
-      invitees = await db.collection("users").find(
-        { role: "student", account_status: "active" },
-        { projection: { id: 1, _id: 0 } }
-      ).toArray();
-      if (!invitees.length) throw Object.assign(new Error("No active students were found to invite."), { status: 400 });
-    } else {
-      invitees = await db.collection("users").find(
-        { role: "student", account_status: "active", course: { $regex: `^\\s*${regexEscape(className)}\\s*$`, $options: "i" } },
-        { projection: { id: 1, _id: 0 } }
-      ).toArray();
-      if (!invitees.length) throw Object.assign(new Error(`No active students were found for ${className}.`), { status: 400 });
-    }
+    // Use the same normalized course/year/section matching as announcements.
+    // This supports students whose course was stored under a full course name.
+    const students = await db.collection("users").find({ role: "student", account_status: "active" },
+      { projection: { id: 1, course: 1, year_level: 1, section: 1, _id: 0 } }).toArray();
+    invitees = students.filter(user => studentMatches(user, {
+      target_course: className, target_year: targetYear, target_section: targetSection
+    }));
+    if (!invitees.length) throw Object.assign(new Error("No active students match the selected course, year and section."), { status: 400 });
   } else if (type === "faculty") {
     if (!ids.length) throw Object.assign(new Error("Select at least one faculty member."), { status: 400 });
     invitees = await db.collection("users").find({ id: { $in: ids }, role: "faculty", account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
@@ -366,6 +368,11 @@ router.get("/", requireAuth, async (req, res) => {
     }
     const docs = await db.collection("meetings").find(query, { projection: { _id: 0 } }).sort({ created_at: -1, start_time: -1 }).toArray();
     let meetings = await Promise.all(docs.map(m => enrichMeeting(db, m)));
+    if (req.user.role === "student" && meetings.length) {
+      const kicks = await db.collection("meeting_kicks").find({ meeting_id: { $in: meetings.map(m => Number(m.id)) }, user_id: Number(req.user.id), active: true }, { projection: { meeting_id: 1 } }).toArray();
+      const blocked = new Set(kicks.map(row => Number(row.meeting_id)));
+      meetings = meetings.map(m => blocked.has(Number(m.id)) ? { ...m, can_join: false, link_active: false, kicked: true } : m);
+    }
     const statusFilter = clean(req.query.status).toLowerCase();
     const typeFilter = clean(req.query.meeting_type).toLowerCase();
     const searchFilter = clean(req.query.search).toLowerCase();
@@ -390,16 +397,23 @@ router.post("/", requireAuth, async (req, res) => {
     const start = parseDate(b.start_time || b.startTime || b.scheduled_at || b.scheduledAt);
     const end = parseDate(b.end_time || b.endTime);
     const ids = parseIds(b.invitee_ids ?? b.inviteeIds ?? b.participant_ids ?? b.participantIds);
+    const targetYear = normalizeYear(b.target_year || "__ALL_YEARS__");
+    const targetSection = normalizeSection(b.target_section || "__ALL_SECTIONS__");
+    if (targetYear === "INVALID") return res.status(400).json({ success: false, message: "Invalid meeting year filter." });
+    if (targetSection && !targetYear) return res.status(400).json({ success: false, message: "Select a year before selecting a section." });
     if (!title) return res.status(400).json({ success: false, message: "Meeting title is required." });
     if (!start || !end) return res.status(400).json({ success: false, message: "Valid start and end times are required." });
     if (end <= start) return res.status(400).json({ success: false, message: "End time must be after start time." });
     const db = await getDb();
-    const inviteeIds = await getInviteesForCreate(db, req, type, className, ids);
+    const inviteeIds = await getInviteesForCreate(db, req, type, className, ids, targetYear, targetSection);
     const now = new Date();
     const roomId = clean(b.room_id || b.roomId) || crypto.randomBytes(5).toString("hex").toUpperCase();
     const meeting = {
       id: await nextId("meetings"), title, description, host_id: Number(req.user.id), meeting_type: type,
-      class_name: type === "class" ? (className === "__ALL_COURSES__" ? "All Courses" : className) : (className || null), start_time: start, end_time: end,
+      class_name: type === "class" ? (className === "__ALL_COURSES__" ? "All Courses" : className) : (className || null),
+      target_year: type === "class" ? (targetYear || "__ALL_YEARS__") : null,
+      target_section: type === "class" ? (targetSection || "__ALL_SECTIONS__") : null,
+      start_time: start, end_time: end,
       status: isAdmin(req) ? "approved" : "pending", room_id: roomId, scheduled_at: start,
       created_at: now, updated_at: now
     };
@@ -420,6 +434,7 @@ router.get("/room/:roomId", requireAuth, async (req, res) => {
     const roomId = clean(req.params.roomId).toUpperCase();
     const meeting = await db.collection("meetings").findOne({ room_id: { $regex: `^${regexEscape(roomId)}$`, $options: "i" } }, { projection: { _id: 0 } });
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting room not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
     const windowState = await enforceMeetingWindow(db, meeting, req.app.get("io"));
     if (!windowState.allowed) return res.status(403).json({ success: false, code: windowState.code, message: windowState.message, starts_at: windowState.starts_at || null, ends_at: windowState.ends_at || null });
@@ -439,6 +454,7 @@ router.post("/:id/attendance", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     const windowState = await enforceMeetingWindow(db, meeting, req.app.get("io"));
     if (!windowState.allowed) return res.status(403).json({ success: false, code: windowState.code, message: windowState.message });
 
@@ -494,6 +510,7 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) {
       return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
     }
@@ -523,7 +540,7 @@ router.post("/:id/livekit-token", requireAuth, async (req, res) => {
       }),
       // Do not let a previously issued LiveKit JWT reopen an expired room.
       // LiveKit validates JWT expiry at connection time.
-      ttl: Math.max(1, Math.min(3600, Math.floor((parseDate(meeting.end_time).getTime() - Date.now()) / 1000)))
+      ttl: Math.max(1, Math.min(45, Math.floor((parseDate(meeting.end_time).getTime() - Date.now()) / 1000)))
     });
     const isStudent = clean(user.role).toLowerCase() === "student";
     const studentPerms = isStudent ? await studentPermissions(db, id, user.id) : null;
@@ -583,6 +600,7 @@ router.get("/:id/controls", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = id ? await findMeeting(db, id) : null;
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited." });
     const state = await enforceMeetingWindow(db, meeting, req.app.get("io"));
     if (!state.allowed) return res.status(409).json({ success: false, message: state.message });
@@ -590,8 +608,14 @@ router.get("/:id/controls", requireAuth, async (req, res) => {
     const own = req.user.role === "student" ? await studentPermissions(db, id, req.user.id) : null;
     const overrides = canModerate ? await db.collection("meeting_student_permissions")
       .find({ meeting_id: id }, { projection: { _id: 0, user_id: 1, permissions: 1 } }).toArray() : [];
+    const kicked = canModerate ? await db.collection("meeting_kicks")
+      .find({ meeting_id: id, active: true }, { projection: { _id: 0, user_id: 1, kicked_at: 1 } }).toArray() : [];
+    const kickedUsers = canModerate ? await Promise.all(kicked.map(async item => {
+      const u = await db.collection("users").findOne({ id: item.user_id }, { projection: { first_name: 1, last_name: 1, username: 1 } });
+      return { ...item, name: userDisplayName(u) || `Student #${item.user_id}` };
+    })) : [];
     return res.json({ success: true, canModerate, permissions: own,
-      joinDefaults: cleanJoinDefaults(meeting.student_join_defaults), overrides });
+      joinDefaults: cleanJoinDefaults(meeting.student_join_defaults), overrides, kicked: kickedUsers });
   } catch (error) { console.error("MEETING CONTROLS ERROR:", error); return res.status(500).json({ success: false, message: "Unable to load meeting controls." }); }
 });
 
@@ -641,6 +665,38 @@ router.put("/:id/controls/students/:studentId", requireAuth, async (req, res) =>
     ctx.db && req.app.get("io")?.to(`user:${studentId}`).emit("meeting:permissions-changed", { meetingId: ctx.id });
     return res.json({ success: true, studentId, permissions: updated, livekitUpdated: connected });
   } catch (error) { console.error("MEETING MODERATION ERROR:", error); return res.status(503).json({ success: false, message: "Could not enforce the restriction. Check LiveKit connection and retry." }); }
+});
+
+
+// A kick is persistent until a moderator explicitly allows rejoining.
+router.put("/:id/controls/students/:studentId/kick", requireAuth, async (req, res) => {
+  try {
+    const ctx = await moderatorContext(req, res); if (!ctx) return;
+    const studentId = intId(req.params.studentId);
+    const kicked = req.body?.kicked;
+    if (!studentId || typeof kicked !== "boolean") return res.status(400).json({ success: false, message: "Provide a student ID and kicked boolean." });
+    const target = await ctx.db.collection("users").findOne({ id: studentId, account_status: "active" }, { projection: { role: 1 } });
+    if (!target || String(target.role).toLowerCase() !== "student" || !(await isInvited(ctx.db, ctx.meeting, studentId)))
+      return res.status(403).json({ success: false, message: "Only invited active students can be removed." });
+    const now = new Date();
+    await ctx.db.collection("meeting_kicks").updateOne({ meeting_id: ctx.id, user_id: studentId },
+      { $set: { active: kicked, updated_at: now, updated_by: req.user.id, ...(kicked ? { kicked_at: now, kicked_by: req.user.id } : { allowed_at: now, allowed_by: req.user.id }) },
+        $setOnInsert: { created_at: now } }, { upsert: true });
+    let disconnected = false, warning = null;
+    if (kicked) {
+      try {
+        await roomService().removeParticipant(roomNameFor(ctx.meeting), `capsu-user-${studentId}`);
+        disconnected = true;
+      } catch (error) {
+        if (!/not found|does not exist|404/i.test(String(error.message))) {
+          warning = "The removal is saved, but the LiveKit disconnect could not be confirmed. Check the signed webhook.";
+          console.error("KICK LIVEKIT DISCONNECT:", error.message);
+        }
+      }
+    }
+    req.app.get("io")?.to(`user:${studentId}`).emit(kicked ? "meeting:kicked" : "meeting:unkicked", { meetingId: ctx.id });
+    return res.json({ success: true, kicked, studentId, disconnected, warning });
+  } catch (error) { console.error("KICK STUDENT ERROR:", error); return res.status(500).json({ success: false, message: "Unable to update kick status." }); }
 });
 
 // Faculty/admin can stop a student's published LiveKit screen-share track.
@@ -755,6 +811,7 @@ router.get("/:id/status", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, req.params.id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "Not invited." });
     const state = await enforceMeetingWindow(db, meeting, req.app.get("io"));
     return res.json({ success: true, status: state.allowed ? meeting.status : state.code === "MEETING_TIME_EXPIRED" ? "completed" : meeting.status,
@@ -772,6 +829,7 @@ router.get("/:id", requireAuth, async (req, res) => {
     const db = await getDb();
     const meeting = await findMeeting(db, id);
     if (!meeting) return res.status(404).json({ success: false, message: "Meeting not found." });
+    if (req.user.role === "student" && await isKicked(db, meeting.id, req.user.id)) return kickedResponse(res);
     if (!isAdmin(req) && !(await isInvited(db, meeting, req.user.id))) return res.status(403).json({ success: false, message: "You are not invited to this meeting." });
     return res.json({ success: true, meeting: await enrichMeeting(db, meeting) });
   } catch (error) {

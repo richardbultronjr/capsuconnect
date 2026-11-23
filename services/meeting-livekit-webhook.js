@@ -28,6 +28,12 @@ async function handleLivekitWebhook(req, res) {
     ]);
     if (!meeting || roomNameFor(meeting) !== roomName || String(user?.role || "").toLowerCase() !== "student")
       return res.status(200).json({ ok: true });
+    const kicked = await db.collection("meeting_kicks").findOne({ meeting_id: meetingId, user_id: userId, active: true });
+    if (kicked) {
+      const service = new RoomServiceClient(livekitHttpUrl(process.env.LIVEKIT_URL), key, secret);
+      await service.removeParticipant(roomName, identity);
+      return res.status(200).json({ ok: true, removed: true });
+    }
     const permissions = await studentPermissions(db, meetingId, userId);
     if (Object.values(permissions).every(Boolean)) return res.status(200).json({ ok: true });
     const service = new RoomServiceClient(livekitHttpUrl(process.env.LIVEKIT_URL), key, secret);
