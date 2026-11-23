@@ -110,7 +110,9 @@ router.post("/forgot-password", async (req, res) => {
         await collection.insertOne({ user_id: Number(user.id), email_hash: emailHash, token_hash: hashResetToken(token), created_at: new Date(), expires_at: new Date(Date.now() + 20 * 60 * 1000) });
         const appUrl = String(process.env.APP_URL || "https://capsuconnect.vercel.app").replace(/\/+$/, "");
         if (!/^https:\/\//i.test(appUrl)) throw new Error("APP_URL must be HTTPS for password reset.");
-        const link = `${appUrl}/reset-password.html?token=${encodeURIComponent(token)}`;
+        // Include the registered email for a read-only, prefilled field on the
+        // reset page. The backend still validates the token/email binding.
+        const link = `${appUrl}/reset-password.html?token=${encodeURIComponent(token)}&email=${encodeURIComponent(user.email)}`;
         try {
           // Plain text is intentional: Brevo's click-tracking can rewrite HTML
           // reset links to sendibt2.com, which may be unreachable for recipients.
@@ -136,7 +138,10 @@ router.post("/forgot-password", async (req, res) => {
 
 router.post("/reset-password", async (req, res) => {
   const token = clean(req.body?.token);
+  const resetEmail = clean(req.body?.email).toLowerCase();
   const password = req.body?.new_password;
+  if (resetEmail && (!/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(resetEmail) || resetEmail.length > 254))
+    return res.status(400).json({ success: false, message: "Invalid reset link email. Request another link." });
   if (!/^[a-f0-9]{64}$/i.test(token)) return res.status(400).json({ success: false, message: "Invalid or expired reset link." });
   if (!validPassword(password)) return res.status(400).json({ success: false, message: "Use 12–128 characters, including uppercase, lowercase and a number." });
   if (password !== req.body?.confirm_password) return res.status(400).json({ success: false, message: "Passwords do not match." });
@@ -144,10 +149,16 @@ router.post("/reset-password", async (req, res) => {
     const db = await getDb();
     const now = new Date();
     // Atomic consume: only one concurrent request can use a reset token.
-    const reset = await db.collection("password_reset_tokens").findOneAndDelete({ token_hash: hashResetToken(token), expires_at: { $gt: now } });
+    // The email is for prefill, never for identifying the account on its own.
+    // Include it in the atomic token lookup so a tampered email cannot consume
+    // a valid token or reset a different account's password.
+    const lookup = { token_hash: hashResetToken(token), expires_at: { $gt: now } };
+    if (resetEmail) lookup.email_hash = hashResetToken(resetEmail);
+    const reset = await db.collection("password_reset_tokens").findOneAndDelete(lookup);
     if (!reset) return res.status(400).json({ success: false, message: "Invalid or expired reset link. Request another." });
     const user = await db.collection("users").findOne({ id: reset.user_id, account_status: "active" });
-    if (!user) return res.status(400).json({ success: false, message: "The account is unavailable." });
+    if (!user || (resetEmail && clean(user.email).toLowerCase() !== resetEmail))
+      return res.status(400).json({ success: false, message: "The account is unavailable. Request another reset link." });
     const hash = await bcrypt.hash(password, 12);
     await db.collection("users").updateOne({ id: user.id, account_status: "active" }, { $set: { password: hash, must_change_password: false, auth_version: Number(user.auth_version || 0) + 1, updated_at: now } });
     await db.collection("password_reset_tokens").deleteMany({ user_id: user.id });
