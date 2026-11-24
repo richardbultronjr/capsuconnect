@@ -8,7 +8,9 @@ const { sendPushToUser } = require("../services/push-notifications");
 const { notifyMeetingUsers, meetingRecipientIds } = require("../services/meeting-notifications");
 const { closeLivekitRoom, livekitHttpUrl, roomNameFor, finishExpiredMeeting, checkMeetings } = require("../services/meeting-lifecycle");
 const { FEATURES, DEFAULT_JOIN, cleanJoinDefaults, livekitGrant, studentPermissions } = require("../services/meeting-permissions");
-const { normalizeYear, normalizeSection, studentMatches } = require("../services/announcement-audience");
+const { normalizeYear, normalizeSection } = require("../services/announcement-audience");
+const { getActiveCourses } = require("../services/course-catalog");
+const { resolveMeetingAudience, selectMeetingInvitees } = require("../services/meeting-audience");
 const router = express.Router();
 const clean = (v) => String(v ?? "").trim();
 
@@ -214,12 +216,17 @@ async function createInvitations(db, meeting, inviteeIds) {
   const ids = [...new Set([Number(meeting.host_id), ...inviteeIds].filter(Number.isFinite))];
   const participants = db.collection("meeting_participants");
   const now = new Date();
-  for (const userId of ids) {
-    await participants.updateOne(
-      { meeting_id: Number(meeting.id), user_id: Number(userId) },
-      { $setOnInsert: { id: await nextId("meeting_participants"), meeting_id: Number(meeting.id), user_id: Number(userId), attendance_status: "invited", joined_at: null, left_at: null, created_at: now } },
-      { upsert: true }
-    );
+  if (!ids.length) return;
+  // Reserve IDs atomically and write invitations in batches for campus-wide meetings.
+  const lastId = await nextId("meeting_participants", ids.length);
+  const firstId = lastId - ids.length + 1;
+  for (let offset = 0; offset < ids.length; offset += 500) {
+    const batch = ids.slice(offset, offset + 500);
+    await participants.bulkWrite(batch.map((userId, index) => ({ updateOne: {
+      filter: { meeting_id: Number(meeting.id), user_id: userId },
+      update: { $setOnInsert: { id: firstId + offset + index, meeting_id: Number(meeting.id), user_id: userId, attendance_status: "invited", joined_at: null, left_at: null, created_at: now } },
+      upsert: true
+    } })), { ordered: false });
   }
 }
 const REMINDER_LEAD_MS = 60 * 60 * 1000;
@@ -322,34 +329,28 @@ async function notifyMeetingParticipants(db, meeting, eventType, { scheduleRemin
 }
 
 async function getInviteesForCreate(db, req, type, className, ids, targetYear, targetSection) {
-  let invitees = [];
-  if (type === "class") {
-    if (!className) throw Object.assign(new Error("Select a course or choose All Courses."), { status: 400 });
-    // Use the same normalized course/year/section matching as announcements.
-    // This supports students whose course was stored under a full course name.
-    const students = await db.collection("users").find({ role: "student", account_status: "active" },
-      { projection: { id: 1, course: 1, year_level: 1, section: 1, _id: 0 } }).toArray();
-    invitees = students.filter(user => studentMatches(user, {
-      target_course: className, target_year: targetYear, target_section: targetSection
-    }));
-    if (!invitees.length) throw Object.assign(new Error("No active students match the selected course, year and section."), { status: 400 });
-  } else if (type === "faculty") {
-    if (!ids.length) throw Object.assign(new Error("Select at least one faculty member."), { status: 400 });
-    invitees = await db.collection("users").find({ id: { $in: ids }, role: "faculty", account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
-    if (invitees.length !== ids.length) throw Object.assign(new Error("One or more selected faculty members are unavailable."), { status: 400 });
-  } else if (type === "interview") {
-    if (ids.length !== 1) throw Object.assign(new Error("Select exactly one interview participant."), { status: 400 });
-    invitees = await db.collection("users").find({ id: ids[0], account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
-    if (!invitees.length) throw Object.assign(new Error("The selected interview participant is unavailable."), { status: 400 });
-  } else if (type === "other" || type === "group") {
-    if (!ids.length) throw Object.assign(new Error("Select at least one participant."), { status: 400 });
-    invitees = await db.collection("users").find({ id: { $in: ids }, account_status: "active" }, { projection: { id: 1, _id: 0 } }).toArray();
-    if (!invitees.length) throw Object.assign(new Error("No active participants were found."), { status: 400 });
-  } else {
-    throw Object.assign(new Error("Invalid meeting type."), { status: 400 });
-  }
-  return invitees.map(x => Number(x.id));
+  const users = await db.collection("users").find({ account_status: "active" },
+    { projection: { _id: 0, id: 1, role: 1, account_status: 1, course: 1, year_level: 1, yearLevel: 1, year: 1, section: 1 } }).toArray();
+  return selectMeetingInvitees(users, type, className, ids, targetYear, targetSection);
 }
+
+// Only meeting creators can fetch the complete active teacher directory.
+router.get("/creation-options", requireAuth, async (req, res) => {
+  try {
+    if (!canCreate(req)) return res.status(403).json({ success: false, message: "Not authorized." });
+    const db = await getDb();
+    const [courses, faculty] = await Promise.all([
+      getActiveCourses(db),
+      db.collection("users").find({ role: "faculty", account_status: "active" },
+        { projection: { _id: 0, id: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1 } })
+        .sort({ first_name: 1, last_name: 1, id: 1 }).toArray()
+    ]);
+    return res.json({ success: true, courses, faculty });
+  } catch (error) {
+    console.error("MEETING CREATION OPTIONS ERROR:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to load meeting options." });
+  }
+});
 
 router.get("/", requireAuth, async (req, res) => {
   try {
@@ -392,25 +393,32 @@ router.post("/", requireAuth, async (req, res) => {
     const b = req.body || {};
     const title = clean(b.title);
     const description = clean(b.description);
-    const type = clean(b.meeting_type || b.meetingType || "class").toLowerCase();
-    const className = clean(b.class_name || b.course || b.className);
+    let type = clean(b.meeting_type || b.meetingType || "class").toLowerCase();
+    let className = clean(b.class_name || b.course || b.className);
     const start = parseDate(b.start_time || b.startTime || b.scheduled_at || b.scheduledAt);
     const end = parseDate(b.end_time || b.endTime);
     const ids = parseIds(b.invitee_ids ?? b.inviteeIds ?? b.participant_ids ?? b.participantIds);
-    const targetYear = normalizeYear(b.target_year || "__ALL_YEARS__");
-    const targetSection = normalizeSection(b.target_section || "__ALL_SECTIONS__");
+    let targetYear = normalizeYear(b.target_year || "__ALL_YEARS__");
+    let targetSection = normalizeSection(b.target_section || "__ALL_SECTIONS__");
+    const db = await getDb();
+    let meetingCourse = null;
+    let audience = null;
+    if (b.meeting_for !== undefined) {
+      const selection = resolveMeetingAudience(b, await getActiveCourses(db));
+      ({ type, className, targetYear, targetSection, audience, course: meetingCourse } = selection);
+    }
     if (targetYear === "INVALID") return res.status(400).json({ success: false, message: "Invalid meeting year filter." });
     if (targetSection && !targetYear) return res.status(400).json({ success: false, message: "Select a year before selecting a section." });
     if (!title) return res.status(400).json({ success: false, message: "Meeting title is required." });
     if (!start || !end) return res.status(400).json({ success: false, message: "Valid start and end times are required." });
     if (end <= start) return res.status(400).json({ success: false, message: "End time must be after start time." });
-    const db = await getDb();
     const inviteeIds = await getInviteesForCreate(db, req, type, className, ids, targetYear, targetSection);
     const now = new Date();
     const roomId = clean(b.room_id || b.roomId) || crypto.randomBytes(5).toString("hex").toUpperCase();
     const meeting = {
       id: await nextId("meetings"), title, description, host_id: Number(req.user.id), meeting_type: type,
-      class_name: type === "class" ? (className === "__ALL_COURSES__" ? "All Courses" : className) : (className || null),
+      class_name: type === "class" ? (className === "__ALL_COURSES__" ? "All Courses" : className) : (meetingCourse || className || null),
+      meeting_course: meetingCourse, meeting_for: audience,
       target_year: type === "class" ? (targetYear || "__ALL_YEARS__") : null,
       target_section: type === "class" ? (targetSection || "__ALL_SECTIONS__") : null,
       start_time: start, end_time: end,
@@ -420,7 +428,7 @@ router.post("/", requireAuth, async (req, res) => {
     await db.collection("meetings").insertOne(meeting);
     await createInvitations(db, meeting, inviteeIds);
     await notifyMeetingParticipants(db, meeting, meeting.status === "approved" ? "scheduled" : "pending", { scheduleReminder: meeting.status === "approved" });
-    return res.status(201).json({ success: true, message: "Meeting created successfully. Email notifications were queued where configured.", meeting: await enrichMeeting(db, meeting), room_id: roomId });
+    return res.status(201).json({ success: true, message: "Meeting created successfully. Invitations were saved. Email notifications are attempted where configured.", meeting: await enrichMeeting(db, meeting), room_id: roomId });
   } catch (error) {
     console.error("POST /api/meetings ERROR:", error);
     return res.status(error.status || 500).json({ success: false, message: error.status ? error.message : "Unable to create meeting." });

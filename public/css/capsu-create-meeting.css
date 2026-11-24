@@ -1,0 +1,30 @@
+/* Shared responsive meeting creation dialog for Admin and Faculty. */
+html body :is(#meetingModal,#createMeetingModal) .modal-card{width:min(620px,100%)!important;max-height:calc(100dvh - 32px)!important;overflow-y:auto!important;box-sizing:border-box!important;background:#f7fbff!important;color:#203d59!important;padding:clamp(16px,3vw,24px)!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-header{display:flex!important;align-items:flex-start!important;justify-content:space-between!important;gap:12px!important;margin-bottom:16px!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-header h2{font-size:21px!important;margin:0 0 4px!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-header p{margin:0!important;font-size:13px!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-close{flex:0 0 36px!important;width:36px!important;height:36px!important;padding:0!important;display:grid!important;place-items:center!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form{display:grid!important;grid-template-columns:minmax(0,1fr)!important;gap:12px!important;min-width:0!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form .form-group{display:grid!important;gap:6px!important;min-width:0!important;margin:0!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form label{font-size:13px!important;font-weight:700!important;color:#203d59!important;line-height:1.4!important;margin:0!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form :is(input:not([type=checkbox]),select,textarea){width:100%!important;min-width:0!important;max-width:100%!important;box-sizing:border-box!important;min-height:42px!important;padding:10px 12px!important;border:1px solid #bdd6e9!important;border-radius:9px!important;background:#fff!important;color:#203d59!important;font-size:14px!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form textarea{resize:vertical;min-height:85px!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-two-col{display:grid!important;grid-template-columns:repeat(2,minmax(0,1fr))!important;gap:12px!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-audience-fields{display:grid!important;gap:10px!important;padding:14px!important;border:1px solid #c7dff1!important;border-radius:12px!important;background:#edf6fc!important;min-width:0!important}
+html body :is(#meetingModal,#createMeetingModal) [hidden]{display:none!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list{display:grid;gap:5px;max-height:190px;overflow:auto;min-width:0}
+html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list label{display:flex!important;flex-direction:row!important;justify-content:flex-start!important;align-items:center!important;gap:10px!important;padding:9px!important;margin:0!important;text-align:left!important;border:1px solid #d6e5f1!important;border-radius:8px!important;background:#fff!important;cursor:pointer}
+html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list input[type=checkbox]{appearance:auto!important;flex:0 0 18px!important;width:18px!important;height:18px!important;min-height:0!important;margin:0!important;padding:0!important;accent-color:#146fba}
+html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list span{min-width:0;overflow-wrap:anywhere;text-align:left!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-note{font-size:12px!important;line-height:1.5!important;padding:10px 12px!important;border-left:3px solid #1979bf!important;background:#e9f4fc!important;border-radius:6px!important;margin:0!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form [role=status]{color:#a32330!important;font-size:13px!important;overflow-wrap:anywhere}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form [role=status]:empty{display:none!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form .modal-actions{display:flex!important;flex-wrap:wrap!important;justify-content:flex-end!important;gap:8px!important;margin:0!important}
+html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form .modal-actions button{min-height:40px!important;max-width:100%!important;white-space:normal!important}
+@media(max-width:480px){html body :is(#meetingModal,#createMeetingModal){padding:8px!important}html body :is(#meetingModal,#createMeetingModal) .modal-card{max-height:calc(100dvh - 16px)!important}html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-two-col{grid-template-columns:minmax(0,1fr)!important}html body :is(#meetingModal,#createMeetingModal) .capsu-meeting-create-form .modal-actions button{flex:1 1 120px!important}}
+html body :is(#meetingModal,#createMeetingModal){background:rgba(23,49,72,.48)!important;backdrop-filter:blur(4px)!important;color-scheme:light!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-header h2{color:#203d59!important}
+html body :is(#meetingModal,#createMeetingModal) :is(p,small){color:#506b82!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-close{background:#e8f3fb!important;color:#203d59!important;border:1px solid #c7dff1!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-actions .primary{background:#176fba!important;color:white!important;border:1px solid #176fba!important}
+html body :is(#meetingModal,#createMeetingModal) .modal-actions .light{background:#e8f3fb!important;color:#203d59!important;border:1px solid #c7dff1!important}

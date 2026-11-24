@@ -1975,6 +1975,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                 Other
             </option>
 
+        <option value="all_users">All — Students, Faculty and Admin</option>
         </select>
 
     </div>
@@ -4159,181 +4160,40 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
      CREATE MEETING MODAL
 ===================================================== -->
 
-<div
-    id="createMeetingModal"
-    class="modal-overlay"
->
-
-    <div class="modal-card">
-
-        <div class="modal-header">
-
-            <div>
-
-                <h2>
-                    Create Meeting
-                </h2>
-
-                <p>
-                    Schedule a CAPSU Connect video meeting.
-                </p>
-
-            </div>
-
-
-            <button
-                type="button"
-                class="modal-close"
-                onclick="closeCreateMeeting()"
-            >
-                ×
-            </button>
-
+<div id="createMeetingModal" class="modal-overlay capsu-create-meeting">
+  <div class="modal-card">
+    <div class="modal-header"><div><h2>Create Video Meeting</h2><p>Create a new meeting.</p></div>
+      <button type="button" class="modal-close" aria-label="Close" onclick="closeCreateMeeting()">×</button></div>
+    <form id="adminMeetingForm" class="capsu-meeting-create-form">
+      <div class="form-group"><label for="meetingTitleInput">Meeting Title</label><input id="meetingTitleInput" type="text" maxlength="255" placeholder="Enter meeting title" required></div>
+      <div class="form-group"><label for="meetingCourseInput">Course</label><select id="meetingCourseInput" required><option value="">Loading courses...</option></select></div>
+      <div class="form-group"><label for="meetingTypeInput">Meeting For:</label><select id="meetingTypeInput" required><option value="">Select meeting audience</option><option value="all">All — Students, Faculty and Admin</option><option value="class">Student</option><option value="faculty">Faculty</option></select></div>
+      <div class="capsu-audience-fields" id="adminMeetingAudience" hidden>
+        <div class="form-group"><label for="meetingClassInput">Student course</label><select id="meetingClassInput" required><option value="">Select student course</option></select></div>
+        <div class="capsu-meeting-two-col">
+          <div class="form-group"><label for="meetingTargetYearInput">Year Level</label><select id="meetingTargetYearInput" required><option value="">Select year level</option><option value="__ALL_YEARS__">All years</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option><option value="4">4th year</option></select></div>
+          <div class="form-group"><label for="meetingTargetSectionInput">Section</label><select id="meetingTargetSectionInput" required><option value="">Select section</option></select></div>
         </div>
-
-
-        <div class="form-grid">
-
-
-            <div class="form-group">
-
-                <label>
-                    Meeting Title
-                </label>
-
-                <input
-                    id="meetingTitleInput"
-                    type="text"
-                    placeholder="e.g. BSIT Programming Class"
-                >
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>
-                    Meeting Type
-                </label>
-
-                <select id="meetingTypeInput">
-
-                    <option value="class">
-                        Class
-                    </option>
-
-                    <option value="faculty">
-                        Faculty
-                    </option>
-
-                    <option value="interview">
-                        Interview
-                    </option>
-
-                    <option value="group">
-                        Group
-                    </option>
-
-                    <option value="other">
-                        Other
-                    </option>
-
-                </select>
-
-            </div>
-
-
-            <div class="form-group capsu-meeting-audience" id="adminMeetingAudience">
-                <label for="meetingClassInput">Student course</label>
-                <select id="meetingClassInput"><option value="__ALL_COURSES__">All courses</option></select>
-                <label for="meetingTargetYearInput">Year</label>
-                <select id="meetingTargetYearInput"><option value="__ALL_YEARS__">All years</option><option value="1">1st year</option><option value="2">2nd year</option><option value="3">3rd year</option><option value="4">4th year</option></select>
-                <label for="meetingTargetSectionInput">Section</label>
-                <select id="meetingTargetSectionInput"><option value="__ALL_SECTIONS__">All sections</option></select>
-                <small>Class meetings invite only students matching the selected course, year and section.</small>
-            </div>
-
-            <div
-                class="form-group"
-                style="grid-column:1 / -1;"
-            >
-
-                <label>
-                    Description
-                </label>
-
-                <textarea
-                    id="meetingDescriptionInput"
-                    rows="5"
-                    placeholder="Meeting description..."
-                ></textarea>
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>
-                    Start Time
-                </label>
-
-                <input
-                    id="meetingStartInput"
-                    type="datetime-local"
-                >
-
-            </div>
-
-
-            <div class="form-group">
-
-                <label>
-                    End Time
-                </label>
-
-                <input
-                    id="meetingEndInput"
-                    type="datetime-local"
-                >
-
-            </div>
-
-        </div>
-
-
-        <div
-            id="createMeetingError"
-            class="form-error"
-        ></div>
-
-
-        <div class="modal-actions">
-
-            <button
-                type="button"
-                class="btn light"
-                onclick="closeCreateMeeting()"
-            >
-                Cancel
-            </button>
-
-
-            <button
-                id="createMeetingSubmit"
-                type="button"
-                class="btn primary"
-                onclick="createMeeting()"
-            >
-                Create Meeting
-            </button>
-
-        </div>
-
-    </div>
-
+        <small>Only students matching the selected course, year and section will be invited, plus administrators.</small>
+      </div>
+      <div class="capsu-audience-fields" id="meetingFacultyGroupInput" hidden>
+        <label for="meetingFacultySearchInput">Choose Teacher:</label>
+        <input id="meetingFacultySearchInput" type="search" placeholder="Search teachers..." autocomplete="off">
+        <div id="meetingFacultyInput" class="capsu-teacher-list" role="group" aria-label="Choose teachers"></div>
+        <small id="meetingFacultyCountInput" aria-live="polite">0 teachers selected</small>
+      </div>
+      <div class="capsu-meeting-two-col">
+        <div class="form-group"><label for="meetingDateInput">Date</label><input id="meetingDateInput" type="date" required></div>
+        <div class="form-group"><label for="meetingTimeInput">Time (Philippine time)</label><input id="meetingTimeInput" type="time" required></div>
+      </div>
+      <div class="form-group"><label for="meetingDurationInput">Duration</label><select id="meetingDurationInput" required><option value="30">30 minutes</option><option value="60" selected>1 hour</option><option value="90">1 hour 30 minutes</option><option value="120">2 hours</option><option value="180">3 hours</option></select></div>
+      <div class="form-group"><label for="meetingDescriptionInput">Description</label><textarea id="meetingDescriptionInput" rows="4" maxlength="5000" placeholder="Enter meeting description"></textarea></div>
+      <p class="capsu-meeting-note">All active administrators are automatically invited and can join every meeting during its scheduled time.</p>
+      <div id="createMeetingError" class="form-message" role="status" aria-live="polite"></div>
+      <div class="modal-actions"><button type="button" class="btn light" onclick="closeCreateMeeting()">Cancel</button><button id="meetingCreateSubmitInput" type="submit" class="btn primary">Create Meeting</button></div>
+    </form>
+  </div>
 </div>
-
-
 
 <!-- =====================================================
      VIEW MEETING
@@ -4544,7 +4404,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         Other
                     </option>
 
-                </select>
+                <option value="all_users">All — Students, Faculty and Admin</option>
+        </select>
 
             </div>
 
@@ -5160,7 +5021,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
 <script src="/js/capsu-list-filters.js?v=1"></script>
 <script
-    src="/admin/js/admin.js"
+    src="/admin/js/admin.js?v=meeting-audience-2"
 ></script>
 <script src="/admin/js/announcement-editor.js"></script>
   <script src="/js/profile-avatar.js"></script>
@@ -5284,7 +5145,8 @@ document.addEventListener(
 @media(max-width:620px){.id-review-images{grid-template-columns:minmax(0,1fr)!important}}
 </style>
 <script src="/js/meeting-link-expiry.js" defer></script>
-<script src="/js/capsu-meeting-audience.js?v=1" defer></script>
+<link rel="stylesheet" href="/css/capsu-create-meeting.css?v=1">
+<script src="/js/capsu-meeting-audience.js?v=2" defer></script>
 </body>
 
 </html>

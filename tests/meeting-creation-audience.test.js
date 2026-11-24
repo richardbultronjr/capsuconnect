@@ -1,0 +1,33 @@
+'use strict';
+const {test} = require('node:test');
+const assert = require('node:assert/strict');
+const {resolveMeetingAudience, selectMeetingInvitees} = require('../services/meeting-audience');
+const courses = [{code:'BSCS'}, {code:'BSOA'}, {code:'OLD',active:false}];
+const active = (id,role,extra={}) => ({id,role,account_status:'active',...extra});
+const users = [active(1,'student',{course:'BSCS',year_level:'3rd Year',section:'A'}),active(2,'student',{course:'BSCS',year_level:'3',section:'B'}),active(3,'student',{course:'BSOA',year_level:'3',section:'A'}),active(4,'student',{course:'BSCS',year_level:'2',section:'A'}),active(5,'faculty'),active(6,'faculty'),active(7,'admin'),active(8,'admin'),active(9,'staff'),active(10,'student',{course:'BSCS',year_level:'3',section:'A',account_status:'suspended'}),active(11,'admin',{account_status:'pending'})];
+const select = (type, course='', ids=[], year='', section='') => selectMeetingInvitees(users,type,course,ids,year,section);
+test('All includes active students, faculty and admins, excludes staff and inactive users',()=>assert.deepEqual(select('all_users'),[1,2,3,4,5,6,7,8]));
+test('Student audience matches course, year and section and always includes admins',()=>assert.deepEqual(select('class','BSCS',[], '3','A'),[1,7,8]));
+test('All courses/years/sections remain available and exclude other roles',()=>assert.deepEqual(select('class','__ALL_COURSES__'),[1,2,3,4,7,8]));
+test('Faculty multi-select invites only selected teachers and admins, rejects forged IDs',()=>{
+  assert.deepEqual(select('faculty','',[5,6,5]),[5,6,7,8]);
+  assert.deepEqual(select('faculty','',[6]),[6,7,8]);
+  for(const ids of [[],[1],[7],[5,11]]) assert.throws(()=>select('faculty','',ids),{status:400});
+});
+test('Legacy meeting audiences still include admins and reject empty selections',()=>{
+  assert.deepEqual(select('interview','',[1]),[1,7,8]);
+  assert.deepEqual(select('group','',[5,9]),[5,9,7,8]);
+  assert.throws(()=>select('class','BSCS',[],'4','Z'),{status:400});
+});
+test('Course subject is independent of student audience',()=>{
+  const result=resolveMeetingAudience({meeting_for:'student',meeting_course:'BSOA',student_course:'BSCS',target_year:'3',target_section:'A'},courses);
+  assert.deepEqual(result,{type:'class',audience:'student',course:'BSOA',className:'BSCS',targetYear:'3',targetSection:'A'});
+  assert.equal(resolveMeetingAudience({meeting_for:'all',meeting_course:'__GENERAL__'},courses).type,'all_users');
+});
+test('New form requires all student filters and rejects invalid course or audience',()=>{
+  const good={meeting_for:'student',meeting_course:'BSCS',student_course:'BSCS',target_year:'3',target_section:'A'};
+  for(const key of Object.keys(good)) assert.throws(()=>resolveMeetingAudience({...good,[key]:''},courses),{status:400});
+  assert.throws(()=>resolveMeetingAudience({...good,student_course:'OLD'},courses),{status:400});
+  assert.throws(()=>resolveMeetingAudience({...good,target_year:'__ALL_YEARS__'},courses),{status:400});
+  assert.equal(resolveMeetingAudience({...good,target_year:'__ALL_YEARS__',target_section:'__ALL_SECTIONS__'},courses).targetYear,'');
+});

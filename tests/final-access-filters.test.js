@@ -39,8 +39,10 @@ test('Kick is persistent, moderator-only and checked before LiveKit token and ro
 });
 test('Course year section meeting targeting is enforced server-side', () => {
   const meetings = read('routes/meetings.js');
-  assert.match(meetings, /studentMatches\(user, \{/);
-  assert.match(meetings, /target_course: className, target_year: targetYear, target_section: targetSection/);
+  const audience = read('services/meeting-audience.js');
+  assert.match(audience, /studentMatches\(user, \{/);
+  assert.match(audience, /target_course: className, target_year: targetYear, target_section: targetSection/);
+  assert.match(meetings, /selectMeetingInvitees\(users, type, className, ids, targetYear, targetSection\)/);
   assert.match(meetings, /target_year: type === "class"/);
   assert.match(read('public/faculty/faculty.html'), /meetingTargetYear/);
   assert.match(read('public/admin/admin.html'), /meetingTargetSectionInput/);

@@ -125,7 +125,9 @@ function meetingEmailContent(meeting, eventType, userName = "there") {
   const description = escapeHtml(meeting.description || "No description provided.");
   const when = escapeHtml(formatDate(meeting.start_time || meeting.scheduled_at));
   const until = escapeHtml(formatDate(meeting.end_time));
-  const course = meeting.class_name ? `<p><strong>Course:</strong> ${escapeHtml(meeting.class_name)}</p>` : "";
+  const subjectCourse = meeting.meeting_course || meeting.class_name;
+  const studentAudience = meeting.meeting_for === "student" ? [meeting.class_name, meeting.target_year === "__ALL_YEARS__" ? "All years" : `Year ${meeting.target_year}`, meeting.target_section === "__ALL_SECTIONS__" ? "All sections" : `Section ${meeting.target_section}`].filter(Boolean).join(" · ") : "";
+  const course = (subjectCourse ? `<p><strong>Course:</strong> ${escapeHtml(subjectCourse)}</p>` : "") + (studentAudience ? `<p><strong>Student audience:</strong> ${escapeHtml(studentAudience)}</p>` : "");
   const status = escapeHtml(meeting.status || "scheduled");
   const detailsUrl = process.env.APP_URL || "https://capsuconnect.vercel.app";
   const roomUrl = meeting.room_id ? `${detailsUrl.replace(/\/$/, "")}/meeting/${encodeURIComponent(meeting.room_id)}` : detailsUrl;
@@ -141,7 +143,7 @@ function meetingEmailContent(meeting, eventType, userName = "there") {
   const message = messages[eventType] || messages.scheduled;
   const includeJoin = !["pending", "cancelled"].includes(eventType);
   const button = includeJoin ? `<p style="margin:24px 0"><a href="${escapeHtml(roomUrl)}" style="background:#0b63ce;color:white;padding:12px 18px;border-radius:8px;text-decoration:none;font-weight:bold">Open meeting</a></p>` : "";
-  const text = `${message.heading}\n\n${message.lead.replace(/<[^>]*>/g, "")}\nMeeting: ${meeting.title || "Meeting"}\nStarts: ${formatDate(meeting.start_time || meeting.scheduled_at)}\nEnds: ${formatDate(meeting.end_time)}\nStatus: ${meeting.status || "scheduled"}\n${meeting.class_name ? `Course: ${meeting.class_name}\n` : ""}${includeJoin ? `Meeting link: ${roomUrl}\n` : ""}\n${description.replace(/&amp;/g, "&")}`;
+  const text = `${message.heading}\n\n${message.lead.replace(/<[^>]*>/g, "")}\nMeeting: ${meeting.title || "Meeting"}\nStarts: ${formatDate(meeting.start_time || meeting.scheduled_at)}\nEnds: ${formatDate(meeting.end_time)}\nStatus: ${meeting.status || "scheduled"}\n${subjectCourse ? `Course: ${subjectCourse}\n` : ""}${studentAudience ? `Student audience: ${studentAudience}\n` : ""}${includeJoin ? `Meeting link: ${roomUrl}\n` : ""}\n${description.replace(/&amp;/g, "&")}`;
   const html = `<div style="font-family:Arial,sans-serif;max-width:620px;margin:0 auto;padding:24px;color:#1f2937"><div style="border-bottom:3px solid #f4c400;padding-bottom:14px;margin-bottom:20px"><h2 style="margin:0;color:#073b82">${escapeHtml(appName)}</h2><div style="color:#64748b;font-size:13px">Meeting notification</div></div><h2 style="color:#073b82">${message.heading}</h2><p>${message.lead}</p><div style="background:#f8fafc;padding:18px;border-radius:12px;margin:18px 0"><h3 style="margin-top:0">${title}</h3><p><strong>Starts:</strong> ${when}</p><p><strong>Ends:</strong> ${until}</p><p><strong>Status:</strong> ${status}</p>${course}<p><strong>Description:</strong><br>${description}</p></div>${button}<p style="font-size:12px;color:#64748b">This is an automated message from ${escapeHtml(appName)}. If you believe you received it in error, contact your campus administrator.</p></div>`;
   return { subject: message.subject, html, text };
 }

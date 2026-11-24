@@ -26,7 +26,8 @@ async function getDb() {
   return client.db(process.env.MONGODB_DB || "capsuconnect");
 }
 
-async function nextId(name) {
+async function nextId(name, count = 1) {
+  if (!Number.isSafeInteger(count) || count < 1) throw new Error("Invalid ID allocation count.");
   const db = await getDb();
   const counters = db.collection("_counters");
   // Initialize the counter from existing numeric IDs so seeded or migrated
@@ -36,7 +37,7 @@ async function nextId(name) {
   await counters.updateOne({ _id: name }, { $max: { seq: existingMax } }, { upsert: true });
   const updated = await counters.findOneAndUpdate(
     { _id: name },
-    { $inc: { seq: 1 } },
+    { $inc: { seq: count } },
     { upsert: true, returnDocument: "after" }
   );
   const row = updated && (updated.value || updated);

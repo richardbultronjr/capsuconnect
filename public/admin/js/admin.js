@@ -1515,7 +1515,7 @@ function renderMeetings(
                 </td>
 
                 <td>
-                    ${escapeHtml(type)}
+                    ${escapeHtml(type === "all_users" ? "All" : type === "class" ? "Student" : type === "faculty" ? "Faculty" : type)}
                 </td>
 
                 <td>
@@ -1645,9 +1645,7 @@ function viewMeeting(
 
     setText(
         "viewMeetingType",
-        meeting.meeting_type ||
-        meeting.type ||
-        "-"
+        meeting.meeting_type === "all_users" ? "All — Students, Faculty and Admin" : meeting.meeting_type === "class" ? "Student" : meeting.meeting_type || meeting.type || "-"
     );
 
 
@@ -5726,59 +5724,11 @@ CREATE MEETING
 */
 
 function openCreateMeeting() {
-
-    const modal =
-        $("createMeetingModal");
-
-
-    if (!modal) {
-
-        showToast(
-            "Create meeting modal is missing.",
-            "error"
-        );
-
-        return;
-
-    }
-
-
-    setValue(
-        "meetingTitleInput",
-        ""
-    );
-
-
-    setValue(
-        "meetingDescriptionInput",
-        ""
-    );
-
-
-    setValue(
-        "meetingTypeInput",
-        "class"
-    );
-
-
-    setValue(
-        "meetingStartInput",
-        ""
-    );
-
-
-    setValue(
-        "meetingEndInput",
-        ""
-    );
-
-
-    modal.classList.add(
-        "active"
-    );
-
+    const modal = $("createMeetingModal");
+    if (!modal) return;
+    modal.classList.add("active");
+    window.CAPSUMeetingCreate?.reset();
 }
-
 
 window.openCreateMeeting =
     openCreateMeeting;
@@ -5818,185 +5768,8 @@ CREATE MEETING
 */
 
 async function createMeeting() {
-
-    const title =
-        getValue(
-            "meetingTitleInput"
-        );
-
-
-    if (!title) {
-
-        showToast(
-            "Meeting title is required.",
-            "error"
-        );
-
-        return;
-
-    }
-
-
-    const startTime =
-        getValue(
-            "meetingStartInput"
-        );
-
-
-    const endTime =
-        getValue(
-            "meetingEndInput"
-        );
-
-
-    if (!startTime) {
-
-        showToast(
-            "Meeting start time is required.",
-            "error"
-        );
-
-        return;
-
-    }
-
-
-    if (!endTime) {
-
-        showToast(
-            "Meeting end time is required.",
-            "error"
-        );
-
-        return;
-
-    }
-
-
-    const payload = {
-
-        title,
-
-        description:
-            getValue(
-                "meetingDescriptionInput"
-            ),
-
-        meeting_type:
-            getValue(
-                "meetingTypeInput"
-            ) ||
-            "other",
-
-        class_name: getValue("meetingTypeInput") === "class" ? (getValue("meetingClassInput") || "__ALL_COURSES__") : null,
-        target_year: getValue("meetingTypeInput") === "class" ? (getValue("meetingTargetYearInput") || "__ALL_YEARS__") : null,
-        target_section: getValue("meetingTypeInput") === "class" ? (getValue("meetingTargetSectionInput") || "__ALL_SECTIONS__") : null,
-
-        start_time:
-            startTime,
-
-        end_time:
-            endTime
-
-    };
-
-
-    console.log(
-        "Creating meeting with payload:",
-        payload
-    );
-
-
-    try {
-
-        const response =
-            await meetingApi(
-                "/meetings",
-                {
-
-                    method:
-                        "POST",
-
-                    body:
-                        JSON.stringify(
-                            payload
-                        )
-
-                }
-            );
-
-
-        console.log(
-            "Meeting created:",
-            response
-        );
-
-
-        closeCreateMeeting();
-
-
-        showToast(
-            response.message ||
-            "Meeting created successfully."
-        );
-
-
-        await refreshMeetingData();
-
-    } catch (error) {
-
-        console.error(
-            "=========================================="
-        );
-
-        console.error(
-            "CREATE MEETING ERROR"
-        );
-
-        console.error(
-            "=========================================="
-        );
-
-        console.error(
-            "Code:",
-            error.code
-        );
-
-        console.error(
-            "Message:",
-            error.message
-        );
-
-        console.error(
-            "SQL Message:",
-            error.sqlMessage
-        );
-
-        console.error(
-            "SQL:",
-            error.sql
-        );
-
-        console.error(
-            "Status:",
-            error.status
-        );
-
-        console.error(
-            "=========================================="
-        );
-
-
-        showToast(
-            error.message ||
-            "Unable to create meeting.",
-            "error"
-        );
-
-    }
-
+    await window.CAPSUMeetingCreate?.save();
 }
-
 
 window.createMeeting =
     createMeeting;
