@@ -4,14 +4,14 @@ const clean = v => String(v ?? '').trim();
 const bad = message => Object.assign(new Error(message), { status: 400 });
 const positiveId = v => Number.isSafeInteger(Number(v)) && Number(v) > 0;
 
-// New forms keep the subject/course independent from the invitation audience.
+// New forms do not require a subject course. Accept it optionally for older clients.
 function resolveMeetingAudience(body, activeCourses) {
   const audience = clean(body.meeting_for).toLowerCase();
   const type = ({ all: 'all_users', student: 'class', faculty: 'faculty' })[audience];
   if (!['all', 'student', 'faculty'].includes(audience)) throw bad('Choose who the meeting is for.');
   const codes = new Set(activeCourses.filter(c => c.active !== false).map(c => normalizeCourse(c.code || c)));
   const course = clean(body.meeting_course);
-  if (!course || (course !== '__GENERAL__' && !codes.has(normalizeCourse(course)))) throw bad('Select a valid meeting course or General.');
+  if (course && course !== '__GENERAL__' && !codes.has(normalizeCourse(course))) throw bad('Select a valid meeting course or General.');
   const className = audience === 'student' ? clean(body.student_course) : '';
   const rawYear = clean(body.target_year);
   const rawSection = clean(body.target_section);
@@ -21,7 +21,7 @@ function resolveMeetingAudience(body, activeCourses) {
     if (!rawSection) throw bad('Select a section.');
     if (rawYear === '__ALL_YEARS__' && rawSection !== '__ALL_SECTIONS__') throw bad('Select a year before selecting a specific section.');
   }
-  return { type, audience, course: course === '__GENERAL__' ? 'General' : course, className,
+  return { type, audience, course: course === '__GENERAL__' ? 'General' : (course || null), className,
     targetYear: audience === 'student' ? normalizeYear(rawYear) : '',
     targetSection: audience === 'student' ? normalizeSection(rawSection) : '' };
 }

@@ -4166,7 +4166,6 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
       <button type="button" class="modal-close" aria-label="Close" onclick="closeCreateMeeting()">×</button></div>
     <form id="adminMeetingForm" class="capsu-meeting-create-form">
       <div class="form-group"><label for="meetingTitleInput">Meeting Title</label><input id="meetingTitleInput" type="text" maxlength="255" placeholder="Enter meeting title" required></div>
-      <div class="form-group"><label for="meetingCourseInput">Course</label><select id="meetingCourseInput" required><option value="">Loading courses...</option></select></div>
       <div class="form-group"><label for="meetingTypeInput">Meeting For:</label><select id="meetingTypeInput" required><option value="">Select meeting audience</option><option value="all">All — Students, Faculty and Admin</option><option value="class">Student</option><option value="faculty">Faculty</option></select></div>
       <div class="capsu-audience-fields" id="adminMeetingAudience" hidden>
         <div class="form-group"><label for="meetingClassInput">Student course</label><select id="meetingClassInput" required><option value="">Select student course</option></select></div>
@@ -5146,7 +5145,7 @@ document.addEventListener(
 </style>
 <script src="/js/meeting-link-expiry.js" defer></script>
 <link rel="stylesheet" href="/css/capsu-create-meeting.css?v=1">
-<script src="/js/capsu-meeting-audience.js?v=2" defer></script>
+<script src="/js/capsu-meeting-audience.js?v=3" defer></script>
 </body>
 
 </html>

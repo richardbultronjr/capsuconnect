@@ -7,7 +7,7 @@
     if (!form || form.dataset.audienceBound) return;
     form.dataset.audienceBound = 'true';
     const get = name => document.getElementById('meeting' + name + (admin ? 'Input' : ''));
-    const course = get('Course'), studentCourse = get('Class'), year = get('TargetYear'), section = get('TargetSection'), type = get('Type');
+    const studentCourse = get('Class'), year = get('TargetYear'), section = get('TargetSection'), type = get('Type');
     const students = document.getElementById(admin ? 'adminMeetingAudience' : 'meetingYearSectionFilters');
     const teachers = get('FacultyGroup'), list = get('Faculty'), search = get('FacultySearch'), count = get('FacultyCount');
     const error = document.getElementById(admin ? 'createMeetingError' : 'meetingCreatedResult');
@@ -73,20 +73,18 @@
       const generation = ++optionsGeneration; ++sectionGeneration;
       ready = false; sectionsReady = false;
       form.reset(); type.value = ''; year.value = ''; search.value = '';
-      course.replaceChildren(option('Loading courses...', ''));
       studentCourse.replaceChildren(option('Select student course',''));
       section.replaceChildren(option('Select section',''));
       list.replaceChildren(); teacherCount(); setError(''); visibility();
       try {
         const data = await apiCall('/meetings/creation-options');
         if (generation !== optionsGeneration) return;
-        course.replaceChildren(option('Select course',''), option('General — not course-specific','__GENERAL__'));
         studentCourse.replaceChildren(option('Select student course',''), option('All courses','__ALL_COURSES__'));
         for (const c of data.courses || []) {
           const code = typeof c === 'string' ? c : c.code;
           if (!code || c.active === false) continue;
           const label = c.name ? `${code} — ${c.name}` : code;
-          course.add(option(label,code)); studentCourse.add(option(label,code));
+          studentCourse.add(option(label,code));
         }
         renderTeachers(data.faculty || []); ready = true;
         if (type.value === 'class') await refreshSections();
@@ -106,7 +104,7 @@
       const duration = Number(get('Duration').value);
       const start = new Date(`${get('Date').value}T${get('Time').value}:00+08:00`);
       if (!durations.includes(duration) || !Number.isFinite(start.getTime())) throw new Error('Enter a valid date, time and duration.');
-      return { title, meeting_for: audience, meeting_course: course.value,
+      return { title, meeting_for: audience,
         student_course: audience === 'student' ? studentCourse.value : null,
         target_year: audience === 'student' ? year.value : null,
         target_section: audience === 'student' ? section.value : null,

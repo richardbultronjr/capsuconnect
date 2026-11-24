@@ -25,9 +25,29 @@ test('Course subject is independent of student audience',()=>{
   assert.equal(resolveMeetingAudience({meeting_for:'all',meeting_course:'__GENERAL__'},courses).type,'all_users');
 });
 test('New form requires all student filters and rejects invalid course or audience',()=>{
-  const good={meeting_for:'student',meeting_course:'BSCS',student_course:'BSCS',target_year:'3',target_section:'A'};
+  const good={meeting_for:'student',student_course:'BSCS',target_year:'3',target_section:'A'};
   for(const key of Object.keys(good)) assert.throws(()=>resolveMeetingAudience({...good,[key]:''},courses),{status:400});
   assert.throws(()=>resolveMeetingAudience({...good,student_course:'OLD'},courses),{status:400});
   assert.throws(()=>resolveMeetingAudience({...good,target_year:'__ALL_YEARS__'},courses),{status:400});
   assert.equal(resolveMeetingAudience({...good,target_year:'__ALL_YEARS__',target_section:'__ALL_SECTIONS__'},courses).targetYear,'');
+});
+
+test('Every new audience can be created without a separate subject course',()=>{
+  for (const meeting_for of ['all','faculty','student']) {
+    const result = resolveMeetingAudience({meeting_for,student_course:'BSCS',target_year:'3',target_section:'A'},courses);
+    assert.equal(result.course,null);
+    assert.equal(result.className,meeting_for==='student'?'BSCS':'');
+  }
+  assert.throws(()=>resolveMeetingAudience({meeting_for:'all',meeting_course:'OLD'},courses),{status:400});
+});
+test('Both creation forms omit subject course but retain student course and load revised shared script',()=>{
+  const fs=require('node:fs'); const path=require('node:path');
+  for (const [file,suffix] of [['faculty/faculty.html',''],['admin/admin.html','Input']]) {
+    const html=fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
+    assert.ok(!html.includes(`id="meetingCourse${suffix}"`));
+    assert.ok(html.includes(`id="meetingClass${suffix}"`));
+    assert.match(html,/capsu-meeting-audience\.js\?v=3/);
+  }
+  const script=fs.readFileSync(path.join(__dirname,'../public/js/capsu-meeting-audience.js'),'utf8');
+  assert.doesNotMatch(script,/get\('Course'\)|meeting_course:/);
 });

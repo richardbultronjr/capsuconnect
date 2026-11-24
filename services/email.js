@@ -125,7 +125,7 @@ function meetingEmailContent(meeting, eventType, userName = "there") {
   const description = escapeHtml(meeting.description || "No description provided.");
   const when = escapeHtml(formatDate(meeting.start_time || meeting.scheduled_at));
   const until = escapeHtml(formatDate(meeting.end_time));
-  const subjectCourse = meeting.meeting_course || meeting.class_name;
+  const subjectCourse = meeting.meeting_course || (!meeting.meeting_for ? meeting.class_name : null);
   const studentAudience = meeting.meeting_for === "student" ? [meeting.class_name, meeting.target_year === "__ALL_YEARS__" ? "All years" : `Year ${meeting.target_year}`, meeting.target_section === "__ALL_SECTIONS__" ? "All sections" : `Section ${meeting.target_section}`].filter(Boolean).join(" · ") : "";
   const course = (subjectCourse ? `<p><strong>Course:</strong> ${escapeHtml(subjectCourse)}</p>` : "") + (studentAudience ? `<p><strong>Student audience:</strong> ${escapeHtml(studentAudience)}</p>` : "");
   const status = escapeHtml(meeting.status || "scheduled");
