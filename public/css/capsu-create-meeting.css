@@ -30,3 +30,6 @@ html body :is(#meetingModal,#createMeetingModal) .modal-actions .primary{backgro
 html body :is(#meetingModal,#createMeetingModal) .modal-actions .light{background:#e8f3fb!important;color:#203d59!important;border:1px solid #c7dff1!important}
 /* Search and role filtering must override the forced flex layout of checkbox rows. */
 html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list label[hidden]{display:none!important}
+
+html body :is(#meetingModal,#createMeetingModal) :is(#meetingPeopleStatus,#meetingPeopleStatusInput){color:#506b82!important;font-size:12px!important;line-height:1.5!important}
+html body :is(#meetingModal,#createMeetingModal) :is(#meetingPeopleRetry,#meetingPeopleRetryInput){width:fit-content!important;max-width:100%!important;min-height:34px!important;padding:6px 12px!important;background:#fff!important;color:#176fba!important;border:1px solid #bdd6e9!important;border-radius:8px!important;white-space:normal!important}

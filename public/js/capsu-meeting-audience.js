@@ -11,13 +11,15 @@
     const students = document.getElementById(admin ? 'adminMeetingAudience' : 'meetingYearSectionFilters');
     const teachers = get('FacultyGroup'), list = get('Faculty'), search = get('FacultySearch'), count = get('FacultyCount');
     const people = get('PeopleGroup'), peopleList = get('People'), peopleSearch = get('PeopleSearch'), peopleCount = get('PeopleCount'), peopleRole = get('PeopleRole');
+    const peopleStatus = get('PeopleStatus'), peopleRetry = get('PeopleRetry');
+    let peopleState = 'idle', peopleGeneration = 0;
     const error = document.getElementById(admin ? 'createMeetingError' : 'meetingCreatedResult');
     const submit = get('CreateSubmit');
     let optionsGeneration = 0, sectionGeneration = 0, ready = false, sectionsReady = false, busy = false;
     const apiCall = (path, opts) => window.api(path, opts);
     const setError = message => { error.textContent = message || ''; };
     const option = (label, value) => new Option(label, value);
-    function updateSubmit() { submit.disabled = busy || !ready || (type.value === 'class' && !sectionsReady); }
+    function updateSubmit() { submit.disabled = busy || !ready || (type.value === 'class' && !sectionsReady) || (type.value === 'selected' && peopleState !== 'ready'); }
     function teacherCount() { count.textContent = `${list.querySelectorAll('input:checked').length} teachers selected`; }
     function visibility() {
       students.hidden = type.value !== 'class'; teachers.hidden = type.value !== 'faculty'; people.hidden = type.value !== 'selected';
@@ -47,29 +49,60 @@
       if (!list.children.length) list.textContent = 'No active faculty accounts found.';
       teacherCount(); filterTeachers(); visibility();
     }
-    function updatePeopleCount() { peopleCount.textContent = `${peopleList.querySelectorAll('input:checked').length} people selected`; }
+    function updatePeopleCount() {
+      const total = peopleList.querySelectorAll('input:checked').length;
+      peopleCount.textContent = `${total} participant${total === 1 ? '' : 's'} selected`;
+    }
     function filterPeople() {
-      const q = peopleSearch.value.trim().toLowerCase();
-      for (const row of peopleList.querySelectorAll('label')) {
-        row.hidden = (peopleRole.value && row.dataset.role !== peopleRole.value) || !row.textContent.toLowerCase().includes(q);
+      if (peopleState !== 'ready') return;
+      const terms = peopleSearch.value.trim().toLowerCase().split(/\s+/).filter(Boolean);
+      let visible = 0;
+      const rows = peopleList.querySelectorAll('label');
+      for (const row of rows) {
+        row.hidden = (peopleRole.value && row.dataset.role !== peopleRole.value) || !terms.every(term => row.dataset.search.includes(term));
+        if (!row.hidden) visible++;
       }
+      peopleStatus.textContent = !rows.length ? 'No eligible active accounts found. Check Account Management for approved accounts.' :
+        !visible ? 'No participants match your search or role filter.' : `${visible} of ${rows.length} participants shown`;
     }
     function renderPeople(users) {
+      const selected = new Set([...peopleList.querySelectorAll('input:checked')].map(el => el.value));
+      const seen = new Set();
       peopleList.replaceChildren();
       for (const user of users) {
         const id = Number(user.id);
-        if (!Number.isSafeInteger(id) || id <= 0 || !['student','faculty','staff'].includes(user.role)) continue;
+        if (!Number.isSafeInteger(id) || id <= 0 || seen.has(id) || !['student','faculty','staff'].includes(user.role)) continue;
+        seen.add(id);
         const row = document.createElement('label'); row.dataset.role = user.role;
-        const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(id);
+        const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(id); box.checked = selected.has(box.value);
         const text = document.createElement('span');
         const name = user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || `User ${id}`;
         const role = user.role[0].toUpperCase() + user.role.slice(1);
         const detail = user.role === 'student' ? [user.course, user.year_level || user.yearLevel || user.year, user.section].filter(Boolean).join(' · ') : user.department;
         text.textContent = [name, role, detail].filter(Boolean).join(' — ');
+        row.dataset.search = [text.textContent, user.first_name, user.last_name, user.username].filter(Boolean).join(' ').toLowerCase();
         row.append(box, text); peopleList.append(row);
       }
-      if (!peopleList.children.length) peopleList.textContent = 'No eligible active accounts found.';
       updatePeopleCount(); filterPeople(); visibility();
+    }
+    async function loadPeople(force = false) {
+      if (peopleState === 'loading' || (!force && peopleState === 'ready')) return;
+      const generation = ++peopleGeneration;
+      peopleState = 'loading'; peopleStatus.textContent = 'Loading participants...'; peopleRetry.hidden = true;
+      peopleList.hidden = true; updateSubmit();
+      try {
+        const data = await apiCall('/meetings/participant-options', { cache: 'no-store' });
+        if (generation !== peopleGeneration) return;
+        if (data?.success !== true || !Array.isArray(data.people)) throw new Error('Invalid participant directory response.');
+        peopleState = 'ready'; peopleList.hidden = false;
+        renderPeople(data.people);
+        peopleRetry.hidden = false;
+      } catch (e) {
+        if (generation !== peopleGeneration) return;
+        peopleState = 'error'; peopleStatus.textContent = 'Unable to load participants. Make sure the latest Render backend is deployed, then reload participants.';
+        peopleRetry.hidden = false;
+        console.warn('Meeting participant directory:', e.message);
+      } finally { if (generation === peopleGeneration) updateSubmit(); }
     }
     async function refreshSections() {
       const generation = ++sectionGeneration;
@@ -99,12 +132,13 @@
       if (busy) return;
       const generation = ++optionsGeneration; ++sectionGeneration;
       ready = false; sectionsReady = false;
+      ++peopleGeneration; peopleState = 'idle'; peopleStatus.textContent = ''; peopleRetry.hidden = true; peopleList.hidden = false;
       form.reset(); type.value = ''; year.value = ''; search.value = ''; peopleSearch.value = ''; peopleRole.value = '';
       studentCourse.replaceChildren(option('Select student course',''));
       section.replaceChildren(option('Select section',''));
       list.replaceChildren(); peopleList.replaceChildren(); teacherCount(); updatePeopleCount(); setError(''); visibility();
       try {
-        const data = await apiCall('/meetings/creation-options');
+        const data = await apiCall('/meetings/creation-options', { cache: 'no-store' });
         if (generation !== optionsGeneration) return;
         studentCourse.replaceChildren(option('Select student course',''), option('All courses','__ALL_COURSES__'));
         for (const c of data.courses || []) {
@@ -113,7 +147,7 @@
           const label = c.name ? `${code} — ${c.name}` : code;
           studentCourse.add(option(label,code));
         }
-        renderTeachers(data.faculty || []); renderPeople(data.people || []); ready = true;
+        renderTeachers(data.faculty || []); ready = true;
         if (type.value === 'class') await refreshSections();
       } catch (e) { if (generation === optionsGeneration) setError(e.message || 'Unable to load meeting options. Close and reopen to retry.'); }
       finally { if (generation === optionsGeneration) updateSubmit(); }
@@ -124,7 +158,8 @@
       const audience = ({ all: 'all', class: 'student', faculty: 'faculty', selected: 'selected' })[type.value];
       if (!audience) throw new Error('Choose who the meeting is for.');
       const ids = [...(audience === 'selected' ? peopleList : list).querySelectorAll('input:checked')].map(el => Number(el.value));
-      if (audience === 'selected' && !ids.length) throw new Error('Select at least one person.');
+      if (audience === 'selected' && peopleState !== 'ready') throw new Error('Load the participant list first.');
+      if (audience === 'selected' && !ids.length) throw new Error('Select at least one participant.');
       if (audience === 'faculty' && !ids.length) throw new Error('Select at least one teacher.');
       if (audience === 'student' && (!sectionsReady || !studentCourse.value || !year.value || !section.value)) throw new Error('Select student course, year level and section.');
       const title = get('Title').value.trim();
@@ -157,9 +192,10 @@
       } catch (e) { setError(e.message || 'Unable to create meeting.'); }
       finally { busy = false; submit.textContent = 'Create Meeting'; updateSubmit(); }
     }
-    type.addEventListener('change', () => { setError(''); visibility(); refreshSections(); });
+    type.addEventListener('change', () => { setError(''); visibility(); refreshSections(); if (type.value === 'selected') void loadPeople(); });
     studentCourse.addEventListener('change', refreshSections); year.addEventListener('change', refreshSections);
     search.addEventListener('input', filterTeachers); list.addEventListener('change', teacherCount);
+    peopleRetry.addEventListener('click', () => void loadPeople(true));
     peopleSearch.addEventListener('input', filterPeople); peopleRole.addEventListener('change', filterPeople); peopleList.addEventListener('change', updatePeopleCount);
     form.addEventListener('submit', save);
     window.CAPSUMeetingCreate = { reset, save };

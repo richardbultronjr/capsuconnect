@@ -46,13 +46,13 @@ test('Both creation forms omit subject course but retain student course and load
     const html=fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
     assert.ok(!html.includes(`id="meetingCourse${suffix}"`));
     assert.ok(html.includes(`id="meetingClass${suffix}"`));
-    assert.match(html,/capsu-meeting-audience\.js\?v=4/);
+    assert.match(html,/capsu-meeting-audience\.js\?v=5/);
   }
   const script=fs.readFileSync(path.join(__dirname,'../public/js/capsu-meeting-audience.js'),'utf8');
   assert.doesNotMatch(script,/get\('Course'\)|meeting_course:/);
 });
 
-test('Selected People Only resolves independently of course filters',()=>{
+test('Selected Participants only resolves independently of course filters',()=>{
   assert.deepEqual(resolveMeetingAudience({meeting_for:'selected',student_course:'OLD',target_year:'bad'},courses),{type:'selected',audience:'selected',course:null,className:'',targetYear:'',targetSection:''});
 });
 test('Selected people can mix active students, faculty and staff; admins always included',()=>{
@@ -61,4 +61,15 @@ test('Selected people can mix active students, faculty and staff; admins always 
 });
 test('Selected people rejects empty, inactive, unknown, malformed and admin-only selections',()=>{
   for(const ids of [[],[1,10],[11],[999],[1,0],[1,true],[1,'oops'],[7], '1']) assert.throws(()=>select('selected','',ids),{status:400});
+});
+
+
+test('Both meeting forms use the renamed participant option and reload controls',()=>{
+  const fs=require('node:fs'); const path=require('node:path');
+  for (const [file,suffix] of [['faculty/faculty.html',''],['admin/admin.html','Input']]) {
+    const html=fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
+    assert.ok(html.includes('<option value="selected">Selected Participants only</option>'));
+    assert.ok(html.includes(`id="meetingPeopleRetry${suffix}"`));
+    assert.ok(html.includes(`id="meetingPeopleStatus${suffix}"`));
+  }
 });

@@ -334,17 +334,32 @@ async function getInviteesForCreate(db, req, type, className, ids, targetYear, t
   return selectMeetingInvitees(users, type, className, ids, targetYear, targetSection);
 }
 
+// Share the same active-account directory across the two creation endpoints.
+async function getMeetingParticipantOptions(db) {
+  return db.collection("users").find({ role: { $in: ["student", "faculty", "staff"] }, account_status: "active" },
+    { projection: { _id: 0, id: 1, role: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1, course: 1, year_level: 1, yearLevel: 1, year: 1, section: 1 } })
+    .sort({ first_name: 1, last_name: 1, id: 1 }).toArray();
+}
+
 // Only meeting creators can fetch the active participant directory; expose no contact details.
+router.get("/participant-options", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
+  try {
+    if (!canCreate(req)) return res.status(403).json({ success: false, message: "Not authorized." });
+    const people = await getMeetingParticipantOptions(await getDb());
+    return res.json({ success: true, people });
+  } catch (error) {
+    console.error("MEETING PARTICIPANT OPTIONS ERROR:", error.message);
+    return res.status(500).json({ success: false, message: "Unable to load meeting participants." });
+  }
+});
+
 router.get("/creation-options", requireAuth, async (req, res) => {
+  res.set("Cache-Control", "private, no-store");
   try {
     if (!canCreate(req)) return res.status(403).json({ success: false, message: "Not authorized." });
     const db = await getDb();
-    const [courses, people] = await Promise.all([
-      getActiveCourses(db),
-      db.collection("users").find({ role: { $in: ["student", "faculty", "staff"] }, account_status: "active" },
-        { projection: { _id: 0, id: 1, role: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1, course: 1, year_level: 1, yearLevel: 1, year: 1, section: 1 } })
-        .sort({ first_name: 1, last_name: 1, id: 1 }).toArray()
-    ]);
+    const [courses, people] = await Promise.all([getActiveCourses(db), getMeetingParticipantOptions(db)]);
     const faculty = people.filter(user => user.role === "faculty");
     return res.json({ success: true, courses, faculty, people });
   } catch (error) {

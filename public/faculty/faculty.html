@@ -1480,7 +1480,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
       <button type="button" class="modal-close" aria-label="Close" onclick="closeModal('meetingModal')">×</button></div>
     <form id="meetingForm" class="capsu-meeting-create-form">
       <div class="form-group"><label for="meetingTitle">Meeting Title</label><input id="meetingTitle" type="text" maxlength="255" placeholder="Enter meeting title" required></div>
-      <div class="form-group"><label for="meetingType">Meeting For:</label><select id="meetingType" required><option value="">Select meeting audience</option><option value="all">All — Students, Faculty and Admin</option><option value="class">Student</option><option value="faculty">Faculty</option><option value="selected">Selected People Only</option></select></div>
+      <div class="form-group"><label for="meetingType">Meeting For:</label><select id="meetingType" required><option value="">Select meeting audience</option><option value="all">All — Students, Faculty and Admin</option><option value="class">Student</option><option value="faculty">Faculty</option><option value="selected">Selected Participants only</option></select></div>
       <div class="capsu-audience-fields" id="meetingYearSectionFilters" hidden>
         <div class="form-group"><label for="meetingClass">Student course</label><select id="meetingClass" required><option value="">Select student course</option></select></div>
         <div class="capsu-meeting-two-col">
@@ -1496,13 +1496,15 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         <small id="meetingFacultyCount" aria-live="polite">0 teachers selected</small>
       </div>
       <div class="capsu-audience-fields" id="meetingPeopleGroup" hidden>
-        <label for="meetingPeopleSearch">Choose People:</label>
+        <label for="meetingPeopleSearch">Choose Participants:</label>
         <input id="meetingPeopleSearch" type="search" placeholder="Search name, course or section..." autocomplete="off">
         <label for="meetingPeopleRole">Filter by role</label>
         <select id="meetingPeopleRole"><option value="">All roles</option><option value="student">Students</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select>
         <div id="meetingPeople" class="capsu-teacher-list" role="group" aria-label="Choose meeting participants"></div>
-        <small id="meetingPeopleCount" aria-live="polite">0 people selected</small>
-        <small>Only selected people, the host and administrators will be invited.</small>
+        <small id="meetingPeopleStatus" role="status" aria-live="polite"></small>
+        <button id="meetingPeopleRetry" type="button" class="button light" hidden>Reload participants</button>
+        <small id="meetingPeopleCount" aria-live="polite">0 participants selected</small>
+        <small>Only selected participants, the host and administrators will be invited.</small>
       </div>
       <div class="capsu-meeting-two-col">
         <div class="form-group"><label for="meetingDate">Date</label><input id="meetingDate" type="date" required></div>
@@ -1668,8 +1670,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/meeting-link-expiry.js" defer></script>
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
 <script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
-<link rel="stylesheet" href="/css/capsu-create-meeting.css?v=2">
-<script src="/js/capsu-meeting-audience.js?v=4" defer></script>
+<link rel="stylesheet" href="/css/capsu-create-meeting.css?v=3">
+<script src="/js/capsu-meeting-audience.js?v=5" defer></script>
 </body>
 
 </html>
