@@ -10,6 +10,7 @@
     const studentCourse = get('Class'), year = get('TargetYear'), section = get('TargetSection'), type = get('Type');
     const students = document.getElementById(admin ? 'adminMeetingAudience' : 'meetingYearSectionFilters');
     const teachers = get('FacultyGroup'), list = get('Faculty'), search = get('FacultySearch'), count = get('FacultyCount');
+    const people = get('PeopleGroup'), peopleList = get('People'), peopleSearch = get('PeopleSearch'), peopleCount = get('PeopleCount'), peopleRole = get('PeopleRole');
     const error = document.getElementById(admin ? 'createMeetingError' : 'meetingCreatedResult');
     const submit = get('CreateSubmit');
     let optionsGeneration = 0, sectionGeneration = 0, ready = false, sectionsReady = false, busy = false;
@@ -19,10 +20,12 @@
     function updateSubmit() { submit.disabled = busy || !ready || (type.value === 'class' && !sectionsReady); }
     function teacherCount() { count.textContent = `${list.querySelectorAll('input:checked').length} teachers selected`; }
     function visibility() {
-      students.hidden = type.value !== 'class'; teachers.hidden = type.value !== 'faculty';
+      students.hidden = type.value !== 'class'; teachers.hidden = type.value !== 'faculty'; people.hidden = type.value !== 'selected';
       for (const el of [studentCourse, year, section]) { el.disabled = students.hidden; el.required = !students.hidden; }
       search.disabled = teachers.hidden;
       for (const el of list.querySelectorAll('input')) el.disabled = teachers.hidden;
+      peopleSearch.disabled = peopleRole.disabled = people.hidden;
+      for (const el of peopleList.querySelectorAll('input')) el.disabled = people.hidden;
       updateSubmit();
     }
     function filterTeachers() {
@@ -43,6 +46,30 @@
       }
       if (!list.children.length) list.textContent = 'No active faculty accounts found.';
       teacherCount(); filterTeachers(); visibility();
+    }
+    function updatePeopleCount() { peopleCount.textContent = `${peopleList.querySelectorAll('input:checked').length} people selected`; }
+    function filterPeople() {
+      const q = peopleSearch.value.trim().toLowerCase();
+      for (const row of peopleList.querySelectorAll('label')) {
+        row.hidden = (peopleRole.value && row.dataset.role !== peopleRole.value) || !row.textContent.toLowerCase().includes(q);
+      }
+    }
+    function renderPeople(users) {
+      peopleList.replaceChildren();
+      for (const user of users) {
+        const id = Number(user.id);
+        if (!Number.isSafeInteger(id) || id <= 0 || !['student','faculty','staff'].includes(user.role)) continue;
+        const row = document.createElement('label'); row.dataset.role = user.role;
+        const box = document.createElement('input'); box.type = 'checkbox'; box.value = String(id);
+        const text = document.createElement('span');
+        const name = user.full_name || [user.first_name, user.last_name].filter(Boolean).join(' ') || user.username || `User ${id}`;
+        const role = user.role[0].toUpperCase() + user.role.slice(1);
+        const detail = user.role === 'student' ? [user.course, user.year_level || user.yearLevel || user.year, user.section].filter(Boolean).join(' · ') : user.department;
+        text.textContent = [name, role, detail].filter(Boolean).join(' — ');
+        row.append(box, text); peopleList.append(row);
+      }
+      if (!peopleList.children.length) peopleList.textContent = 'No eligible active accounts found.';
+      updatePeopleCount(); filterPeople(); visibility();
     }
     async function refreshSections() {
       const generation = ++sectionGeneration;
@@ -72,10 +99,10 @@
       if (busy) return;
       const generation = ++optionsGeneration; ++sectionGeneration;
       ready = false; sectionsReady = false;
-      form.reset(); type.value = ''; year.value = ''; search.value = '';
+      form.reset(); type.value = ''; year.value = ''; search.value = ''; peopleSearch.value = ''; peopleRole.value = '';
       studentCourse.replaceChildren(option('Select student course',''));
       section.replaceChildren(option('Select section',''));
-      list.replaceChildren(); teacherCount(); setError(''); visibility();
+      list.replaceChildren(); peopleList.replaceChildren(); teacherCount(); updatePeopleCount(); setError(''); visibility();
       try {
         const data = await apiCall('/meetings/creation-options');
         if (generation !== optionsGeneration) return;
@@ -86,7 +113,7 @@
           const label = c.name ? `${code} — ${c.name}` : code;
           studentCourse.add(option(label,code));
         }
-        renderTeachers(data.faculty || []); ready = true;
+        renderTeachers(data.faculty || []); renderPeople(data.people || []); ready = true;
         if (type.value === 'class') await refreshSections();
       } catch (e) { if (generation === optionsGeneration) setError(e.message || 'Unable to load meeting options. Close and reopen to retry.'); }
       finally { if (generation === optionsGeneration) updateSubmit(); }
@@ -94,9 +121,10 @@
     function payload() {
       if (!ready) throw new Error('Wait for meeting options to load.');
       if (!form.reportValidity()) throw new Error('Complete all required fields.');
-      const audience = ({ all: 'all', class: 'student', faculty: 'faculty' })[type.value];
+      const audience = ({ all: 'all', class: 'student', faculty: 'faculty', selected: 'selected' })[type.value];
       if (!audience) throw new Error('Choose who the meeting is for.');
-      const ids = [...list.querySelectorAll('input:checked')].map(el => Number(el.value));
+      const ids = [...(audience === 'selected' ? peopleList : list).querySelectorAll('input:checked')].map(el => Number(el.value));
+      if (audience === 'selected' && !ids.length) throw new Error('Select at least one person.');
       if (audience === 'faculty' && !ids.length) throw new Error('Select at least one teacher.');
       if (audience === 'student' && (!sectionsReady || !studentCourse.value || !year.value || !section.value)) throw new Error('Select student course, year level and section.');
       const title = get('Title').value.trim();
@@ -108,7 +136,7 @@
         student_course: audience === 'student' ? studentCourse.value : null,
         target_year: audience === 'student' ? year.value : null,
         target_section: audience === 'student' ? section.value : null,
-        invitee_ids: audience === 'faculty' ? ids : [],
+        invitee_ids: ['faculty','selected'].includes(audience) ? ids : [],
         start_time: start.toISOString(), end_time: new Date(start.getTime() + duration * 60000).toISOString(),
         description: get('Description').value.trim() };
     }
@@ -132,6 +160,7 @@
     type.addEventListener('change', () => { setError(''); visibility(); refreshSections(); });
     studentCourse.addEventListener('change', refreshSections); year.addEventListener('change', refreshSections);
     search.addEventListener('input', filterTeachers); list.addEventListener('change', teacherCount);
+    peopleSearch.addEventListener('input', filterPeople); peopleRole.addEventListener('change', filterPeople); peopleList.addEventListener('change', updatePeopleCount);
     form.addEventListener('submit', save);
     window.CAPSUMeetingCreate = { reset, save };
     visibility();

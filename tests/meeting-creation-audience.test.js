@@ -33,7 +33,7 @@ test('New form requires all student filters and rejects invalid course or audien
 });
 
 test('Every new audience can be created without a separate subject course',()=>{
-  for (const meeting_for of ['all','faculty','student']) {
+  for (const meeting_for of ['all','faculty','student','selected']) {
     const result = resolveMeetingAudience({meeting_for,student_course:'BSCS',target_year:'3',target_section:'A'},courses);
     assert.equal(result.course,null);
     assert.equal(result.className,meeting_for==='student'?'BSCS':'');
@@ -46,8 +46,19 @@ test('Both creation forms omit subject course but retain student course and load
     const html=fs.readFileSync(path.join(__dirname,'../public',file),'utf8');
     assert.ok(!html.includes(`id="meetingCourse${suffix}"`));
     assert.ok(html.includes(`id="meetingClass${suffix}"`));
-    assert.match(html,/capsu-meeting-audience\.js\?v=3/);
+    assert.match(html,/capsu-meeting-audience\.js\?v=4/);
   }
   const script=fs.readFileSync(path.join(__dirname,'../public/js/capsu-meeting-audience.js'),'utf8');
   assert.doesNotMatch(script,/get\('Course'\)|meeting_course:/);
+});
+
+test('Selected People Only resolves independently of course filters',()=>{
+  assert.deepEqual(resolveMeetingAudience({meeting_for:'selected',student_course:'OLD',target_year:'bad'},courses),{type:'selected',audience:'selected',course:null,className:'',targetYear:'',targetSection:''});
+});
+test('Selected people can mix active students, faculty and staff; admins always included',()=>{
+  assert.deepEqual(select('selected','',[1,6,9,1]),[1,6,9,7,8]);
+  assert.deepEqual(select('selected','',['2']),[2,7,8]);
+});
+test('Selected people rejects empty, inactive, unknown, malformed and admin-only selections',()=>{
+  for(const ids of [[],[1,10],[11],[999],[1,0],[1,true],[1,'oops'],[7], '1']) assert.throws(()=>select('selected','',ids),{status:400});
 });

@@ -28,3 +28,5 @@ html body :is(#meetingModal,#createMeetingModal) :is(p,small){color:#506b82!impo
 html body :is(#meetingModal,#createMeetingModal) .modal-close{background:#e8f3fb!important;color:#203d59!important;border:1px solid #c7dff1!important}
 html body :is(#meetingModal,#createMeetingModal) .modal-actions .primary{background:#176fba!important;color:white!important;border:1px solid #176fba!important}
 html body :is(#meetingModal,#createMeetingModal) .modal-actions .light{background:#e8f3fb!important;color:#203d59!important;border:1px solid #c7dff1!important}
+/* Search and role filtering must override the forced flex layout of checkbox rows. */
+html body :is(#meetingModal,#createMeetingModal) .capsu-teacher-list label[hidden]{display:none!important}

@@ -334,18 +334,19 @@ async function getInviteesForCreate(db, req, type, className, ids, targetYear, t
   return selectMeetingInvitees(users, type, className, ids, targetYear, targetSection);
 }
 
-// Only meeting creators can fetch the complete active teacher directory.
+// Only meeting creators can fetch the active participant directory; expose no contact details.
 router.get("/creation-options", requireAuth, async (req, res) => {
   try {
     if (!canCreate(req)) return res.status(403).json({ success: false, message: "Not authorized." });
     const db = await getDb();
-    const [courses, faculty] = await Promise.all([
+    const [courses, people] = await Promise.all([
       getActiveCourses(db),
-      db.collection("users").find({ role: "faculty", account_status: "active" },
-        { projection: { _id: 0, id: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1 } })
+      db.collection("users").find({ role: { $in: ["student", "faculty", "staff"] }, account_status: "active" },
+        { projection: { _id: 0, id: 1, role: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1, course: 1, year_level: 1, yearLevel: 1, year: 1, section: 1 } })
         .sort({ first_name: 1, last_name: 1, id: 1 }).toArray()
     ]);
-    return res.json({ success: true, courses, faculty });
+    const faculty = people.filter(user => user.role === "faculty");
+    return res.json({ success: true, courses, faculty, people });
   } catch (error) {
     console.error("MEETING CREATION OPTIONS ERROR:", error.message);
     return res.status(500).json({ success: false, message: "Unable to load meeting options." });
@@ -412,7 +413,9 @@ router.post("/", requireAuth, async (req, res) => {
     if (!title) return res.status(400).json({ success: false, message: "Meeting title is required." });
     if (!start || !end) return res.status(400).json({ success: false, message: "Valid start and end times are required." });
     if (end <= start) return res.status(400).json({ success: false, message: "End time must be after start time." });
-    const inviteeIds = await getInviteesForCreate(db, req, type, className, ids, targetYear, targetSection);
+    // Validate the original selection rather than silently dropping malformed IDs.
+    const selectedIds = type === "selected" ? b.invitee_ids : ids;
+    const inviteeIds = await getInviteesForCreate(db, req, type, className, selectedIds, targetYear, targetSection);
     const now = new Date();
     const roomId = clean(b.room_id || b.roomId) || crypto.randomBytes(5).toString("hex").toUpperCase();
     const meeting = {

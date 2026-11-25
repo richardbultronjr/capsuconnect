@@ -7,8 +7,8 @@ const positiveId = v => Number.isSafeInteger(Number(v)) && Number(v) > 0;
 // New forms do not require a subject course. Accept it optionally for older clients.
 function resolveMeetingAudience(body, activeCourses) {
   const audience = clean(body.meeting_for).toLowerCase();
-  const type = ({ all: 'all_users', student: 'class', faculty: 'faculty' })[audience];
-  if (!['all', 'student', 'faculty'].includes(audience)) throw bad('Choose who the meeting is for.');
+  const type = ({ all: 'all_users', student: 'class', faculty: 'faculty', selected: 'selected' })[audience];
+  if (!['all', 'student', 'faculty', 'selected'].includes(audience)) throw bad('Choose who the meeting is for.');
   const codes = new Set(activeCourses.filter(c => c.active !== false).map(c => normalizeCourse(c.code || c)));
   const course = clean(body.meeting_course);
   if (course && course !== '__GENERAL__' && !codes.has(normalizeCourse(course))) throw bad('Select a valid meeting course or General.');
@@ -30,7 +30,10 @@ function resolveMeetingAudience(body, activeCourses) {
 // Existing meeting types remain supported for older clients.
 function selectMeetingInvitees(users, type, className, ids, targetYear, targetSection) {
   const active = users.filter(u => u.account_status === 'active' && positiveId(u.id));
-  const selected = new Set(ids.map(Number));
+  if (type === 'selected' && (!Array.isArray(ids) || !ids.length || ids.some(id => !['number','string'].includes(typeof id) || !positiveId(id)))) {
+    throw bad('Select at least one valid participant.');
+  }
+  const selected = new Set((ids || []).map(Number));
   let invitees;
   if (type === 'all_users') {
     invitees = active.filter(u => ['student','faculty','admin'].includes(u.role));
@@ -44,6 +47,9 @@ function selectMeetingInvitees(users, type, className, ids, targetYear, targetSe
     if (!selected.size) throw bad('Select at least one faculty member.');
     invitees = active.filter(u => u.role === 'faculty' && selected.has(Number(u.id)));
     if (invitees.length !== selected.size) throw bad('One or more selected faculty members are unavailable.');
+  } else if (type === 'selected') {
+    invitees = active.filter(u => ['student','faculty','staff'].includes(u.role) && selected.has(Number(u.id)));
+    if (invitees.length !== selected.size) throw bad('One or more selected people are unavailable. Refresh the list and try again.');
   } else if (['interview','other','group'].includes(type)) {
     if (type === 'interview' && selected.size !== 1) throw bad('Select exactly one interview participant.');
     if (!selected.size) throw bad('Select at least one participant.');

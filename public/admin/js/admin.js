@@ -1515,7 +1515,7 @@ function renderMeetings(
                 </td>
 
                 <td>
-                    ${escapeHtml(type === "all_users" ? "All" : type === "class" ? "Student" : type === "faculty" ? "Faculty" : type)}
+                    ${escapeHtml(type === "all_users" ? "All" : type === "class" ? "Student" : type === "faculty" ? "Faculty" : type === "selected" ? "Selected People Only" : type)}
                 </td>
 
                 <td>
@@ -1645,7 +1645,7 @@ function viewMeeting(
 
     setText(
         "viewMeetingType",
-        meeting.meeting_type === "all_users" ? "All — Students, Faculty and Admin" : meeting.meeting_type === "class" ? "Student" : meeting.meeting_type || meeting.type || "-"
+        meeting.meeting_type === "all_users" ? "All — Students, Faculty and Admin" : meeting.meeting_type === "class" ? "Student" : meeting.meeting_type === "selected" ? "Selected People Only" : meeting.meeting_type || meeting.type || "-"
     );
 
 
