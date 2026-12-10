@@ -2526,7 +2526,7 @@ return `
     >
 
         <div class="meeting-card-header">
-
+            <div class="meeting-icon" aria-hidden="true">🎥</div>
             <div>
 
                 <h3>

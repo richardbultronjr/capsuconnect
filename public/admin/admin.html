@@ -1374,9 +1374,9 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     class="page-section active"
 >
 
-    <div class="page-title">
+    <div class="page-title capsu-hub-header">
 
-        <div>
+        <div class="capsu-hub-copy">
 
             <h1>
                 Admin Management Dashboard
@@ -1391,6 +1391,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         </div>
 
 
+        <div class="capsu-hub-actions">
+        <span class="capsu-hub-badge" aria-hidden="true"><span>✦</span><small>ADMIN HUB</small></span>
         <button
             type="button"
             class="btn primary"
@@ -1398,6 +1400,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         >
             ↻ Refresh
         </button>
+        </div>
 
     </div>
 
@@ -4186,7 +4189,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         <label for="meetingPeopleSearchInput">Choose Participants:</label>
         <input id="meetingPeopleSearchInput" type="search" placeholder="Search name, course or section..." autocomplete="off">
         <label for="meetingPeopleRoleInput">Filter by role</label>
-        <select id="meetingPeopleRoleInput"><option value="">All roles</option><option value="student">Students</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select>
+        <select id="meetingPeopleRoleInput"><option value="">All roles</option><option value="student">Students</option><option value="faculty">Faculty</option></select>
         <div id="meetingPeopleInput" class="capsu-teacher-list" role="group" aria-label="Choose meeting participants"></div>
         <small id="meetingPeopleStatusInput" role="status" aria-live="polite"></small>
         <button id="meetingPeopleRetryInput" type="button" class="btn light" hidden>Reload participants</button>
@@ -5158,7 +5161,8 @@ document.addEventListener(
 </style>
 <script src="/js/meeting-link-expiry.js" defer></script>
 <link rel="stylesheet" href="/css/capsu-create-meeting.css?v=3">
-<script src="/js/capsu-meeting-audience.js?v=5" defer></script>
+<script src="/js/capsu-meeting-audience.js?v=6" defer></script>
+<link rel="stylesheet" href="/css/capsu-portal-spacing.css?v=1">
 </body>
 
 </html>

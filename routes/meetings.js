@@ -7,7 +7,7 @@ const { isEmailConfigured, sendMeetingEmail, sendMeetingAttendanceConfirmation, 
 const { sendPushToUser } = require("../services/push-notifications");
 const { notifyMeetingUsers, meetingRecipientIds } = require("../services/meeting-notifications");
 const { closeLivekitRoom, livekitHttpUrl, roomNameFor, finishExpiredMeeting, checkMeetings } = require("../services/meeting-lifecycle");
-const { FEATURES, DEFAULT_JOIN, cleanJoinDefaults, livekitGrant, studentPermissions } = require("../services/meeting-permissions");
+const { canManageCamera, FEATURES, DEFAULT_JOIN, cleanJoinDefaults, livekitGrant, studentPermissions } = require("../services/meeting-permissions");
 const { normalizeYear, normalizeSection } = require("../services/announcement-audience");
 const { getActiveCourses } = require("../services/course-catalog");
 const { resolveMeetingAudience, selectMeetingInvitees } = require("../services/meeting-audience");
@@ -336,7 +336,7 @@ async function getInviteesForCreate(db, req, type, className, ids, targetYear, t
 
 // Share the same active-account directory across the two creation endpoints.
 async function getMeetingParticipantOptions(db) {
-  return db.collection("users").find({ role: { $in: ["student", "faculty", "staff"] }, account_status: "active" },
+  return db.collection("users").find({ role: { $in: ["student", "faculty"] }, account_status: "active" },
     { projection: { _id: 0, id: 1, role: 1, first_name: 1, last_name: 1, full_name: 1, username: 1, department: 1, course: 1, year_level: 1, yearLevel: 1, year: 1, section: 1 } })
     .sort({ first_name: 1, last_name: 1, id: 1 }).toArray();
 }
@@ -665,6 +665,8 @@ router.put("/:id/controls/students/:studentId", requireAuth, async (req, res) =>
     const feature = clean(req.body?.feature);
     if (!studentId || !FEATURES.includes(feature) || typeof req.body?.allowed !== "boolean")
       return res.status(400).json({ success: false, message: "Select a student, feature and true/false permission." });
+    if (feature === "camera" && !canManageCamera(req.user, ctx.meeting))
+      return res.status(403).json({ success: false, message: "Only the meeting host or an administrator can change camera permission." });
     const target = await ctx.db.collection("users").findOne({ id: studentId }, { projection: { role: 1, account_status: 1 } });
     if (!target || clean(target.role).toLowerCase() !== "student" || target.account_status !== "active" ||
         !(await isInvited(ctx.db, ctx.meeting, studentId)))
@@ -682,6 +684,7 @@ router.put("/:id/controls/students/:studentId", requireAuth, async (req, res) =>
     } catch (error) {
       if (!/not found|does not exist|404/i.test(String(error.message))) throw error;
     }
+    // A grant changes publishing authorization only. Never remotely unmute or start a camera.
     if (connected) await service.updateParticipant(name, `capsu-user-${studentId}`, undefined, livekitGrant(updated));
     await ctx.db.collection("meeting_student_permissions").updateOne(
       { meeting_id: ctx.id, user_id: studentId },

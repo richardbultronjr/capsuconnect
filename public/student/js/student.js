@@ -2643,14 +2643,14 @@ function renderStudentMeeting(
             )}"
         >
 
-            <div class="meeting-info">
+            <div class="capsu-meeting-card-info">
 
                 <div
                     class="meeting-card-header"
                 >
 
                     <div
-                        class="meeting-icon"
+                        class="meeting-icon" aria-hidden="true"
                     >
                         🎥
                     </div>
@@ -2702,41 +2702,21 @@ function renderStudentMeeting(
                     class="meeting-meta"
                 >
 
-                    <div>
-
-                        📅
-
-                        <strong>
-                            Date:
-                        </strong>
-
-                        ${escapeHtml(
+                    <div class="capsu-meeting-meta-row"><span class="capsu-meeting-meta-icon" aria-hidden="true">📅</span><strong>Date:</strong><span class="capsu-meeting-meta-value">${escapeHtml(
                             formatStudentDate(
                                 start
                             )
-                        )}
-
-                    </div>
+                        )}</span></div>
 
 
                     ${
                         start
                             ? `
-                                <div>
-
-                                    🕐
-
-                                    <strong>
-                                        Time:
-                                    </strong>
-
-                                    ${escapeHtml(
+                                <div class="capsu-meeting-meta-row"><span class="capsu-meeting-meta-icon" aria-hidden="true">🕐</span><strong>Time:</strong><span class="capsu-meeting-meta-value">${escapeHtml(
                                         formatStudentTime(
                                             start
                                         )
-                                    )}
-
-                                </div>
+                                    )}</span></div>
                             `
                             : ""
                     }
@@ -2745,39 +2725,19 @@ function renderStudentMeeting(
                     ${
                         end
                             ? `
-                                <div>
-
-                                    ⏱
-
-                                    <strong>
-                                        Ends:
-                                    </strong>
-
-                                    ${escapeHtml(
+                                <div class="capsu-meeting-meta-row"><span class="capsu-meeting-meta-icon" aria-hidden="true">⏱</span><strong>Ends:</strong><span class="capsu-meeting-meta-value">${escapeHtml(
                                         formatStudentTime(
                                             end
                                         )
-                                    )}
-
-                                </div>
+                                    )}</span></div>
                             `
                             : ""
                     }
 
 
-                    <div>
-
-                        👤
-
-                        <strong>
-                            Host:
-                        </strong>
-
-                        ${escapeHtml(
+                    <div class="capsu-meeting-meta-row"><span class="capsu-meeting-meta-icon" aria-hidden="true">👤</span><strong>Host:</strong><span class="capsu-meeting-meta-value">${escapeHtml(
                             host
-                        )}
-
-                    </div>
+                        )}</span></div>
 
                 </div>
 

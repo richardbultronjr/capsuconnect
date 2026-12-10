@@ -14,6 +14,8 @@
   let intentionalLeave = false;
   let micEnabled = false;
   let cameraEnabled = false;
+  let cameraBusy = false;
+  let cameraRestrictionVersion = 0;
   let screenShareEnabled = false;
   let activeCameraDeviceId = "";
   let preferredFacingMode = "user";
@@ -39,6 +41,23 @@
   let joinDefaults = { mic_off: true, camera_off: true, screen_off: true };
   const studentOverrides = new Map();
 
+
+  const controlPaths = {
+    camera: '<rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/>',
+    mic: '<rect x="9" y="2" width="6" height="13" rx="3"/><path d="M5 10v2a7 7 0 0 0 14 0v-2M12 19v3M8 22h8"/>',
+    screen: '<rect x="2" y="3" width="20" height="14" rx="2"/><path d="M12 17v4M8 21h8"/>',
+    chat: '<path d="M21 11.5a8.5 8.5 0 0 1-8.5 8.5H4l2-4a8.5 8.5 0 1 1 15-4.5Z"/><path d="M8 11h8M8 14h5"/>',
+    kick: '<path d="M16 21H3v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2Z"/><circle cx="9.5" cy="7" r="4"/><path d="m17 7 5 5m0-5-5 5"/>',
+    rejoin: '<path d="M16 21H3v-2a5 5 0 0 1 5-5h3a5 5 0 0 1 5 5v2Z"/><circle cx="9.5" cy="7" r="4"/><path d="M19 6v8m-4-4h8"/>'
+  };
+  function controlIcon(feature, off = false) {
+    return `<svg class="capsu-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false">${controlPaths[feature] || ""}${off ? '<path class="capsu-icon-slash-outline" d="M3 3 21 21"/><path class="capsu-icon-slash" d="M3 3 21 21"/>' : ""}</svg>`;
+  }
+  function iconButton(button, feature, label, off = false) {
+    button.innerHTML = controlIcon(feature, off);
+    button.title = label;
+    button.setAttribute("aria-label", label);
+  }
 
   function getToken() {
     return String(
@@ -308,9 +327,20 @@
   async function applyStudentPermissions(next) {
     if (!isStudent || !next) return;
     studentPermissions = Object.fromEntries(["mic", "camera", "screen", "chat"].map(key => [key, next[key] !== false]));
+    const cameraBlocked = !permitted("camera");
+    if (cameraBlocked) cameraRestrictionVersion++;
     if (room?.localParticipant) {
+      if (cameraBlocked) {
+        // Revoking access turns off capture; allowing access never starts it.
+        const wasActive = cameraEnabled || cameraBusy || room.localParticipant.isCameraEnabled;
+        cameraEnabled = false;
+        updateControls();
+        refreshLocalAvatar();
+        if (wasActive) {
+          try { await room.localParticipant.setCameraEnabled(false); } catch (_) {}
+        }
+      }
       if (!permitted("mic") && micEnabled) { try { await room.localParticipant.setMicrophoneEnabled(false); } catch (_) {} micEnabled = false; }
-      if (!permitted("camera") && cameraEnabled) { try { await room.localParticipant.setCameraEnabled(false); } catch (_) {} cameraEnabled = false; }
       if (!permitted("screen") && screenShareEnabled) { try { await room.localParticipant.setScreenShareEnabled(false); } catch (_) {} screenShareEnabled = false; }
     }
     updateRestrictionNotice();
@@ -329,7 +359,7 @@
         (result.kicked || []).forEach(row => kickedStudents.set(Number(row.user_id), row));
         joinDefaults = result.joinDefaults || joinDefaults;
         for (const [field, id] of [["mic_off","joinMicOff"],["camera_off","joinCameraOff"],["screen_off","joinScreenOff"]]) {
-          const input = $(id); if (input && document.activeElement !== input) input.checked = joinDefaults[field] !== false;
+          const input = $(id); if (input && document.activeElement !== input) input.checked = field === "camera_off" || joinDefaults[field] !== false;
         }
         $("studentJoinSettings")?.classList.remove("hidden");
         $("openModerationButton")?.classList.remove("hidden");
@@ -338,7 +368,7 @@
     } catch (error) { console.warn("Meeting permission refresh failed:", error.message); }
   }
   async function moderateStudent(studentId, feature, allowed, button) {
-    if (!canModerate || !meeting?.id) return;
+    if (!canModerate || !meeting?.id || (feature === "camera" && !canExtend)) return;
     if (button) button.disabled = true;
     try {
       const result = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls/students/${studentId}`, {
@@ -371,7 +401,7 @@
     try {
       const data = await requestJson(`${API_BASE}/meetings/${meeting.id}/controls/join-defaults`, {
         method: "PUT", body: JSON.stringify({ joinDefaults: {
-          mic_off: Boolean($("joinMicOff")?.checked), camera_off: Boolean($("joinCameraOff")?.checked), screen_off: Boolean($("joinScreenOff")?.checked)
+          mic_off: Boolean($("joinMicOff")?.checked), camera_off: true, screen_off: Boolean($("joinScreenOff")?.checked)
         } })
       });
       joinDefaults = data.joinDefaults;
@@ -426,16 +456,22 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         for (const [feature, label] of [["mic","Mic"],["camera","Camera"],["screen","Share"],["chat","Chat"]]) {
           const allowed = permissions[feature] !== false;
           const button = document.createElement("button"); button.type = "button";
-          button.className = "capsu-student-control";
-          button.textContent = `${allowed ? "Block" : "Allow"} ${label}`;
+          button.className = "capsu-student-control capsu-icon-button";
+          const name = { mic: "microphone", camera: "camera", screen: "screen sharing", chat: "chat" }[feature];
+          const action = allowed ? `Block ${person.name}'s ${name}` : `Allow ${person.name}'s ${name} (permission only)`;
+          iconButton(button, feature, action, !allowed);
           button.setAttribute("aria-pressed", String(!allowed));
-          button.title = allowed ? `Block student's ${label.toLowerCase()} until permission is restored` : `Allow student's ${label.toLowerCase()}`;
+          if (feature === "camera" && !canExtend) {
+            button.disabled = true;
+            button.title = "Only the meeting host or an administrator can change camera permission";
+            button.setAttribute("aria-label", button.title);
+          }
           button.addEventListener("click", () => void moderateStudent(studentId, feature, !allowed, button));
           actions.appendChild(button);
         }
         const kick = document.createElement("button");
-        kick.type = "button"; kick.className = "capsu-student-control capsu-kick-button";
-        kick.textContent = "Kick student"; kick.dataset.studentName = person.name;
+        kick.type = "button"; kick.className = "capsu-student-control capsu-icon-button capsu-kick-button";
+        iconButton(kick, "kick", `Kick student: ${person.name}`); kick.dataset.studentName = person.name;
         kick.addEventListener("click", () => void setStudentKicked(studentId, true, kick));
         actions.appendChild(kick);
         row.appendChild(actions);
@@ -449,7 +485,8 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         const row = document.createElement("div"); row.className = "participant-row capsu-kicked-row";
         const name = document.createElement("span"); name.textContent = person.name || `Student #${id}`;
         const allow = document.createElement("button"); allow.type = "button";
-        allow.textContent = "Allow rejoin"; allow.className = "capsu-student-control";
+        allow.className = "capsu-student-control capsu-icon-button";
+        iconButton(allow, "rejoin", `Allow rejoin: ${person.name || `Student #${id}`}`);
         allow.addEventListener("click", () => void setStudentKicked(id, false, allow));
         row.append(name, allow); list.appendChild(row);
       });
@@ -539,7 +576,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     wrapper.classList.add("camera-off");
     const cameraOff = document.createElement("span");
     cameraOff.className = "camera-off-indicator";
-    cameraOff.textContent = "📷 Camera off";
+    cameraOff.innerHTML = controlIcon("camera", true) + "<span>Camera off</span>";
     cameraOff.setAttribute("aria-label", "Camera is off");
     wrapper.appendChild(cameraOff);
     const label = document.createElement("div");
@@ -649,19 +686,17 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     const switchCamera = $("switchCameraButton");
     const screen = $("screenShareButton");
     if (mic) {
-      mic.textContent = micEnabled ? "🎤" : "🔇";
-      mic.title = micEnabled ? "Mute microphone" : "Unmute microphone";
+      iconButton(mic, "mic", micEnabled ? "Mute microphone" : "Unmute microphone", !micEnabled);
       mic.classList.toggle("off", !micEnabled);
     }
     if (camera) {
-      camera.textContent = cameraEnabled ? "📹" : "📷";
-      camera.title = cameraEnabled ? "Turn camera off" : "Turn camera on";
+      iconButton(camera, "camera", cameraEnabled ? "Turn camera off" : "Turn camera on", !cameraEnabled);
       camera.classList.toggle("off", !cameraEnabled);
       camera.setAttribute("aria-label", cameraEnabled ? "Turn camera off" : "Turn camera on");
     }
     if (switchCamera) switchCamera.disabled = !cameraEnabled;
-    if (mic) { mic.disabled = !permitted("mic") && !micEnabled; if (mic.disabled) mic.title = "Microphone blocked by moderator"; }
-    if (camera) { camera.disabled = !permitted("camera") && !cameraEnabled; if (camera.disabled) camera.title = "Camera blocked by moderator"; }
+    if (mic) { mic.disabled = !permitted("mic") && !micEnabled; if (mic.disabled) { mic.title = "Microphone blocked by moderator"; mic.setAttribute("aria-label", mic.title); } }
+    if (camera) { camera.disabled = cameraBusy || (!permitted("camera") && !cameraEnabled); if (!permitted("camera")) { camera.title = "Camera blocked by moderator"; camera.setAttribute("aria-label", camera.title); } }
     if (screen) {
       screen.disabled = !permitted("screen") && !screenShareEnabled;
       screen.textContent = screenShareEnabled ? "🛑 Stop Sharing" : "🖥️ Share Screen";
@@ -683,11 +718,19 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
   }
 
   async function toggleCamera() {
-    if (!room) return;
+    if (!room || cameraBusy) return;
     if (!cameraEnabled && !permitted("camera")) return alert("Faculty or admin has disabled your camera.");
+    const requested = !cameraEnabled;
+    const version = cameraRestrictionVersion;
+    cameraBusy = true;
+    updateControls();
     try {
-      await room.localParticipant.setCameraEnabled(!cameraEnabled);
-      cameraEnabled = !cameraEnabled;
+      // The only path that enables the camera is this participant's own click.
+      await room.localParticipant.setCameraEnabled(requested);
+      if (requested && (!permitted("camera") || version !== cameraRestrictionVersion)) {
+        await room.localParticipant.setCameraEnabled(false);
+        cameraEnabled = false;
+      } else cameraEnabled = requested;
       if (cameraEnabled) {
         room.localParticipant.videoTrackPublications.forEach((publication) => {
           attachLocalVideo(publication);
@@ -697,11 +740,14 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         });
       }
     } catch (error) {
-      alert("Camera could not be enabled. Check your browser permission and camera device.");
+      cameraEnabled = Boolean(room.localParticipant.isCameraEnabled) && permitted("camera");
+      alert("Camera could not be changed. Check your browser permission and camera device.");
       console.warn("LiveKit camera error:", error);
+    } finally {
+      cameraBusy = false;
+      updateControls();
+      refreshLocalAvatar();
     }
-    updateControls();
-    refreshLocalAvatar();
   }
 
   async function switchCamera() {
@@ -1119,6 +1165,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
       room.on(events.TrackUnsubscribed, handleTrackUnsubscribed);
       room.on(events.TrackMuted, (publication, participant) => {
         if (publication.source !== LivekitClient.Track.Source.Camera) return;
+        if (participant === room.localParticipant) { cameraEnabled = false; updateControls(); refreshLocalAvatar(); return; }
         const wrapper = remoteElements.get(participant.identity);
         if (wrapper) { wrapper.classList.add("camera-off"); syncAvatar(wrapper, participantLabel(participant), false); const badge = wrapper.querySelector(".camera-off-indicator"); if (badge) badge.hidden = false; }
         updateVideoGridLayout();
@@ -1155,6 +1202,9 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
           }
           screenShareEnabled = false; updateControls();
           return;
+        }
+        if (publication.source === LivekitClient.Track.Source.Camera) {
+          cameraEnabled = false; updateControls(); refreshLocalAvatar();
         }
         if (publication.track) publication.track.detach().forEach((element) => {
           if (element.id !== "localVideo") element.remove();
@@ -1216,20 +1266,9 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
         micEnabled = false;
         console.warn("Joining without microphone:", error?.message || error);
       }
-      try {
-        const shouldStartCamera = !isStudent || (!joinDefaults.camera_off && permitted("camera"));
-        await room.localParticipant.setCameraEnabled(shouldStartCamera);
-        cameraEnabled = shouldStartCamera;
-        room.localParticipant.videoTrackPublications.forEach((publication) => {
-          attachLocalVideo(publication);
-          if (publication.source === LivekitClient.Track.Source.Camera && publication.track?.mediaStreamTrack) {
-            activeCameraDeviceId = publication.track.mediaStreamTrack.getSettings?.().deviceId || activeCameraDeviceId;
-          }
-        });
-      } catch (error) {
-        cameraEnabled = false;
-        console.warn("Joining without camera:", error?.message || error);
-      }
+      // Camera always starts OFF, regardless of role or saved join defaults.
+      // No capture request is made until this participant presses the camera button.
+      cameraEnabled = false;
       updateRestrictionNotice();
       void syncMeetingControls();
       refreshLocalAvatar();
@@ -1313,6 +1352,7 @@ ini.textContent = initialsFor(person.name); avatar.appendChild(ini);
     $("meetingContinueUntilEnd")?.addEventListener("click", () => $("meetingEndDialog")?.classList.add("hidden"));
     $("unpinShareButton")?.addEventListener("click", () => { manuallyPinnedIdentity = null; refreshScreenShareStage(); renderParticipants(); });
     $("stopStudentShareButton")?.addEventListener("click", () => stopStudentShare(pinnedScreenShare));
+    updateControls();
     initializeMeeting();
   });
 

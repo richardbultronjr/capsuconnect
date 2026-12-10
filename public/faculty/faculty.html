@@ -322,9 +322,9 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
     class="section active"
 >
 
-    <div class="page-header">
+    <div class="page-header capsu-hub-header">
 
-        <div>
+        <div class="capsu-hub-copy">
 
             <h1>
                 Faculty Dashboard
@@ -343,6 +343,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         </div>
 
 
+        <div class="capsu-hub-actions">
+        <span class="capsu-hub-badge" aria-hidden="true"><span>✦</span><small>FACULTY HUB</small></span>
         <button
             id="dashboardRefresh"
             class="button primary"
@@ -352,6 +354,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             ↻ Refresh
 
         </button>
+        </div>
 
     </div>
 
@@ -882,14 +885,12 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
             </div>
 
 
-            <div class="conversation-search">
+            <div class="conversation-search capsu-conversation-search">
 
-                <span class="search-icon">
-                    🔍
-                </span>
+                <svg class="capsu-search-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
 
                 <input
-                    id="conversationSearch"
+                    id="conversationSearch" aria-label="Search conversations"
                     type="text"
                     placeholder="Search conversations..."
                     autocomplete="off"
@@ -1499,7 +1500,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
         <label for="meetingPeopleSearch">Choose Participants:</label>
         <input id="meetingPeopleSearch" type="search" placeholder="Search name, course or section..." autocomplete="off">
         <label for="meetingPeopleRole">Filter by role</label>
-        <select id="meetingPeopleRole"><option value="">All roles</option><option value="student">Students</option><option value="faculty">Faculty</option><option value="staff">Staff</option></select>
+        <select id="meetingPeopleRole"><option value="">All roles</option><option value="student">Students</option><option value="faculty">Faculty</option></select>
         <div id="meetingPeople" class="capsu-teacher-list" role="group" aria-label="Choose meeting participants"></div>
         <small id="meetingPeopleStatus" role="status" aria-live="polite"></small>
         <button id="meetingPeopleRetry" type="button" class="button light" hidden>Reload participants</button>
@@ -1661,7 +1662,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
 <script src="/js/capsu-list-filters.js?v=1"></script>
 <script
-    src="/faculty/js/faculty.js?v=meeting-audience-2"
+    src="/faculty/js/faculty.js?v=spacing-1"
 ></script>
 
 
@@ -1671,7 +1672,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
 <script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
 <link rel="stylesheet" href="/css/capsu-create-meeting.css?v=3">
-<script src="/js/capsu-meeting-audience.js?v=5" defer></script>
+<script src="/js/capsu-meeting-audience.js?v=6" defer></script>
+<link rel="stylesheet" href="/css/capsu-portal-spacing.css?v=1">
 </body>
 
 </html>

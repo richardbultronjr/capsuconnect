@@ -3013,7 +3013,8 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                 class="page-section active"
             >
 
-                <div class="welcome">
+                <div class="welcome capsu-hub-header">
+                    <div class="capsu-hub-copy">
 
                     <h1>
                         Welcome back,
@@ -3026,9 +3027,10 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
                         Stay connected with announcements,
                         faculty, meetings and your academic community.
                     </p>
+                    </div>
 
                     <div
-                        class="welcome-decoration"
+                        class="welcome-decoration capsu-hub-badge"
                         aria-hidden="true"
                     >
                         <span>✦</span>
@@ -3376,12 +3378,11 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 
                         </div>
 
-                        <div class="conversation-search">
-
-                            <span>⌕</span>
+                        <div class="conversation-search capsu-conversation-search">
+                            <svg class="capsu-search-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
 
                             <input
-                                id="conversationSearch"
+                                id="conversationSearch" aria-label="Search conversations"
                                 type="search"
                                 placeholder="Search conversations..."
                                 autocomplete="off"
@@ -3834,7 +3835,7 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/profile-avatar.js"></script>
 <link rel="stylesheet" href="/css/capsu-layout-fixes.css?v=1">
 <script src="/js/capsu-list-filters.js?v=1"></script>
-<script src="/student/js/student.js"></script>
+<script src="/student/js/student.js?v=spacing-1"></script>
 
 <script>
 "use strict";
@@ -4553,5 +4554,6 @@ body .nav-item:hover,body .sidebar a:hover,body nav a:hover,body .nav-item.activ
 <script src="/js/meeting-link-expiry.js" defer></script>
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
 <script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
+<link rel="stylesheet" href="/css/capsu-portal-spacing.css?v=1">
 </body>
 </html>

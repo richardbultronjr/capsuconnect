@@ -161,11 +161,12 @@
                 </div>
 
 
-                <div class="search-box">
+                <div class="search-box capsu-conversation-search">
+                    <svg class="capsu-search-glyph" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true" focusable="false"><circle cx="10.5" cy="10.5" r="6.5"/><path d="m16 16 4 4"/></svg>
 
                     <input
                         type="text"
-                        id="conversationSearch"
+                        id="conversationSearch" aria-label="Search conversations"
                         placeholder="Search conversations..."
                     >
 
@@ -358,6 +359,7 @@ document.addEventListener('click',e=>{const tray=document.getElementById('capHea
 
 <script src="/js/capsu-mobile-messages-v3.js?v=1" defer></script>
 <script src="/js/capsu-mobile-messenger-v4.js?v=1" defer></script>
+<link rel="stylesheet" href="/css/capsu-portal-spacing.css?v=1">
 </body>
 
 </html>

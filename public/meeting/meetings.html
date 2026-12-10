@@ -206,7 +206,7 @@
                         <span id="localAvatarInitials">Y</span>
                     </div>
 
-                    <div class="camera-off-indicator" hidden>📷 Camera off</div>
+                    <div class="camera-off-indicator" hidden><svg class="capsu-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path class="capsu-icon-slash-outline" d="M3 3 21 21"/><path class="capsu-icon-slash" d="M3 3 21 21"/></svg><span>Camera off</span></div>
                     <div class="video-label">
                         You
                     </div>
@@ -278,10 +278,10 @@
                     id="cameraButton"
                     class="control-button"
                     type="button"
-                    title="Turn camera off"
-                    aria-label="Turn camera off"
+                    title="Turn camera on"
+                    aria-label="Turn camera on"
                 >
-                    📹
+                    <svg class="capsu-control-icon" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" focusable="false"><rect x="3" y="5" width="13" height="14" rx="2"/><path d="m16 10 5-3v10l-5-3"/><path class="capsu-icon-slash-outline" d="M3 3 21 21"/><path class="capsu-icon-slash" d="M3 3 21 21"/></svg>
                 </button>
 
 
@@ -378,13 +378,14 @@
               <div class="popover-heading"><strong>People in this meeting</strong><button type="button" id="closeParticipantsButton" aria-label="Close participants">×</button></div>
               <div id="studentJoinSettings" class="capsu-moderation-settings hidden">
                 <strong>Student joining settings</strong>
-                <small>Choose which devices start OFF for students. Students may enable them later unless a moderator blocks permission.</small>
+                <small>Choose student join settings. Cameras always start off for everyone; participants must enable their own camera when permitted.</small>
                 <label><input id="joinMicOff" type="checkbox" checked> Microphone off on join</label>
-                <label><input id="joinCameraOff" type="checkbox" checked> Camera off on join</label>
+                <label><input id="joinCameraOff" type="checkbox" checked disabled> Camera off on join (always)</label>
                 <label><input id="joinScreenOff" type="checkbox" checked> Screen share off on join</label>
                 <button id="saveJoinDefaults" type="button">Save student join settings</button>
               </div>
               <div id="studentRestrictionNotice" class="capsu-restriction-notice hidden" aria-live="polite"></div>
+              <small class="capsu-control-legend">Icons: microphone, camera, screen share, chat, remove. A red slash means permission is blocked; allowing never starts a camera.</small>
               <div id="participantsList" class="participants-list"></div>
             </aside>
 
@@ -487,8 +488,8 @@
 <!-- LiveKit replaces the custom Socket.IO/WebRTC media signaling for meetings. -->
 <script src="https://cdn.jsdelivr.net/npm/livekit-client/dist/livekit-client.umd.min.js" crossorigin="anonymous"></script>
 <script src="https://capsuconnect-api.onrender.com/socket.io/socket.io.js" defer></script>
-<link rel="stylesheet" href="/meeting/meeting-moderation.css?v=1">
-<script src="/meeting/livekit-meeting.js?v=7" defer></script>
+<link rel="stylesheet" href="/meeting/meeting-moderation.css?v=2">
+<script src="/meeting/livekit-meeting.js?v=8" defer></script>
 
 
 </body>

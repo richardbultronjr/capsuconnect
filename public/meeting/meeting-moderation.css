@@ -17,3 +17,21 @@
 .capsu-moderation-open{position:fixed;bottom:16px;right:88px;z-index:70;background:#156cb4;color:white;border:1px solid #b6d5e9;border-radius:18px;padding:10px 14px;box-shadow:0 5px 16px rgba(24,83,127,.2);font-size:12px;font-weight:700;cursor:pointer}
 .capsu-moderation-open.hidden{display:none!important}
 @media(max-width:700px){.capsu-moderation-open{bottom:70px;right:16px}}
+
+/* Icon-only moderation buttons; permission state is not device state. */
+html body .capsu-control-icon{display:block!important;width:22px!important;height:22px!important;flex:0 0 auto!important;overflow:visible!important;pointer-events:none}
+html body .capsu-control-icon .capsu-icon-slash-outline{stroke:#fff;stroke-width:4.5}
+html body .capsu-control-icon .capsu-icon-slash{stroke:#d71936;stroke-width:2.8}
+html body #participantsList .capsu-moderation-actions{display:flex!important;flex:1 0 100%!important;gap:7px!important;flex-wrap:wrap!important;margin:8px 0 2px!important;min-width:0!important}
+html body #participantsList .capsu-icon-button{display:inline-flex!important;align-items:center!important;justify-content:center!important;flex:0 0 40px!important;width:40px!important;height:40px!important;min-width:40px!important;min-height:40px!important;padding:0!important;border:1px solid #bad5e9!important;border-radius:10px!important;background:#edf7ff!important;color:#17517d!important;box-shadow:none!important}
+html body #participantsList .capsu-icon-button[aria-pressed="true"],html body #participantsList .capsu-kick-button{background:#fff0f1!important;border-color:#e6a9b0!important;color:#9d2437!important}
+html body #participantsList .capsu-icon-button:disabled{opacity:.5!important;cursor:not-allowed!important}
+html body #participantsList .capsu-icon-button:focus-visible,html body #cameraButton:focus-visible{outline:2px solid #1769b6!important;outline-offset:2px!important}
+html body #participantsList .participant-meta{min-width:0!important;overflow-wrap:anywhere!important}
+html body #cameraButton,html body #microphoneButton{display:inline-flex!important;align-items:center!important;justify-content:center!important}
+html body #cameraButton.off,html body #microphoneButton.off{color:#173c60!important;background:#fff2f3!important}
+html body .camera-off-indicator{display:inline-flex!important;align-items:center!important;gap:5px!important;left:8px!important;right:auto!important;max-width:calc(100% - 16px)!important;white-space:normal!important;padding:4px 8px!important}
+html body .camera-off-indicator .capsu-control-icon{width:16px!important;height:16px!important}
+html body .camera-off-indicator[hidden]{display:none!important}
+html body .capsu-control-legend{display:block;font-size:11px;line-height:1.45;color:#48637a;margin:8px 0;overflow-wrap:anywhere}
+@media(max-width:700px){html body #participantsList .capsu-icon-button{flex-basis:44px!important;width:44px!important;height:44px!important}}
